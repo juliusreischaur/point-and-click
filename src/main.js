@@ -552,16 +552,22 @@ function syncHomeGuide() {
   homeGuide.hidden = true;
 }
 
+function guideIsOpen() {
+  return Boolean(homeGuide && !homeGuide.hidden);
+}
+
 function syncPhoneLayout() {
+  syncHomeGuide();
+  const guideUp = guideIsOpen();
   const rotate = phoneNeedsRotate();
   const landscapePhone = isPhone() && !isPortrait();
-  document.documentElement.classList.toggle("phone-portrait", rotate);
-  document.documentElement.classList.toggle("phone-landscape", landscapePhone);
-  rotateEl.hidden = !rotate;
-  frameEl.hidden = rotate;
+  document.documentElement.classList.toggle("phone-portrait", rotate && !guideUp);
+  document.documentElement.classList.toggle("phone-landscape", landscapePhone && !guideUp);
+  rotateEl.hidden = guideUp || !rotate;
+  frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
 
-  if (rotate) {
+  if (guideUp || rotate) {
     paused = true;
     holdAudio(true);
     return;
@@ -773,7 +779,6 @@ syncInventory();
 syncMute();
 setAction(`${opening} ${soundHint}`);
 syncPhoneLayout();
-syncHomeGuide();
 window.addEventListener("resize", syncPhoneLayout);
 window.addEventListener("orientationchange", syncPhoneLayout);
 if (window.visualViewport) {
@@ -789,6 +794,7 @@ homeGuideDismiss.addEventListener("click", (event) => {
     // Dismissal still hides the guide for this page view.
   }
   homeGuide.hidden = true;
+  syncPhoneLayout();
 });
 
 moreBtn.addEventListener("click", (event) => {
