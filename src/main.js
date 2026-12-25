@@ -309,7 +309,7 @@ function approachX(spot) {
     if (spot.id === "cooler") return 720;
     return spot.x + spot.w / 2;
   }
-  if (spot.id === "hatch") return state.maraGone ? 820 : state.hatchOpen ? 620 : 700;
+  if (spot.id === "hatch") return state.hatchOpen ? 820 : 700;
   if (spot.id === "mara") return state.hatchOpen ? 640 : 600;
   if (spot.id === "tag") return 310;
   if (spot.id === "crate") return 200;
@@ -425,6 +425,7 @@ function useOn(spot) {
 
 function hoverLabel(spot) {
   if (!spot) return lastAction;
+  if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Walk through freight hatch";
   if (state.selectedItem === "tag") return `Use freight tag on ${spot.name}`;
   if (spot.id === "nix" || spot.id === "mara") return `Talk to ${spot.name}`;
   if (spot.id === "tag" && !state.tagTaken) return "Pick up freight tag";
@@ -433,6 +434,10 @@ function hoverLabel(spot) {
 
 function performSpot(spot) {
   if (!spot) return;
+  if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) {
+    enterNextScene();
+    return;
+  }
   holdSceneChange = true;
   if (state.selectedItem === "tag") {
     useOn(spot);

@@ -38,7 +38,7 @@ npm run preview
 - Open the inventory icon to see what you are carrying. Tap the freight tag there. The inventory closes, and the next tap uses the tag, for example on the hatch. If that target is far away, Nix walks there first, then uses the tag. The tag is spent when the hatch opens.
 - The round icon toggles sound. The three-dots menu opens Assets.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.
-- After the hatch opens, talk to Mara. She goes in through the door. Then walk into the open hatch to reach the next scene.
+- After the hatch opens, tap it to walk through into the next scene. If Nix is far away, he walks up first, then goes in. Talking to Mara is optional.
 - Sound starts on. The first tap or click lets the browser play it. Rain and other night noise keep going. Walking, the hatch, picking things up, and using things make short sounds. Look and talk stay on screen as text. Use **Sound on / Sound off** to mute.
 
 The next scene is one indoor room. Look around, talk to Mara, and leave the plot open. Walk back through the door if you want the rain again.
