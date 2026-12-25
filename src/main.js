@@ -6,6 +6,7 @@ import {
   playClick,
   playEffect,
   setIndoors,
+  setMuted,
   startAudio,
   toggleMute,
 } from "./audio.js";
@@ -128,6 +129,7 @@ function syncMute() {
   muteBtn.textContent = audioState.muted ? "Sound off" : "Sound on";
   muteBtn.setAttribute("aria-pressed", audioState.muted ? "true" : "false");
   muteBtn.classList.toggle("off", audioState.muted);
+  muteBtn.classList.toggle("on", !audioState.muted);
 }
 
 function setVerb(verb) {
@@ -425,8 +427,19 @@ itemBtn.addEventListener("click", () => {
   setAction(state.selectedItem ? tagSelected : tagPutAway);
 });
 
+muteBtn.addEventListener("pointerdown", (event) => {
+  event.stopPropagation();
+});
+
 muteBtn.addEventListener("click", (event) => {
   event.stopPropagation();
+  if (!audioState.started) {
+    startAudio();
+    setMuted(false);
+    syncMute();
+    if (statusEl.textContent.includes(soundHint)) setAction(opening);
+    return;
+  }
   toggleMute();
   syncMute();
 });

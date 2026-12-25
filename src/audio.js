@@ -123,7 +123,9 @@ export function startAudio() {
   hum.start();
 
   audioState.started = true;
-  audioState.rainOn = !audioState.muted;
+  audioState.muted = false;
+  master.gain.value = 1;
+  audioState.rainOn = true;
   scheduleDrip();
   if (ctx.state === "suspended") ctx.resume();
   notify();
@@ -179,7 +181,11 @@ function noiseHit(dur, freq, gainValue) {
 }
 
 export function toggleMute() {
-  if (!audioState.started) startAudio();
+  if (!audioState.started) {
+    startAudio();
+    setMuted(false);
+    return audioState.muted;
+  }
   setMuted(!audioState.muted);
   return audioState.muted;
 }

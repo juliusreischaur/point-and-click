@@ -91,6 +91,12 @@ button.selected {
   color: var(--ink);
 }
 
+#mute.on {
+  background: var(--amber);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
 #mute.off {
   background: #6a3030;
   color: var(--paper);

@@ -33,6 +33,6 @@ npm run preview
 - Click the **freight tag** in Pockets, then click the hatch. You can also choose **Use** and click the hatch while the tag is in Pockets. The tag is spent when the hatch opens.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.
 - After the hatch opens, talk to Mara. She goes in through the door. Then walk into the open hatch to reach the next scene.
-- Sound starts after the first tap or click. Rain and other night noise keep going. Walking, the hatch, picking things up, and using things make short sounds. Look and talk stay on screen as text. Use **Sound on / Sound off** to mute.
+- Sound starts on. The first tap or click lets the browser play it. Rain and other night noise keep going. Walking, the hatch, picking things up, and using things make short sounds. Look and talk stay on screen as text. Use **Sound on / Sound off** to mute.
 
 The next scene is one indoor room. Look around, talk to Mara, and leave the plot open. Walk back through the door if you want the rain again.
