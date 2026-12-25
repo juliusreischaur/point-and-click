@@ -99,7 +99,7 @@ body {
 }
 
 #inventory-btn {
-  position: absolute;
+  position: fixed;
   left: 50%;
   bottom: max(8px, var(--safe-bottom));
   transform: translateX(-50%);

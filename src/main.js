@@ -604,7 +604,12 @@ canvas.addEventListener("pointerleave", () => {
   setStatus(lastAction);
 });
 
-canvas.addEventListener("pointerdown", (event) => {
+let lastCanvasTap = 0;
+
+function onCanvasTap(event) {
+  const now = performance.now();
+  if (now - lastCanvasTap < 350) return;
+  lastCanvasTap = now;
   if (paused || !gameStarted) return;
   if (!inventoryView.hidden || !moreMenu.hidden) {
     closeInventory();
@@ -643,7 +648,10 @@ canvas.addEventListener("pointerdown", (event) => {
     return;
   }
   setAction(nothingThere);
-});
+}
+
+canvas.addEventListener("pointerdown", onCanvasTap);
+canvas.addEventListener("click", onCanvasTap);
 
 inventoryBtn.addEventListener("click", (event) => {
   event.stopPropagation();

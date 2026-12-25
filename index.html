@@ -9,7 +9,16 @@
     <title>The first scene</title>
     <link rel="icon" href="data:," />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/style.css?v=plain-click" />
+    <style>
+      #inventory-btn {
+        position: fixed !important;
+        left: 50% !important;
+        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        transform: translateX(-50%) !important;
+        z-index: 5 !important;
+      }
+    </style>
   </head>
   <body>
     <div id="rotate" hidden>
@@ -61,6 +70,6 @@
       </button>
       <p id="status" role="status"></p>
     </div>
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/main.js?v=plain-click"></script>
   </body>
 </html>
