@@ -16,6 +16,7 @@ let ctx = null;
 let master = null;
 let rainGain = null;
 let buzzGain = null;
+let indoors = false;
 let dripTimer = 0;
 let voiceSource = null;
 const clipCache = new Map();
@@ -97,7 +98,7 @@ export function startAudio() {
   master.gain.value = audioState.muted ? 0 : 1;
   master.connect(ctx.destination);
 
-  rainGain = loopBuffer(makeNoiseBuffer(2.4, "brown"), "bandpass", 1400, 0.6, 0.22);
+  rainGain = loopBuffer(makeNoiseBuffer(2.4, "brown"), "bandpass", 1400, 0.6, indoors ? 0.045 : 0.22);
   loopBuffer(makeNoiseBuffer(2.1, "pink"), "highpass", 2800, 0.7, 0.07);
   loopBuffer(makeNoiseBuffer(3.0, "brown"), "lowpass", 280, 0.8, 0.12);
 
@@ -128,6 +129,11 @@ export function startAudio() {
   scheduleDrip();
   if (ctx.state === "suspended") ctx.resume();
   notify();
+}
+
+export function setIndoors(on) {
+  indoors = on;
+  if (rainGain) rainGain.gain.value = indoors ? 0.045 : 0.22;
 }
 
 export function setMuted(muted) {

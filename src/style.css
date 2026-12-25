@@ -45,6 +45,13 @@ body {
   text-transform: uppercase;
 }
 
+#tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 #scene {
   display: block;
   width: 100%;
@@ -201,6 +208,110 @@ button.selected {
 
   #status {
     display: none;
+  }
+}
+
+html.fill-screen,
+html.fill-screen body,
+html:fullscreen,
+html:fullscreen body,
+html:-webkit-full-screen,
+html:-webkit-full-screen body {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+html.fill-screen body,
+html:fullscreen body,
+html:-webkit-full-screen body {
+  padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  place-items: stretch;
+}
+
+html.fill-screen #frame,
+html:fullscreen #frame,
+html:-webkit-full-screen #frame {
+  width: 100%;
+  height: calc(100dvh - 8px);
+  max-height: calc(100dvh - 8px);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 4px;
+  overflow: hidden;
+}
+
+html.fill-screen #caption,
+html:fullscreen #caption,
+html:-webkit-full-screen #caption {
+  font-size: 12px;
+  padding: 0 2px;
+  gap: 8px;
+}
+
+html.fill-screen #hint,
+html:fullscreen #hint,
+html:-webkit-full-screen #hint {
+  display: none;
+}
+
+html.fill-screen #scene,
+html:fullscreen #scene,
+html:-webkit-full-screen #scene {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  object-fit: contain;
+  background: #1b2830;
+  border-width: 3px;
+}
+
+html.fill-screen #speech,
+html:fullscreen #speech,
+html:-webkit-full-screen #speech {
+  position: static;
+  margin: 0;
+  min-height: 2.6em;
+  max-height: 3.4em;
+  overflow: auto;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-width: 3px;
+}
+
+html.fill-screen #ui,
+html:fullscreen #ui,
+html:-webkit-full-screen #ui {
+  margin-top: 0;
+  padding: 4px;
+  gap: 8px;
+  border-width: 3px;
+}
+
+html.fill-screen button,
+html:fullscreen button,
+html:-webkit-full-screen button {
+  padding: 4px 8px;
+  min-height: 36px;
+  font-size: 13px;
+  border-width: 2px;
+}
+
+html.fill-screen #status,
+html:fullscreen #status,
+html:-webkit-full-screen #status {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  html.fill-screen #caption,
+  html:fullscreen #caption,
+  html:-webkit-full-screen #caption {
+    font-size: 11px;
   }
 }
 

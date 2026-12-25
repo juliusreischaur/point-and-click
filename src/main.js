@@ -4,13 +4,18 @@ import {
   debugAudio,
   onAudioChange,
   playClick,
+  setIndoors,
   speak,
   startAudio,
   toggleMute,
 } from "./audio.js";
 import {
+  backOutside,
   hatchOpenStatus,
   lookLine,
+  maraBlocksDoor,
+  maraGoneLine,
+  nextOpening,
   nothingThere,
   opening,
   soundHint,
@@ -23,6 +28,7 @@ import {
   walkLine,
 } from "./lines.js";
 
+const placeEl = document.getElementById("place");
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 const speechEl = document.getElementById("speech");
@@ -30,6 +36,7 @@ const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
+const fillBtn = document.getElementById("fill");
 const verbButtons = [...document.querySelectorAll("#verbs button")];
 
 const W = canvas.width;
@@ -38,7 +45,7 @@ const FLOOR_Y = 392;
 const WALK_MIN = 78;
 const WALK_MAX = 860;
 
-const hotspots = [
+const firstHotspots = [
   { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
   { id: "mara", name: "Mara", x: 612, y: 228, w: 108, h: 168 },
   { id: "hatch", name: "freight hatch", x: 742, y: 158, w: 176, h: 246 },
@@ -49,14 +56,27 @@ const hotspots = [
   { id: "puddle", name: "oil puddle", x: 456, y: 464, w: 148, h: 44 },
 ];
 
+const nextHotspots = [
+  { id: "door", name: "open door", x: 36, y: 150, w: 168, h: 250 },
+  { id: "clipboard", name: "clipboard", x: 292, y: 190, w: 78, h: 104 },
+  { id: "mara", name: "Mara", x: 494, y: 228, w: 108, h: 168 },
+  { id: "plant", name: "plant", x: 656, y: 318, w: 68, h: 92 },
+  { id: "cooler", name: "cooler", x: 748, y: 236, w: 150, h: 168 },
+  { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
+];
+
 let lastAction = opening;
 
 const state = {
+  scene: "first",
   verb: "walk",
   selectedItem: null,
   hasTag: false,
   tagTaken: false,
   hatchOpen: false,
+  maraX: 662,
+  maraLeaving: false,
+  maraGone: false,
   playerX: 372,
   playerY: FLOOR_Y,
   targetX: 372,
@@ -128,9 +148,10 @@ function playerBox() {
 }
 
 function liveHotspot(id) {
-  const spot = { ...hotspots.find((h) => h.id === id) };
-  if (id === "mara" && state.hatchOpen) {
-    spot.x = 654;
+  const list = state.scene === "next" ? nextHotspots : firstHotspots;
+  const spot = { ...list.find((h) => h.id === id) };
+  if (state.scene === "first" && id === "mara" && state.hatchOpen) {
+    spot.x = (state.maraX ?? 708) - 54;
     spot.y = 228;
     spot.w = 108;
     spot.h = 168;
@@ -140,23 +161,33 @@ function liveHotspot(id) {
 
 function hitTest(px, py) {
   const pb = playerBox();
-  const ordered = [
-    { ...liveHotspot("tag"), visible: !state.tagTaken },
-    ...(state.hatchOpen
+  const ordered =
+    state.scene === "next"
       ? [
-          { ...liveHotspot("hatch"), visible: true },
+          { ...liveHotspot("door"), visible: true },
+          { ...liveHotspot("clipboard"), visible: true },
           { ...liveHotspot("mara"), visible: true },
+          { ...liveHotspot("plant"), visible: true },
+          { ...liveHotspot("cooler"), visible: true },
+          { id: "nix", name: "Nix", ...pb, visible: true },
         ]
       : [
-          { ...liveHotspot("mara"), visible: true },
-          { ...liveHotspot("hatch"), visible: true },
-        ]),
-    { ...liveHotspot("crate"), visible: true },
-    { ...liveHotspot("lamp"), visible: true },
-    { ...liveHotspot("sign"), visible: true },
-    { ...liveHotspot("puddle"), visible: true },
-    { id: "nix", name: "Nix", ...pb, visible: true },
-  ];
+          { ...liveHotspot("tag"), visible: !state.tagTaken },
+          ...(state.hatchOpen
+            ? [
+                { ...liveHotspot("hatch"), visible: true },
+                { ...liveHotspot("mara"), visible: !state.maraGone && !state.maraLeaving },
+              ]
+            : [
+                { ...liveHotspot("mara"), visible: true },
+                { ...liveHotspot("hatch"), visible: true },
+              ]),
+          { ...liveHotspot("crate"), visible: true },
+          { ...liveHotspot("lamp"), visible: true },
+          { ...liveHotspot("sign"), visible: true },
+          { ...liveHotspot("puddle"), visible: true },
+          { id: "nix", name: "Nix", ...pb, visible: true },
+        ];
   for (const spot of ordered) {
     if (!spot.visible) continue;
     const pad = 6;
@@ -174,10 +205,44 @@ function hitTest(px, py) {
 
 function canvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(rect.width / W, rect.height / H);
+  const contentW = W * scale;
+  const contentH = H * scale;
+  const offsetX = (rect.width - contentW) / 2;
+  const offsetY = (rect.height - contentH) / 2;
   return {
-    x: ((event.clientX - rect.left) / rect.width) * W,
-    y: ((event.clientY - rect.top) / rect.height) * H,
+    x: (event.clientX - rect.left - offsetX) / scale,
+    y: (event.clientY - rect.top - offsetY) / scale,
   };
+}
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function syncFill() {
+  const filled = document.documentElement.classList.contains("fill-screen");
+  fillBtn.textContent = filled ? "Exit fill" : "Fill screen";
+  fillBtn.setAttribute("aria-pressed", filled ? "true" : "false");
+  fillBtn.classList.toggle("on", filled);
+}
+
+async function setFilled(filled) {
+  document.documentElement.classList.toggle("fill-screen", filled);
+  syncFill();
+  try {
+    if (filled && !fullscreenElement()) {
+      const root = document.documentElement;
+      if (root.requestFullscreen) await root.requestFullscreen();
+      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+    } else if (!filled && fullscreenElement()) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  } catch {
+    // The page still fills the browser window when the browser blocks fullscreen.
+  }
+  syncFill();
 }
 
 function walkTo(x) {
@@ -189,7 +254,15 @@ function walkTo(x) {
 function approachX(spot) {
   if (!spot) return state.playerX;
   if (spot.id === "nix") return state.playerX;
-  if (spot.id === "hatch") return state.hatchOpen ? 620 : 700;
+  if (state.scene === "next") {
+    if (spot.id === "door") return 140;
+    if (spot.id === "clipboard") return 330;
+    if (spot.id === "mara") return 470;
+    if (spot.id === "plant") return 640;
+    if (spot.id === "cooler") return 720;
+    return spot.x + spot.w / 2;
+  }
+  if (spot.id === "hatch") return state.maraGone ? 820 : state.hatchOpen ? 620 : 700;
   if (spot.id === "mara") return state.hatchOpen ? 640 : 600;
   if (spot.id === "tag") return 310;
   if (spot.id === "crate") return 200;
@@ -199,12 +272,49 @@ function approachX(spot) {
   return spot.x + spot.w / 2;
 }
 
+function enterNextScene() {
+  state.scene = "next";
+  state.playerX = 180;
+  state.targetX = 180;
+  state.walking = false;
+  state.facing = 1;
+  state.hover = null;
+  state.hoverBox = null;
+  placeEl.textContent = "THE NEXT SCENE";
+  canvas.setAttribute("aria-label", "The next scene");
+  setIndoors(true);
+  say(nextOpening, "narrator");
+  setAction(nextOpening);
+}
+
+function leaveNextScene() {
+  state.scene = "first";
+  state.playerX = 700;
+  state.targetX = 700;
+  state.walking = false;
+  state.facing = -1;
+  state.hover = null;
+  state.hoverBox = null;
+  placeEl.textContent = "THE FIRST SCENE · NIGHT SHIFT";
+  canvas.setAttribute("aria-label", "The first scene");
+  setIndoors(false);
+  say(backOutside, "narrator");
+  setAction(backOutside);
+}
+
+function startMaraLeave() {
+  if (state.maraLeaving || state.maraGone) return;
+  state.maraLeaving = true;
+  state.maraX = 708;
+}
+
 function lookAt(spot) {
   say(lookLine(spot.id, state), "narrator");
 }
 
 function talkTo(spot) {
   say(talkLine(spot.id, state), spot.id === "mara" ? "mara" : spot.id === "nix" ? "nix" : "narrator");
+  if (state.scene === "first" && spot.id === "mara" && state.hatchOpen) startMaraLeave();
 }
 
 function takeSpot(spot) {
@@ -231,9 +341,18 @@ function openHatch() {
 }
 
 function useOn(spot) {
+  if (state.scene === "next" && spot.id === "door") {
+    leaveNextScene();
+    return;
+  }
   if (spot.id === "hatch") {
     if (!state.hatchOpen && (state.selectedItem === "tag" || state.hasTag)) {
       openHatch();
+      return;
+    }
+    if (state.maraGone) {
+      walkTo(820);
+      setAction(walkLine("the open hatch"));
       return;
     }
     say(useLine("hatch", state), "narrator");
@@ -251,6 +370,10 @@ function useOn(spot) {
 function handleSpot(spot) {
   if (!spot) return;
   if (state.verb === "walk") {
+    if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen && !state.maraGone) {
+      say(maraBlocksDoor, "narrator");
+      return;
+    }
     walkTo(approachX(spot));
     setAction(walkLine(spot.name));
     return;
@@ -301,6 +424,10 @@ canvas.addEventListener("pointerdown", (event) => {
     return;
   }
   if (p.y >= FLOOR_Y - 28) {
+    if (state.scene === "first" && state.hatchOpen && !state.maraGone && p.x > 760) {
+      say(maraBlocksDoor, "narrator");
+      return;
+    }
     walkTo(p.x);
     setAction(walkLine());
     return;
@@ -331,6 +458,27 @@ muteBtn.addEventListener("click", (event) => {
   syncMute();
 });
 
+fillBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  unlockAudio();
+  const filled = document.documentElement.classList.contains("fill-screen");
+  setFilled(!filled);
+});
+
+document.addEventListener("fullscreenchange", () => {
+  if (!fullscreenElement()) {
+    document.documentElement.classList.remove("fill-screen");
+  }
+  syncFill();
+});
+
+document.addEventListener("webkitfullscreenchange", () => {
+  if (!fullscreenElement()) {
+    document.documentElement.classList.remove("fill-screen");
+  }
+  syncFill();
+});
+
 document.body.addEventListener(
   "pointerdown",
   () => {
@@ -340,6 +488,15 @@ document.body.addEventListener(
 );
 
 function update() {
+  if (state.maraLeaving) {
+    state.maraX += 3.2;
+    if (state.maraX >= 848) {
+      state.maraLeaving = false;
+      state.maraGone = true;
+      say(maraGoneLine, "narrator");
+      setAction(maraGoneLine);
+    }
+  }
   if (state.walking) {
     const dx = state.targetX - state.playerX;
     const step = 3.4;
@@ -349,6 +506,11 @@ function update() {
     } else {
       state.playerX += Math.sign(dx) * step;
     }
+  }
+  if (state.scene === "first" && state.maraGone && !state.walking && state.playerX >= 800) {
+    enterNextScene();
+  } else if (state.scene === "next" && !state.walking && state.playerX <= 150) {
+    leaveNextScene();
   }
 }
 
@@ -362,10 +524,14 @@ function loop(now) {
 
 window.__firstSceneAudio = debugAudio;
 window.__firstSceneState = () => ({
+  scene: state.scene,
   verb: state.verb,
   hasTag: state.hasTag,
   tagTaken: state.tagTaken,
   hatchOpen: state.hatchOpen,
+  maraLeaving: state.maraLeaving,
+  maraGone: state.maraGone,
+  maraX: state.maraX,
   playerX: state.playerX,
   speech: state.speech,
 });
@@ -373,5 +539,6 @@ window.__firstSceneState = () => ({
 onAudioChange(syncMute);
 syncInventory();
 syncMute();
+syncFill();
 setAction(`${opening} ${soundHint}`);
 requestAnimationFrame(loop);
