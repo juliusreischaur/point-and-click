@@ -22,19 +22,18 @@
     <div id="frame">
       <canvas id="scene" width="960" height="540" aria-label="The first scene"></canvas>
       <div id="speech" hidden aria-live="polite"></div>
+      <div id="choice" hidden role="dialog" aria-label="Choose an action">
+        <p id="choice-name"></p>
+        <div id="choice-actions"></div>
+      </div>
+      <div id="inventory-view" hidden role="dialog" aria-label="Inventory">
+        <p class="inv-label">Inventory</p>
+        <button type="button" id="item-tag" hidden>Freight tag</button>
+        <span id="empty-pockets">Empty</span>
+        <button type="button" id="inventory-close">Close</button>
+      </div>
       <footer id="ui">
-        <div id="verbs" role="toolbar" aria-label="Actions">
-          <button type="button" data-verb="walk" class="on">Walk</button>
-          <button type="button" data-verb="look">Look</button>
-          <button type="button" data-verb="talk">Talk</button>
-          <button type="button" data-verb="use">Use</button>
-          <button type="button" data-verb="take">Take</button>
-        </div>
-        <div id="inventory" aria-label="Inventory">
-          <span class="inv-label">Pockets</span>
-          <button type="button" id="item-tag" hidden>Freight tag</button>
-          <span id="empty-pockets">empty</span>
-        </div>
+        <button type="button" id="inventory-btn">Inventory</button>
         <span id="tools">
           <a id="assets" href="./inspector.html">Assets</a>
           <button type="button" id="mute" class="on" aria-pressed="false">Sound on</button>

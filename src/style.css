@@ -121,12 +121,55 @@ body {
   padding: 4px 10px;
 }
 
-#verbs,
-#inventory {
+#inventory-btn {
+  min-width: 104px;
+}
+
+#choice,
+#inventory-view {
+  position: absolute;
+  z-index: 6;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
-  flex-wrap: wrap;
+  padding: 8px;
+  background: #1a1610;
+  color: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 2px #000;
+}
+
+#choice[hidden],
+#inventory-view[hidden] {
+  display: none !important;
+}
+
+#choice {
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  min-width: 148px;
+}
+
+#choice-name,
+#inventory-view .inv-label {
+  margin: 0;
+  color: var(--amber);
+  font-size: 13px;
+}
+
+#choice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#inventory-view {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 180px;
+  align-items: stretch;
 }
 
 button {
@@ -277,17 +320,19 @@ html.phone-landscape #home-guide p {
   font-size: 11px;
 }
 
-html.phone-landscape #verbs {
+html.phone-landscape #inventory-btn {
   grid-column: 1;
   grid-row: 1;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: stretch;
-  gap: 4px;
-  padding: 4px;
-  background: var(--panel);
-  border: 3px solid var(--ink);
+  align-self: center;
+  width: 88px;
+  min-width: 0;
+}
+
+html.phone-landscape #choice,
+html.phone-landscape #inventory-view {
+  max-width: min(220px, calc(100% - 220px));
+  max-height: calc(100% - 16px);
+  overflow: auto;
 }
 
 html.phone-landscape #scene {
@@ -319,34 +364,27 @@ html.phone-landscape #speech[hidden] {
   visibility: hidden;
 }
 
-html.phone-landscape #inventory {
+html.phone-landscape #tools {
   grid-column: 3;
   grid-row: 1;
+  display: flex;
   flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: stretch;
   gap: 4px;
-  padding: 78px 4px 4px;
-  background: var(--panel);
-  border: 3px solid var(--ink);
-  width: 104px;
+  width: 96px;
 }
 
 html.phone-landscape #mute,
 html.phone-landscape #assets {
-  position: absolute;
-  right: max(8px, var(--safe-right));
+  position: static;
+  right: auto;
+  top: auto;
   width: 96px;
   z-index: 3;
 }
 
-html.phone-landscape #mute {
-  top: max(8px, var(--safe-top));
-}
-
 html.phone-landscape #assets {
-  top: calc(max(8px, var(--safe-top)) + 36px);
   justify-content: center;
 }
 
@@ -358,8 +396,9 @@ html.phone-landscape #assets {
   border-width: 2px;
 }
 
-html.phone-landscape #verbs button,
-html.phone-landscape #inventory button,
+html.phone-landscape #inventory-btn,
+html.phone-landscape #choice button,
+html.phone-landscape #inventory-view button,
 html.phone-landscape #mute,
 html.phone-landscape #assets {
   width: 100%;
@@ -368,14 +407,6 @@ html.phone-landscape #assets {
 html.phone-landscape #mute,
 html.phone-landscape #assets {
   width: 96px;
-}
-
-html.phone-landscape.short-phone #inventory {
-  padding-top: 68px;
-}
-
-html.phone-landscape.short-phone #assets {
-  top: calc(max(8px, var(--safe-top)) + 30px);
 }
 
 html.phone-landscape.short-phone button,

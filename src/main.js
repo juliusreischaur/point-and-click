@@ -38,7 +38,12 @@ const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
-const verbButtons = [...document.querySelectorAll("#verbs button")];
+const inventoryBtn = document.getElementById("inventory-btn");
+const inventoryView = document.getElementById("inventory-view");
+const inventoryClose = document.getElementById("inventory-close");
+const choiceEl = document.getElementById("choice");
+const choiceName = document.getElementById("choice-name");
+const choiceActions = document.getElementById("choice-actions");
 const frameEl = document.getElementById("frame");
 const rotateEl = document.getElementById("rotate");
 const assetsLink = document.getElementById("assets");
@@ -79,8 +84,8 @@ let paused = false;
 
 const state = {
   scene: "first",
-  verb: "walk",
   selectedItem: null,
+  pendingSpot: null,
   hasTag: false,
   tagTaken: false,
   hatchOpen: false,
@@ -134,17 +139,42 @@ function syncInventory() {
   itemBtn.classList.toggle("selected", state.selectedItem === "tag");
 }
 
+function closeChoice() {
+  state.pendingSpot = null;
+  choiceEl.hidden = true;
+  choiceActions.replaceChildren();
+}
+
+function closeInventory() {
+  inventoryView.hidden = true;
+}
+
+function openInventory() {
+  closeChoice();
+  inventoryView.hidden = false;
+  syncInventory();
+}
+
+function showChoice(spot, actions) {
+  closeInventory();
+  state.pendingSpot = spot;
+  choiceName.textContent = spot.name;
+  choiceActions.replaceChildren();
+  for (const action of actions) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.action = action;
+    button.textContent = action[0].toUpperCase() + action.slice(1);
+    choiceActions.append(button);
+  }
+  choiceEl.hidden = false;
+}
+
 function syncMute() {
   muteBtn.textContent = audioState.muted ? "Sound off" : "Sound on";
   muteBtn.setAttribute("aria-pressed", audioState.muted ? "true" : "false");
   muteBtn.classList.toggle("off", audioState.muted);
   muteBtn.classList.toggle("on", !audioState.muted);
-}
-
-function setVerb(verb) {
-  state.verb = verb;
-  verbButtons.forEach((btn) => btn.classList.toggle("on", btn.dataset.verb === verb));
-  setAction(`${verb[0].toUpperCase()}${verb.slice(1)} selected.`);
 }
 
 function playerBox() {
@@ -349,22 +379,54 @@ function useOn(spot) {
   say(useLine(spot.id, state), "nix");
 }
 
-function handleSpot(spot) {
-  if (!spot) return;
-  if (state.verb === "walk") {
+function fittingActions(spot) {
+  if (!spot) return ["walk"];
+  if (spot.id === "nix" || spot.id === "mara") {
+    const actions = ["look", "talk"];
+    if (state.selectedItem === "tag") actions.push("use");
+    return actions;
+  }
+  if (spot.id === "tag" && !state.tagTaken) return ["look", "take"];
+  if (spot.id === "hatch") {
+    if (state.hatchOpen && state.maraGone) return ["walk", "look"];
+    return ["look", "use"];
+  }
+  if (spot.id === "door") return ["walk", "look"];
+  return ["look", "talk", "take", "use"];
+}
+
+function runAction(action, spot) {
+  closeChoice();
+  if (action === "walk") {
+    if (!spot) return;
     if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen && !state.maraGone) {
       say(maraBlocksDoor, "narrator");
+      return;
+    }
+    if (state.scene === "next" && spot.id === "door") {
+      walkTo(140);
+      setAction(walkLine(spot.name));
       return;
     }
     walkTo(approachX(spot));
     setAction(walkLine(spot.name));
     return;
   }
-  walkTo(approachX(spot));
-  if (state.verb === "look") lookAt(spot);
-  else if (state.verb === "talk") talkTo(spot);
-  else if (state.verb === "take") takeSpot(spot);
-  else if (state.verb === "use") useOn(spot);
+  if (spot) walkTo(approachX(spot));
+  if (action === "look") lookAt(spot);
+  else if (action === "talk") talkTo(spot);
+  else if (action === "take") takeSpot(spot);
+  else if (action === "use") useOn(spot);
+}
+
+function handleSpot(spot) {
+  if (!spot) return;
+  const actions = fittingActions(spot);
+  if (actions.length === 1) {
+    runAction(actions[0], spot);
+    return;
+  }
+  showChoice(spot, actions);
 }
 
 function viewportSize() {
@@ -499,7 +561,7 @@ canvas.addEventListener("pointermove", (event) => {
         : spot
     : null;
   canvas.style.cursor = spot ? "pointer" : "crosshair";
-  if (spot) setStatus(`${state.verb} ${spot.name}`);
+  if (spot) setStatus(spot.name);
   else setStatus(lastAction);
 });
 
@@ -512,6 +574,11 @@ canvas.addEventListener("pointerleave", () => {
 
 canvas.addEventListener("pointerdown", (event) => {
   if (paused || !gameStarted) return;
+  if (!choiceEl.hidden || !inventoryView.hidden) {
+    closeChoice();
+    closeInventory();
+    return;
+  }
   unlockAudio();
   playClick();
   const p = canvasPoint(event);
@@ -532,21 +599,33 @@ canvas.addEventListener("pointerdown", (event) => {
   setAction(nothingThere);
 });
 
-verbButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    if (paused || !gameStarted) return;
-    unlockAudio();
-    setVerb(btn.dataset.verb);
-  });
+choiceActions.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || paused || !gameStarted) return;
+  event.stopPropagation();
+  unlockAudio();
+  runAction(button.dataset.action, state.pendingSpot);
 });
 
-itemBtn.addEventListener("click", () => {
+inventoryBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (paused || !gameStarted) return;
+  unlockAudio();
+  if (inventoryView.hidden) openInventory();
+  else closeInventory();
+});
+
+inventoryClose.addEventListener("click", (event) => {
+  event.stopPropagation();
+  closeInventory();
+});
+
+itemBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
   if (paused || !gameStarted) return;
   unlockAudio();
   if (!state.hasTag) return;
   state.selectedItem = state.selectedItem === "tag" ? null : "tag";
-  state.verb = "use";
-  verbButtons.forEach((btn) => btn.classList.toggle("on", btn.dataset.verb === "use"));
   syncInventory();
   setAction(state.selectedItem ? tagSelected : tagPutAway);
 });
@@ -621,7 +700,9 @@ function loop(now) {
 window.__firstSceneAudio = debugAudio;
 window.__firstSceneState = () => ({
   scene: state.scene,
-  verb: state.verb,
+  selectedItem: state.selectedItem,
+  choiceOpen: !choiceEl.hidden,
+  inventoryOpen: !inventoryView.hidden,
   hasTag: state.hasTag,
   tagTaken: state.tagTaken,
   hatchOpen: state.hatchOpen,

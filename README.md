@@ -10,7 +10,7 @@ Play it in the browser: [https://juliusreischaur.github.io/point-and-click/](htt
 
 The asset inspector is at [https://juliusreischaur.github.io/point-and-click/inspector.html](https://juliusreischaur.github.io/point-and-click/inspector.html). The game also links to it from **Assets**.
 
-On a phone held upright, the game waits and asks you to turn the phone to landscape. After the phone is sideways, Walk, Look, Talk, Use, Take, Pockets, Assets, and Sound sit on the sides so the scene can use the remaining space. The layout keeps clear of the camera notch and the other screen edges in both portrait and landscape. The title and hint line are gone so that space goes back to the game. The scene keeps its shape, with black bars only if the shape still needs them. Dialogue stays visible. Turning back to portrait pauses the game and shows the turn message again. Desktop play stays the same.
+On a phone held upright, the game waits and asks you to turn the phone to landscape. After the phone is sideways, Inventory sits on the left and Assets and Sound sit on the right, so the scene can use the remaining space. There are no Walk, Look, Talk, Use, or Take buttons. The layout keeps clear of the camera notch and the other screen edges in both portrait and landscape. The title and hint line are gone so that space goes back to the game. The scene keeps its shape, with black bars only if the shape still needs them. Dialogue stays visible. Turning back to portrait pauses the game and shows the turn message again. Desktop play stays the same.
 
 On an iPhone or iPad in the browser, a short guide asks you to tap Share, then Add to Home Screen, then open the game from that icon. On Android, the guide asks you to open the browser menu, tap Add to Home screen or Install app, then open the game from that icon. The guide can be dismissed, and it stays hidden when the game is already running from the Home Screen.
 
@@ -34,9 +34,8 @@ npm run preview
 
 ## How to play
 
-- **Walk**: click or tap the floor, or click a person or object.
-- **Look / Talk / Use / Take**: pick a verb, then click a target.
-- Click the **freight tag** in Pockets, then click the hatch. You can also choose **Use** and click the hatch while the tag is in Pockets. The tag is spent when the hatch opens.
+- Tap or click the floor to walk. Tap a person or object: if only one action fits, it happens. If more than one fits, a small picker lets you choose.
+- Open **Inventory** to see what you are carrying. Select the freight tag there, then use it on the hatch. The tag is spent when the hatch opens.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.
 - After the hatch opens, talk to Mara. She goes in through the door. Then walk into the open hatch to reach the next scene.
 - Sound starts on. The first tap or click lets the browser play it. Rain and other night noise keep going. Walking, the hatch, picking things up, and using things make short sounds. Look and talk stay on screen as text. Use **Sound on / Sound off** to mute.
