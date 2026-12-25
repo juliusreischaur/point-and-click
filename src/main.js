@@ -741,6 +741,23 @@ window.__firstSceneState = () => ({
   portrait: isPortrait(),
 });
 
+function keepPlaySteady(event) {
+  event.preventDefault();
+}
+
+document.addEventListener("gesturestart", keepPlaySteady, { passive: false });
+document.addEventListener("gesturechange", keepPlaySteady, { passive: false });
+document.addEventListener("gestureend", keepPlaySteady, { passive: false });
+document.addEventListener("dblclick", keepPlaySteady, { passive: false });
+document.addEventListener("selectstart", keepPlaySteady);
+document.addEventListener(
+  "touchmove",
+  (event) => {
+    if (event.touches.length > 1) event.preventDefault();
+  },
+  { passive: false },
+);
+
 onAudioChange(syncMute);
 syncInventory();
 syncMute();
