@@ -125,6 +125,7 @@ function say(text, _kind = "narrator", ms) {
   state.speechUntil = performance.now() + hold;
   speechEl.hidden = false;
   speechEl.textContent = text;
+  fitSpeech();
 }
 
 function clearSpeechIfDue(now) {
@@ -231,6 +232,22 @@ function hitTest(px, py) {
     }
   }
   return null;
+}
+
+function fitSpeech() {
+  const rect = canvas.getBoundingClientRect();
+  const frame = frameEl.getBoundingClientRect();
+  const scale = Math.min(rect.width / W, rect.height / H);
+  const contentW = W * scale;
+  const contentH = H * scale;
+  const offsetX = (rect.width - contentW) / 2;
+  const offsetY = (rect.height - contentH) / 2;
+  const inset = 6;
+  speechEl.style.left = `${rect.left - frame.left + offsetX + inset}px`;
+  speechEl.style.top = `${rect.top - frame.top + offsetY + inset}px`;
+  speechEl.style.width = `${Math.max(0, contentW - inset * 2)}px`;
+  speechEl.style.right = "auto";
+  speechEl.style.bottom = "auto";
 }
 
 function canvasPoint(event) {
@@ -532,6 +549,7 @@ function syncPhoneLayout() {
   rotateEl.hidden = guideUp || !rotate;
   frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
+  fitSpeech();
 
   if (guideUp || rotate) {
     paused = true;
