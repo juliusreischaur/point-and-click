@@ -113,6 +113,23 @@ button.selected {
   color: var(--ink);
 }
 
+#tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#assets {
+  color: var(--amber);
+  text-decoration: none;
+  border: 3px solid var(--ink);
+  background: #2c3830;
+  padding: 7px 10px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+
 #mute.on {
   background: var(--amber);
   border-color: var(--ink);
@@ -236,7 +253,8 @@ html.phone-landscape #ui {
   border-width: 3px;
 }
 
-html.phone-landscape button {
+html.phone-landscape button,
+html.phone-landscape #assets {
   padding: 4px 8px;
   min-height: 36px;
   font-size: 13px;
@@ -320,7 +338,8 @@ html.phone-landscape.short-phone #speech {
     border-width: 3px;
   }
 
-  button {
+  button,
+  #assets {
     padding: 4px 8px;
     min-height: 36px;
     font-size: 13px;

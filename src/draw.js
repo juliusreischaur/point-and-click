@@ -619,6 +619,91 @@ function drawPlant(ctx) {
   strokeFill(ctx, "#3e6a38", 4);
 }
 
+function previewBackdrop(ctx, W, H, indoor) {
+  ctx.fillStyle = indoor ? "#6a5a48" : "#6a7a68";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = indoor ? "#8a7358" : "#9a8b72";
+  ctx.fillRect(0, H - 46, W, 46);
+}
+
+export function drawInspectable(ctx, W, H, id, state) {
+  ctx.clearRect(0, 0, W, H);
+  if (id === "scene-first") {
+    drawScene(ctx, 960, 540, { ...state, scene: "first" }, 392);
+    return;
+  }
+  if (id === "scene-next") {
+    drawScene(ctx, 960, 540, { ...state, scene: "next", maraGone: false }, 392);
+    return;
+  }
+  if (id === "rain") {
+    previewBackdrop(ctx, W, H, false);
+    drawRain(ctx, W, H, state);
+    return;
+  }
+  if (id === "door-rain") {
+    previewBackdrop(ctx, W, H, true);
+    ctx.save();
+    ctx.translate((W - 960) / 2, (H - 540) / 2 + 20);
+    drawBackDoor(ctx);
+    drawDoorRain(ctx, state);
+    ctx.restore();
+    return;
+  }
+
+  previewBackdrop(ctx, W, H, id === "door" || id === "clipboard" || id === "cooler" || id === "plant" || id === "cooler-light");
+  ctx.save();
+  if (id === "nix" || id === "nix-walk" || id === "nix-blink") {
+    drawNix(ctx, {
+      ...state,
+      playerX: W / 2,
+      playerY: H - 58,
+      walking: id === "nix-walk" ? true : state.walking,
+      facing: 1,
+    });
+  } else if (id === "mara" || id === "mara-blink" || id === "mara-leave") {
+    ctx.translate(0, H / 2 - 310);
+    drawMara(ctx, {
+      ...state,
+      maraX: id === "mara-leave" ? 70 + ((state.t * 2.4) % (W - 40)) : W / 2,
+      hatchOpen: false,
+      maraLeaving: id === "mara-leave",
+      maraGone: false,
+    });
+  } else if (id === "sign" || id === "sign-blink") {
+    ctx.translate(W / 2 - 120, H / 2 - 127);
+    drawSign(ctx, state);
+  } else if (id === "lamp" || id === "lamp-flicker") {
+    ctx.translate(W / 2 - 465, 8);
+    drawLamp(ctx, state);
+  } else if (id === "crate") {
+    ctx.translate(W / 2 - 203, H / 2 - 339);
+    drawCrate(ctx);
+  } else if (id === "puddle") {
+    ctx.translate(W / 2 - 530, H / 2 - 486);
+    drawPuddle(ctx);
+  } else if (id === "tag") {
+    ctx.translate(W / 2 - 314, H / 2 - 462);
+    drawTag(ctx, { ...state, tagTaken: false });
+  } else if (id === "hatch" || id === "hatch-open") {
+    ctx.translate(W / 2 - 830, H / 2 - 281);
+    drawHatch(ctx, { ...state, hatchOpen: id === "hatch-open" ? true : state.hatchOpen });
+  } else if (id === "door") {
+    ctx.translate(W / 2 - 120, H / 2 - 275);
+    drawBackDoor(ctx);
+  } else if (id === "clipboard") {
+    ctx.translate(W / 2 - 331, H / 2 - 246);
+    drawClipboard(ctx);
+  } else if (id === "cooler" || id === "cooler-light") {
+    ctx.translate(W / 2 - 823, H / 2 - 320);
+    drawCooler(ctx, state);
+  } else if (id === "plant") {
+    ctx.translate(W / 2 - 692, H / 2 - 376);
+    drawPlant(ctx);
+  }
+  ctx.restore();
+}
+
 function drawDoorRain(ctx, state) {
   ctx.save();
   ctx.beginPath();

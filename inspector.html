@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Asset inspector</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/inspector.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="kicker">Point and click</p>
+        <h1>Asset inspector</h1>
+        <p>Characters, objects, animations, and sounds currently in the game.</p>
+      </div>
+      <a href="./">Back to the game</a>
+    </header>
+    <nav>
+      <a href="#characters">Characters</a>
+      <a href="#first-scene">First scene</a>
+      <a href="#next-scene">Next scene</a>
+      <a href="#animations">Animations</a>
+      <a href="#sounds">Sounds</a>
+    </nav>
+    <main>
+      <section id="characters">
+        <h2>Characters</h2>
+        <div class="grid" data-group="characters"></div>
+      </section>
+      <section id="first-scene">
+        <h2>First scene objects</h2>
+        <div class="grid" data-group="firstScene"></div>
+      </section>
+      <section id="next-scene">
+        <h2>Next scene objects</h2>
+        <div class="grid" data-group="nextScene"></div>
+      </section>
+      <section id="animations">
+        <h2>Animations</h2>
+        <div class="grid" data-group="animations"></div>
+      </section>
+      <section id="sounds">
+        <h2>Sounds</h2>
+        <p class="note">Sound starts on. Tap Play once so the browser can start audio.</p>
+        <div class="sound-list" data-group="sounds"></div>
+      </section>
+    </main>
+    <script type="module" src="./src/inspector.js"></script>
+  </body>
+</html>

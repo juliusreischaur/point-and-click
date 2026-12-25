@@ -1,0 +1,108 @@
+import { drawInspectable } from "./draw.js";
+import { playEffect, setIndoors, startAudio } from "./audio.js";
+import { assetCatalog } from "./asset-catalog.js";
+
+const rain = Array.from({ length: 90 }, () => ({
+  x: Math.random() * 960,
+  y: Math.random() * 540,
+  s: 6 + Math.random() * 8,
+}));
+
+const state = {
+  t: 0,
+  walking: false,
+  facing: 1,
+  playerX: 372,
+  playerY: 392,
+  hatchOpen: false,
+  tagTaken: false,
+  maraX: 662,
+  maraLeaving: false,
+  maraGone: false,
+  hoverBox: null,
+  rain,
+  scene: "first",
+};
+
+const canvases = [];
+
+function card(item, animate) {
+  const wrap = document.createElement("article");
+  wrap.className = "card";
+  const canvas = document.createElement("canvas");
+  const fullScene = item.id === "scene-first" || item.id === "scene-next";
+  canvas.width = fullScene ? 960 : 320;
+  canvas.height = fullScene ? 540 : 220;
+  canvas.setAttribute("aria-label", item.name);
+  const title = document.createElement("h3");
+  title.textContent = item.name;
+  const detail = document.createElement("p");
+  detail.textContent = item.detail;
+  wrap.append(canvas, title, detail);
+  canvases.push({ canvas, id: item.id, animate });
+  return wrap;
+}
+
+function fillGroup(name, animate) {
+  const host = document.querySelector(`[data-group="${name}"]`);
+  for (const item of assetCatalog[name]) host.append(card(item, animate));
+}
+
+function fillSounds() {
+  const host = document.querySelector('[data-group="sounds"]');
+  for (const item of assetCatalog.sounds) {
+    const row = document.createElement("article");
+    row.className = "sound";
+    const text = document.createElement("div");
+    const title = document.createElement("h3");
+    title.textContent = item.name;
+    const detail = document.createElement("p");
+    detail.textContent = item.detail;
+    text.append(title, detail);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Play";
+    button.addEventListener("click", () => {
+      startAudio();
+      if (item.kind === "ambient") {
+        setIndoors(Boolean(item.indoors));
+        return;
+      }
+      playEffect(item.id);
+    });
+    row.append(text, button);
+    host.append(row);
+  }
+}
+
+function drawAll() {
+  for (const item of canvases) {
+    const ctx = item.canvas.getContext("2d");
+    const shot = { ...state, rain: state.rain.map((drop) => ({ ...drop })) };
+    if (item.id === "hatch-open") shot.hatchOpen = state.t % 120 >= 60;
+    if (item.id === "nix-walk") shot.walking = true;
+    drawInspectable(ctx, item.canvas.width, item.canvas.height, item.id, shot);
+  }
+}
+
+function loop() {
+  state.t += 1;
+  drawAll();
+  requestAnimationFrame(loop);
+}
+
+fillGroup("characters", false);
+fillGroup("firstScene", false);
+fillGroup("nextScene", false);
+fillGroup("animations", true);
+fillSounds();
+requestAnimationFrame(loop);
+
+window.__assetInspector = () => ({
+  characters: assetCatalog.characters.map((item) => item.id),
+  firstScene: assetCatalog.firstScene.map((item) => item.id),
+  nextScene: assetCatalog.nextScene.map((item) => item.id),
+  animations: assetCatalog.animations.map((item) => item.id),
+  sounds: assetCatalog.sounds.map((item) => item.id),
+  canvases: canvases.length,
+});
