@@ -34,7 +34,7 @@ export const assetCatalog = {
   sounds: [
     { id: "ambient-outside", name: "Outside night", detail: "Rain, hiss, low rumble, lamp buzz, hum, and drips.", kind: "ambient", indoors: false },
     { id: "ambient-inside", name: "Inside room", detail: "Same night bed, with the rain turned down.", kind: "ambient", indoors: true },
-    { id: "footstep", name: "Footstep", detail: "Plays while Nix walks.", kind: "effect" },
+    { id: "footstep", name: "Footstep", detail: "Clear step on wet concrete. Plays while Nix walks.", kind: "effect" },
     { id: "pickup", name: "Pickup", detail: "Plays when the freight tag is taken.", kind: "effect" },
     { id: "hatch", name: "Hatch", detail: "Plays when the freight tag opens the hatch.", kind: "effect" },
     { id: "door", name: "Door", detail: "Plays when moving between the two scenes.", kind: "effect" },

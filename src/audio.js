@@ -291,8 +291,10 @@ export function playEffect(name) {
   if (!ctx || audioState.muted || held) return;
   noteEffect(name);
   if (name === "footstep") {
-    noiseHit(0.08, 180, 0.16);
-    tone(90, 0.07, "sine", 0.05);
+    noiseHit(0.05, 1900, 0.48);
+    noiseHit(0.11, 480, 0.34);
+    tone(170, 0.12, "triangle", 0.26, 72);
+    tone(88, 0.14, "sine", 0.2, 46);
     return;
   }
   if (name === "pickup") {
