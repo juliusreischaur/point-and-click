@@ -89,6 +89,11 @@ body {
   fill: currentColor;
 }
 
+#inventory-btn svg {
+  width: 28px;
+  height: 28px;
+}
+
 #inventory-btn svg .bag-cut {
   fill: #2c3830;
 }
