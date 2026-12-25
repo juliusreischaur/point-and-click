@@ -265,7 +265,7 @@ html:-webkit-full-screen #scene {
   height: 100%;
   min-height: 0;
   max-height: 100%;
-  object-fit: contain;
+  object-fit: fill;
   background: #1b2830;
   border-width: 3px;
 }

@@ -8,7 +8,7 @@ This build runs entirely in the browser. There is no backend.
 
 Play it in the browser: [https://juliusreischaur.github.io/point-and-click/](https://juliusreischaur.github.io/point-and-click/)
 
-On a phone, turn the screen sideways. Landscape is the play size. Use **Fill screen** to make the game fill the window, and **Exit fill** to leave that view. Walk, Look, Talk, Use, Take, Pockets, dialogue, and Sound stay on screen.
+On a phone, turn the screen sideways. Landscape is the play size. Use **Fill screen** to make the scene art grow across the window, and **Exit fill** to leave that view. Walk, Look, Talk, Use, Take, Pockets, dialogue, and Sound stay on screen.
 
 ## Run locally
 

@@ -203,8 +203,21 @@ function hitTest(px, py) {
   return null;
 }
 
+function sceneIsFilled() {
+  return (
+    document.documentElement.classList.contains("fill-screen") ||
+    Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+  );
+}
+
 function canvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
+  if (sceneIsFilled()) {
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * W,
+      y: ((event.clientY - rect.top) / rect.height) * H,
+    };
+  }
   const scale = Math.min(rect.width / W, rect.height / H);
   const contentW = W * scale;
   const contentH = H * scale;
