@@ -34,8 +34,8 @@ npm run preview
 
 ## How to play
 
-- Tap a character to talk. Tap notes, a puddle, or other scenery to look. Tap the freight tag on the ground to pick it up. Tap the floor to walk.
-- Open the inventory icon to see what you are carrying. Tap the freight tag there. The inventory closes, and the next tap uses the tag, for example on the hatch. The tag is spent when the hatch opens.
+- Tap a character to talk. Tap notes, a puddle, or other scenery to look. Tap the freight tag on the ground to pick it up. Tap the floor to walk. If the target is far away, Nix walks up to it first, then talks, looks, or picks it up.
+- Open the inventory icon to see what you are carrying. Tap the freight tag there. The inventory closes, and the next tap uses the tag, for example on the hatch. If that target is far away, Nix walks there first, then uses the tag. The tag is spent when the hatch opens.
 - The round icon toggles sound. The three-dots menu opens Assets.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.
 - After the hatch opens, talk to Mara. She goes in through the door. Then walk into the open hatch to reach the next scene.

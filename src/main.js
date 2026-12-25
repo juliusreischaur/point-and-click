@@ -81,6 +81,8 @@ let lastAction = opening;
 let nextStepAt = 0;
 let gameStarted = false;
 let paused = false;
+let pendingWalk = null;
+let holdSceneChange = false;
 
 const state = {
   scene: "first",
@@ -279,6 +281,21 @@ function walkTo(x) {
   state.targetX = Math.max(WALK_MIN, Math.min(WALK_MAX, x));
   state.walking = Math.abs(state.targetX - state.playerX) > 2;
   if (state.walking) state.facing = state.targetX >= state.playerX ? 1 : -1;
+  holdSceneChange = false;
+}
+
+function nearSpot(spot) {
+  if (!spot || spot.id === "nix") return true;
+  return Math.abs(approachX(spot) - state.playerX) <= 10;
+}
+
+function spotById(id) {
+  if (id === "nix") return { id: "nix", name: "Nix", ...playerBox() };
+  return liveHotspot(id);
+}
+
+function clearPendingWalk() {
+  pendingWalk = null;
 }
 
 function approachX(spot) {
@@ -310,6 +327,8 @@ function enterNextScene() {
   state.facing = 1;
   state.hover = null;
   state.hoverBox = null;
+  clearPendingWalk();
+  holdSceneChange = false;
   canvas.setAttribute("aria-label", "The next scene");
   setIndoors(true);
   playEffect("door");
@@ -325,6 +344,8 @@ function leaveNextScene() {
   state.facing = -1;
   state.hover = null;
   state.hoverBox = null;
+  clearPendingWalk();
+  holdSceneChange = false;
   canvas.setAttribute("aria-label", "The first scene");
   setIndoors(false);
   playEffect("door");
@@ -410,8 +431,9 @@ function hoverLabel(spot) {
   return `Look at ${spot.name}`;
 }
 
-function handleSpot(spot) {
+function performSpot(spot) {
   if (!spot) return;
+  holdSceneChange = true;
   if (state.selectedItem === "tag") {
     useOn(spot);
     if (!state.hatchOpen) {
@@ -429,6 +451,28 @@ function handleSpot(spot) {
     return;
   }
   lookAt(spot);
+}
+
+function handleSpot(spot) {
+  if (!spot) return;
+  if (!nearSpot(spot)) {
+    pendingWalk = { id: spot.id, useItem: state.selectedItem === "tag" };
+    walkTo(approachX(spot));
+    setAction(walkLine(spot.name));
+    return;
+  }
+  clearPendingWalk();
+  performSpot(spot);
+}
+
+function finishWalk() {
+  state.playerX = state.targetX;
+  state.walking = false;
+  const job = pendingWalk;
+  pendingWalk = null;
+  if (!job) return;
+  if (job.useItem && state.selectedItem !== "tag") return;
+  performSpot(spotById(job.id));
 }
 
 function viewportSize() {
@@ -620,13 +664,10 @@ function onCanvasTap(event) {
   playClick();
   const p = canvasPoint(event);
   const spot = hitTest(p.x, p.y);
+  clearPendingWalk();
   if (state.selectedItem === "tag") {
     if (spot) {
-      useOn(spot);
-      if (!state.hatchOpen) {
-        state.selectedItem = null;
-        syncInventory();
-      }
+      handleSpot(spot);
       return;
     }
     state.selectedItem = null;
@@ -721,12 +762,12 @@ function update() {
       nextStepAt = performance.now() + 260;
     }
     if (Math.abs(dx) <= step) {
-      state.playerX = state.targetX;
-      state.walking = false;
+      finishWalk();
     } else {
       state.playerX += Math.sign(dx) * step;
     }
   }
+  if (holdSceneChange) return;
   if (state.scene === "first" && state.maraGone && !state.walking && state.playerX >= 800) {
     enterNextScene();
   } else if (state.scene === "next" && !state.walking && state.playerX <= 150) {
@@ -756,6 +797,8 @@ window.__firstSceneState = () => ({
   maraGone: state.maraGone,
   maraX: state.maraX,
   playerX: state.playerX,
+  walking: state.walking,
+  pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
   paused,
   gameStarted,
