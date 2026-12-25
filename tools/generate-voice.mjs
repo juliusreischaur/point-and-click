@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -38,15 +38,22 @@ add("You pocket the tag. It is damp, like everything else in your life.", "nix")
 add("The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.", "narrator");
 
 const voiceFor = { narrator: "slt", nix: "rms", mara: "kal" };
-const outDir = new URL("../public/voice/", import.meta.url);
-rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
+const outDirs = [
+  new URL("../public/voice/", import.meta.url),
+  new URL("../voice/", import.meta.url),
+];
+for (const outDir of outDirs) {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+}
+const outDir = outDirs[0];
 
 const map = {};
 for (const line of lines) {
   const id = createHash("sha1").update(line.text).digest("hex").slice(0, 12);
   const wav = `/tmp/voice-${id}.wav`;
   const ogg = new URL(`${id}.ogg`, outDir);
+  const oggCopy = new URL(`${id}.ogg`, outDirs[1]);
   const spoken = line.text.replace(/^Mara:\s*/, "").replace(/^Nix:\s*/, "");
   const result = spawnSync("flite", ["-voice", voiceFor[line.kind], "-t", spoken, wav], {
     encoding: "utf8",
@@ -60,8 +67,12 @@ for (const line of lines) {
   if (ff.status !== 0) {
     throw new Error(`ffmpeg failed for: ${line.text}\n${ff.stderr}`);
   }
+  copyFileSync(ogg.pathname, oggCopy.pathname);
   map[line.text] = `voice/${id}.ogg`;
 }
 
-writeFileSync(new URL("../src/voice-map.json", import.meta.url), `${JSON.stringify(map, null, 2)}\n`);
+writeFileSync(
+  new URL("../src/voice-map.js", import.meta.url),
+  `export default ${JSON.stringify(map, null, 2)};\n`,
+);
 console.log(`Wrote ${lines.length} voice clips`);

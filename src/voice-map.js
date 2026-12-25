@@ -1,4 +1,4 @@
-{
+export default {
   "That is you. Wet fox. Jacket doing its best. Face doing almost nothing.": "voice/4864468ffe10.ogg",
   "Nix: If anyone asks, I am on break. I have been on break since the rain started.": "voice/9aec4b65cdcf.ogg",
   "You cannot take yourself. You already tried that once. HR still has the form.": "voice/99314acc1495.ogg",
@@ -44,4 +44,4 @@
   "You cannot pocket a puddle. You can, technically, but then you have a pocket puddle.": "voice/05c9b70e2ea2.ogg",
   "You poke the puddle. It ripples, unimpressed.": "voice/c6f596580009.ogg",
   "You dip the tag in the puddle. Now it is a wet tag. Progress, sort of.": "voice/1511c4f3a25a.ogg"
-}
+};

@@ -1,4 +1,4 @@
-import voiceMap from "./voice-map.json";
+import voiceMap from "./voice-map.js";
 
 const listeners = new Set();
 
@@ -150,9 +150,16 @@ function stopVoice() {
   audioState.speaking = false;
 }
 
+function pageBase() {
+  const href = window.location.href.split("#")[0].split("?")[0];
+  if (href.endsWith("/")) return href;
+  if (href.endsWith(".html")) return href.slice(0, href.lastIndexOf("/") + 1);
+  return `${href}/`;
+}
+
 async function loadClip(path) {
   if (clipCache.has(path)) return clipCache.get(path);
-  const url = `${import.meta.env.BASE_URL}${path}`;
+  const url = new URL(path, pageBase()).href;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Missing voice clip ${path}`);
   const data = await res.arrayBuffer();
