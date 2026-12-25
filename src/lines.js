@@ -83,7 +83,7 @@ export function useLine(id, state) {
     return tagFails[id] || "The freight tag does not do anything useful there.";
   }
   const fails = {
-    mara: "Mara is not a vending machine. Talking is the better button.",
+    mara: "Mara is not a vending machine. Talking works better.",
     nix: "You pat your pockets. Still a fox. Still here.",
     crate: "You shove the crate. It moves one dramatic inch and then files a complaint with gravity.",
     lamp: "You cannot reach the lamp. It buzzes, smug about the height difference.",
@@ -151,7 +151,7 @@ function nextTake(id) {
 function nextUse(id) {
   const lines = {
     nix: "You pat your pockets. Still a fox. Still indoors.",
-    mara: "Mara is not a vending machine. Talking is still the better button.",
+    mara: "Mara is not a vending machine. Talking still works better.",
     door: "The door is already open. Using it means walking through it.",
     cooler: "You open the cooler. Cold air. No sandwich. One lonely ice pack files a complaint.",
     clipboard: "You flip a page. It is another doodle of the hatch.",

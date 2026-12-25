@@ -68,8 +68,7 @@ body {
 
 #more,
 #mute,
-#inventory-btn,
-#action-bar button {
+#inventory-btn {
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -84,16 +83,10 @@ body {
 
 #more svg,
 #mute svg,
-#inventory-btn svg,
-#action-bar svg {
+#inventory-btn svg {
   width: 26px;
   height: 26px;
   fill: currentColor;
-}
-
-#action-bar svg[fill="none"],
-#action-bar svg[fill="none"] * {
-  fill: none;
 }
 
 #inventory-btn svg .bag-cut {
@@ -105,15 +98,12 @@ body {
   fill: var(--amber);
 }
 
-#action-bar {
+#inventory-btn {
   position: absolute;
   left: 50%;
   bottom: max(8px, var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 #mute .icon-off {
@@ -141,11 +131,6 @@ body {
 
 #more-menu[hidden] {
   display: none !important;
-}
-
-#inventory-btn {
-  position: static;
-  transform: none;
 }
 
 #frame[hidden],
@@ -277,10 +262,6 @@ body {
 #home-guide button {
   min-height: 44px;
   font-size: 18px;
-}
-
-#inventory-btn {
-  min-width: 104px;
 }
 
 #choice,
@@ -518,9 +499,8 @@ html.phone-landscape #corner-controls {
   right: max(8px, var(--safe-right));
 }
 
-html.phone-landscape #action-bar {
+html.phone-landscape #inventory-btn {
   bottom: max(8px, var(--safe-bottom));
-  max-width: calc(100% - var(--safe-left) - var(--safe-right) - 16px);
 }
 
 html.phone-landscape #speech {
@@ -639,8 +619,7 @@ html.phone-landscape.short-phone #speech {
 
 #more,
 #mute,
-#inventory-btn,
-#action-bar button {
+#inventory-btn {
   padding: 0;
   width: 44px;
   height: 44px;
