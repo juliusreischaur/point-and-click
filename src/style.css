@@ -6,6 +6,10 @@
   --wall: #5d6d62;
   --panel: #3d4a40;
   --night: #243444;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 * {
@@ -24,7 +28,11 @@ body {
 body {
   display: grid;
   place-items: center;
-  padding: 12px;
+  padding:
+    max(12px, var(--safe-top))
+    max(12px, var(--safe-right))
+    max(12px, var(--safe-bottom))
+    max(12px, var(--safe-left));
   min-height: 100dvh;
 }
 
@@ -43,7 +51,11 @@ body {
   width: 100%;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding:
+    max(24px, var(--safe-top))
+    max(24px, var(--safe-right))
+    max(24px, var(--safe-bottom))
+    max(24px, var(--safe-left));
   background: #000;
   color: #f3e6d0;
   text-align: center;
@@ -79,13 +91,13 @@ body {
 #home-guide {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: max(12px, var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 8;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(440px, calc(100% - 24px));
+  max-width: min(440px, calc(100% - 24px - var(--safe-left) - var(--safe-right)));
   padding: 8px 10px;
   background: #1a1610;
   color: var(--paper);
@@ -238,7 +250,11 @@ html.phone-landscape #frame {
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   grid-template-rows: minmax(0, 1fr);
   gap: 4px;
-  padding: 4px;
+  padding:
+    max(4px, var(--safe-top))
+    max(4px, var(--safe-right))
+    max(4px, var(--safe-bottom))
+    max(4px, var(--safe-left));
 }
 
 html.phone-landscape #ui,
@@ -251,9 +267,9 @@ html.phone-landscape #status {
 }
 
 html.phone-landscape #home-guide {
-  top: 8px;
+  top: max(8px, var(--safe-top));
   bottom: auto;
-  max-width: min(360px, calc(100% - 240px));
+  max-width: min(360px, calc(100% - 240px - var(--safe-left) - var(--safe-right)));
   padding: 6px 8px;
 }
 
@@ -320,17 +336,17 @@ html.phone-landscape #inventory {
 html.phone-landscape #mute,
 html.phone-landscape #assets {
   position: absolute;
-  right: 8px;
+  right: max(8px, var(--safe-right));
   width: 96px;
   z-index: 3;
 }
 
 html.phone-landscape #mute {
-  top: 8px;
+  top: max(8px, var(--safe-top));
 }
 
 html.phone-landscape #assets {
-  top: 44px;
+  top: calc(max(8px, var(--safe-top)) + 36px);
   justify-content: center;
 }
 
@@ -359,7 +375,7 @@ html.phone-landscape.short-phone #inventory {
 }
 
 html.phone-landscape.short-phone #assets {
-  top: 38px;
+  top: calc(max(8px, var(--safe-top)) + 30px);
 }
 
 html.phone-landscape.short-phone button,
@@ -382,13 +398,17 @@ html.phone-landscape.short-phone #speech {
   }
 
   body {
-    padding: 4px 6px;
+    padding:
+      max(4px, var(--safe-top))
+      max(6px, var(--safe-right))
+      max(4px, var(--safe-bottom))
+      max(6px, var(--safe-left));
     place-items: stretch;
   }
 
   #frame {
     width: 100%;
-    height: calc(100dvh - 8px);
+    height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 8px);
     display: grid;
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto auto;
