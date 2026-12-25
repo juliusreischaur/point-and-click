@@ -8,7 +8,7 @@ This build runs entirely in the browser. There is no backend.
 
 Play it in the browser: [https://juliusreischaur.github.io/point-and-click/](https://juliusreischaur.github.io/point-and-click/)
 
-On a phone, turn the screen sideways. Landscape is the play size. Walk, Look, Talk, Use, Take, Pockets, dialogue, and Sound stay on screen.
+On a phone held upright, the game waits and asks you to turn the phone to landscape. After the phone is sideways, the whole game fits that screen. The scene keeps its shape, with black bars if the screen needs them. Walk, Look, Talk, Use, Take, Pockets, dialogue, and Sound stay on screen. Turning back to portrait pauses the game and shows the turn message again. Desktop play stays the same.
 
 ## Run locally
 

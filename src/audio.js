@@ -17,6 +17,7 @@ let rainGain = null;
 let buzzGain = null;
 let indoors = false;
 let dripTimer = 0;
+let held = false;
 const effectLog = [];
 
 function notify() {
@@ -66,7 +67,7 @@ function loopBuffer(buffer, filterType, freq, q, gainValue) {
 }
 
 function scheduleDrip() {
-  if (!ctx || audioState.muted) {
+  if (!ctx || audioState.muted || held) {
     dripTimer = window.setTimeout(scheduleDrip, 900);
     return;
   }
@@ -85,6 +86,7 @@ function scheduleDrip() {
 }
 
 export function startAudio() {
+  if (held) return;
   if (audioState.started) {
     if (ctx && ctx.state === "suspended") ctx.resume();
     return;
@@ -139,7 +141,24 @@ export function setIndoors(on) {
 export function setMuted(muted) {
   audioState.muted = muted;
   if (master) master.gain.value = muted ? 0 : 1;
-  audioState.rainOn = audioState.started && !muted;
+  audioState.rainOn = audioState.started && !muted && !held;
+  notify();
+}
+
+export function holdAudio(on) {
+  held = on;
+  if (!ctx) {
+    audioState.rainOn = false;
+    notify();
+    return;
+  }
+  if (held) {
+    if (ctx.state === "running") ctx.suspend();
+    audioState.rainOn = false;
+  } else if (audioState.started && !audioState.muted) {
+    if (ctx.state === "suspended") ctx.resume();
+    audioState.rainOn = true;
+  }
   notify();
 }
 
@@ -181,6 +200,7 @@ function noiseHit(dur, freq, gainValue) {
 }
 
 export function toggleMute() {
+  if (held) return audioState.muted;
   if (!audioState.started) {
     startAudio();
     setMuted(false);
@@ -191,7 +211,7 @@ export function toggleMute() {
 }
 
 export function playEffect(name) {
-  if (!ctx || audioState.muted) return;
+  if (!ctx || audioState.muted || held) return;
   noteEffect(name);
   if (name === "footstep") {
     noiseHit(0.08, 180, 0.16);
@@ -239,6 +259,7 @@ export function debugAudio() {
     ...audioState,
     contextState: ctx ? ctx.state : "none",
     voicePlaying: false,
+    held,
     effects: effectLog.slice(),
   };
 }

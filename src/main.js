@@ -3,6 +3,7 @@ import {
   audioState,
   debugAudio,
   onAudioChange,
+  holdAudio,
   playClick,
   playEffect,
   setIndoors,
@@ -38,6 +39,8 @@ const itemBtn = document.getElementById("item-tag");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
 const verbButtons = [...document.querySelectorAll("#verbs button")];
+const frameEl = document.getElementById("frame");
+const rotateEl = document.getElementById("rotate");
 
 const W = canvas.width;
 const H = canvas.height;
@@ -67,6 +70,8 @@ const nextHotspots = [
 
 let lastAction = opening;
 let nextStepAt = 0;
+let gameStarted = false;
+let paused = false;
 
 const state = {
   scene: "first",
@@ -360,7 +365,75 @@ function handleSpot(spot) {
   else if (state.verb === "use") useOn(spot);
 }
 
+function viewportSize() {
+  const view = window.visualViewport;
+  return {
+    w: Math.round(view ? view.width : window.innerWidth),
+    h: Math.round(view ? view.height : window.innerHeight),
+  };
+}
+
+function isPhone() {
+  const { w, h } = viewportSize();
+  const shortSide = Math.min(w, h);
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const noHover = window.matchMedia("(hover: none)").matches;
+  const touch = navigator.maxTouchPoints > 0;
+  return (coarse || noHover || touch) && shortSide <= 600;
+}
+
+function isPortrait() {
+  const { w, h } = viewportSize();
+  return h > w;
+}
+
+function phoneNeedsRotate() {
+  return isPhone() && isPortrait();
+}
+
+function fitPhoneLandscape() {
+  const root = document.documentElement;
+  if (!document.documentElement.classList.contains("phone-landscape")) {
+    frameEl.style.width = "";
+    frameEl.style.height = "";
+    root.style.removeProperty("--phone-w");
+    root.style.removeProperty("--phone-h");
+    root.classList.remove("short-phone");
+    return;
+  }
+  const { w, h } = viewportSize();
+  root.style.setProperty("--phone-w", `${w}px`);
+  root.style.setProperty("--phone-h", `${h}px`);
+  root.classList.toggle("short-phone", h <= 380);
+  frameEl.style.width = `${w}px`;
+  frameEl.style.height = `${h}px`;
+}
+
+function syncPhoneLayout() {
+  const rotate = phoneNeedsRotate();
+  const landscapePhone = isPhone() && !isPortrait();
+  document.documentElement.classList.toggle("phone-portrait", rotate);
+  document.documentElement.classList.toggle("phone-landscape", landscapePhone);
+  rotateEl.hidden = !rotate;
+  frameEl.hidden = rotate;
+  fitPhoneLandscape();
+
+  if (rotate) {
+    paused = true;
+    holdAudio(true);
+    return;
+  }
+
+  holdAudio(false);
+  paused = false;
+  if (!gameStarted) {
+    gameStarted = true;
+    requestAnimationFrame(loop);
+  }
+}
+
 function unlockAudio() {
+  if (paused || !gameStarted) return;
   startAudio();
   if (!audioState.started) return;
   if (statusEl.textContent === soundHint) setAction(opening);
@@ -390,6 +463,7 @@ canvas.addEventListener("pointerleave", () => {
 });
 
 canvas.addEventListener("pointerdown", (event) => {
+  if (paused || !gameStarted) return;
   unlockAudio();
   playClick();
   const p = canvasPoint(event);
@@ -412,12 +486,14 @@ canvas.addEventListener("pointerdown", (event) => {
 
 verbButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
+    if (paused || !gameStarted) return;
     unlockAudio();
     setVerb(btn.dataset.verb);
   });
 });
 
 itemBtn.addEventListener("click", () => {
+  if (paused || !gameStarted) return;
   unlockAudio();
   if (!state.hasTag) return;
   state.selectedItem = state.selectedItem === "tag" ? null : "tag";
@@ -433,6 +509,7 @@ muteBtn.addEventListener("pointerdown", (event) => {
 
 muteBtn.addEventListener("click", (event) => {
   event.stopPropagation();
+  if (paused || !gameStarted) return;
   if (!audioState.started) {
     startAudio();
     setMuted(false);
@@ -484,10 +561,12 @@ function update() {
 }
 
 function loop(now) {
-  state.t += 1;
-  update();
-  drawScene(ctx, W, H, state, FLOOR_Y);
-  clearSpeechIfDue(now);
+  if (!paused && gameStarted) {
+    state.t += 1;
+    update();
+    drawScene(ctx, W, H, state, FLOOR_Y);
+    clearSpeechIfDue(now);
+  }
   requestAnimationFrame(loop);
 }
 
@@ -503,10 +582,20 @@ window.__firstSceneState = () => ({
   maraX: state.maraX,
   playerX: state.playerX,
   speech: state.speech,
+  paused,
+  gameStarted,
+  phone: isPhone(),
+  portrait: isPortrait(),
 });
 
 onAudioChange(syncMute);
 syncInventory();
 syncMute();
 setAction(`${opening} ${soundHint}`);
-requestAnimationFrame(loop);
+syncPhoneLayout();
+window.addEventListener("resize", syncPhoneLayout);
+window.addEventListener("orientationchange", syncPhoneLayout);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncPhoneLayout);
+  window.visualViewport.addEventListener("scroll", syncPhoneLayout);
+}
