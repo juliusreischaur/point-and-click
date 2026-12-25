@@ -159,6 +159,14 @@ body {
   line-height: 1.35;
 }
 
+#rotate-icon {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 16px;
+  display: block;
+  color: #f3e6d0;
+}
+
 #scene {
   display: block;
   width: 100%;
