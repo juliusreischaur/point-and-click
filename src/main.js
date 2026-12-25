@@ -234,6 +234,12 @@ function hitTest(px, py) {
   return null;
 }
 
+function cssPx(name) {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = parseFloat(raw);
+  return Number.isFinite(value) ? value : 0;
+}
+
 function fitSpeech() {
   const rect = canvas.getBoundingClientRect();
   const frame = frameEl.getBoundingClientRect();
@@ -243,9 +249,24 @@ function fitSpeech() {
   const offsetX = (rect.width - contentW) / 2;
   const offsetY = (rect.height - contentH) / 2;
   const inset = 6;
-  speechEl.style.left = `${rect.left - frame.left + offsetX + inset}px`;
-  speechEl.style.top = `${rect.top - frame.top + offsetY + inset}px`;
-  speechEl.style.width = `${Math.max(0, contentW - inset * 2)}px`;
+  const landscapePhone = document.documentElement.classList.contains("phone-landscape");
+  const safeTop = landscapePhone ? cssPx("--safe-top") : 0;
+  const safeRight = landscapePhone ? cssPx("--safe-right") : 0;
+  const cornerReserve = landscapePhone ? 44 + 8 + 44 + 10 : 0;
+  let left = rect.left - frame.left + offsetX + inset;
+  let top = rect.top - frame.top + offsetY + inset;
+  let width = Math.max(0, contentW - inset * 2);
+  if (landscapePhone) {
+    top = Math.max(top, safeTop + 6);
+    const contentRight = rect.left - frame.left + offsetX + contentW - inset;
+    const controlsLeft = frame.width - Math.max(8, safeRight) - cornerReserve;
+    if (contentRight > controlsLeft) {
+      width = Math.max(0, controlsLeft - left);
+    }
+  }
+  speechEl.style.left = `${left}px`;
+  speechEl.style.top = `${top}px`;
+  speechEl.style.width = `${width}px`;
   speechEl.style.right = "auto";
   speechEl.style.bottom = "auto";
   speechEl.style.height = "auto";
