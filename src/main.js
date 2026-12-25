@@ -49,6 +49,7 @@ const rotateEl = document.getElementById("rotate");
 const assetsLink = document.getElementById("assets");
 const homeGuide = document.getElementById("home-guide");
 const homeGuideText = document.getElementById("home-guide-text");
+const homeGuideSteps = document.getElementById("home-guide-steps");
 const homeGuideDismiss = document.getElementById("home-guide-dismiss");
 
 const W = canvas.width;
@@ -497,6 +498,25 @@ function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent || "");
 }
 
+const guideIcons = {
+  share: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="18" width="28" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 8v22M16 16l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  add: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 16v16M16 24h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`,
+  menu: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="12" r="3.5" fill="currentColor"/><circle cx="24" cy="24" r="3.5" fill="currentColor"/><circle cx="24" cy="36" r="3.5" fill="currentColor"/></svg>`,
+  install: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v22M16 22l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 34v4h28v-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`,
+  open: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="8" width="24" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="34" r="2" fill="currentColor"/></svg>`,
+};
+
+function fillHomeGuide(intro, steps) {
+  homeGuideText.textContent = intro;
+  homeGuideSteps.replaceChildren();
+  for (const step of steps) {
+    const item = document.createElement("li");
+    item.innerHTML = `${guideIcons[step.icon]}<span>${step.label}</span>`;
+    homeGuideSteps.append(item);
+  }
+  homeGuide.hidden = false;
+}
+
 function syncHomeGuide() {
   if (!homeGuide) return;
   const dismissed = sessionStorage.getItem("home-guide-dismissed") === "1";
@@ -505,15 +525,19 @@ function syncHomeGuide() {
     return;
   }
   if (isIOSDevice()) {
-    homeGuideText.textContent =
-      "For the best experience: tap Share, tap Add to Home Screen, then open the game from that icon.";
-    homeGuide.hidden = false;
+    fillHomeGuide("Safari needs these taps before the game can use the full screen.", [
+      { icon: "share", label: "Tap the Share button" },
+      { icon: "add", label: "Tap Add to Home Screen" },
+      { icon: "open", label: "Open the game from that icon" },
+    ]);
     return;
   }
   if (isAndroidDevice()) {
-    homeGuideText.textContent =
-      "For the best experience: open the browser menu, tap Add to Home screen or Install app, then open the game from that icon.";
-    homeGuide.hidden = false;
+    fillHomeGuide("The browser needs these taps before the game can use the full screen.", [
+      { icon: "menu", label: "Open the browser menu" },
+      { icon: "install", label: "Tap Add to Home screen or Install app" },
+      { icon: "open", label: "Open the game from that icon" },
+    ]);
     return;
   }
   homeGuide.hidden = true;

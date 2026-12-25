@@ -12,7 +12,7 @@ The asset inspector is at [https://juliusreischaur.github.io/point-and-click/ins
 
 On a phone held upright, the game waits and asks you to turn the phone to landscape. After the phone is sideways, Inventory sits on the left and Assets and Sound sit on the right, so the scene can use the remaining space. There are no Walk, Look, Talk, Use, or Take buttons. The layout keeps clear of the camera notch and the other screen edges in both portrait and landscape. The title and hint line are gone so that space goes back to the game. The scene keeps its shape, with black bars only if the shape still needs them. Dialogue stays visible. Turning back to portrait pauses the game and shows the turn message again. Desktop play stays the same.
 
-On an iPhone or iPad in the browser, a short guide asks you to tap Share, then Add to Home Screen, then open the game from that icon. On Android, the guide asks you to open the browser menu, tap Add to Home screen or Install app, then open the game from that icon. The guide can be dismissed, and it stays hidden when the game is already running from the Home Screen.
+On an iPhone or iPad in the browser, a prominent guide shows the Share button and Add to Home Screen, then asks you to open the game from that icon. On Android, the guide shows the browser menu and Add to Home screen or Install app, then asks you to open the game from that icon. The guide can be dismissed, and it stays hidden when the game is already running from the Home Screen.
 
 Opening Assets stops the game sounds. The inspector stays silent until Play, and Play stops the previous sound before the next one starts.
 
