@@ -248,6 +248,8 @@ function fitSpeech() {
   speechEl.style.width = `${Math.max(0, contentW - inset * 2)}px`;
   speechEl.style.right = "auto";
   speechEl.style.bottom = "auto";
+  speechEl.style.height = "auto";
+  speechEl.style.maxHeight = "none";
 }
 
 function canvasPoint(event) {
