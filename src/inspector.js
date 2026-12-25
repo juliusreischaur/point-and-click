@@ -1,5 +1,5 @@
 import { drawInspectable } from "./draw.js";
-import { playEffect, setIndoors, startAudio } from "./audio.js";
+import { debugAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
 import { assetCatalog } from "./asset-catalog.js";
 
 const rain = Array.from({ length: 90 }, () => ({
@@ -63,12 +63,11 @@ function fillSounds() {
     button.type = "button";
     button.textContent = "Play";
     button.addEventListener("click", () => {
-      startAudio();
       if (item.kind === "ambient") {
-        setIndoors(Boolean(item.indoors));
+        playExclusiveAmbient(Boolean(item.indoors));
         return;
       }
-      playEffect(item.id);
+      playExclusiveEffect(item.id);
     });
     row.append(text, button);
     host.append(row);
@@ -105,4 +104,5 @@ window.__assetInspector = () => ({
   animations: assetCatalog.animations.map((item) => item.id),
   sounds: assetCatalog.sounds.map((item) => item.id),
   canvases: canvases.length,
+  audio: debugAudio(),
 });

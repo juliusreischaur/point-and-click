@@ -13,12 +13,19 @@ export const audioState = {
 
 let ctx = null;
 let master = null;
+let ambientGain = null;
+let effectGain = null;
 let rainGain = null;
 let buzzGain = null;
 let indoors = false;
 let dripTimer = 0;
 let held = false;
+let ambientAudible = true;
+let exclusiveSound = "";
 const effectLog = [];
+const ambientVoices = [];
+const effectVoices = [];
+const dripVoices = [];
 
 function notify() {
   for (const fn of listeners) fn(audioState);
@@ -61,13 +68,30 @@ function loopBuffer(buffer, filterType, freq, q, gainValue) {
   gain.gain.value = gainValue;
   src.connect(filter);
   filter.connect(gain);
-  gain.connect(master);
+  gain.connect(ambientGain || master);
   src.start();
+  ambientVoices.push(src);
   return gain;
 }
 
+function stopVoices(list) {
+  for (const node of list.splice(0)) {
+    try {
+      node.stop();
+    } catch {
+      // already stopped
+    }
+  }
+}
+
+function setAmbientAudible(on) {
+  ambientAudible = on;
+  if (ambientGain) ambientGain.gain.value = on ? 1 : 0;
+  audioState.rainOn = audioState.started && !audioState.muted && !held && on;
+}
+
 function scheduleDrip() {
-  if (!ctx || audioState.muted || held) {
+  if (!ctx || audioState.muted || held || !ambientAudible) {
     dripTimer = window.setTimeout(scheduleDrip, 900);
     return;
   }
@@ -79,13 +103,18 @@ function scheduleDrip() {
   gain.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
   osc.connect(gain);
-  gain.connect(master);
+  gain.connect(ambientGain || master);
   osc.start();
   osc.stop(ctx.currentTime + 0.14);
+  dripVoices.push(osc);
+  osc.onended = () => {
+    const index = dripVoices.indexOf(osc);
+    if (index >= 0) dripVoices.splice(index, 1);
+  };
   dripTimer = window.setTimeout(scheduleDrip, 700 + Math.random() * 1600);
 }
 
-export function startAudio() {
+export function startAudio(options = {}) {
   if (held) return;
   if (audioState.started) {
     if (ctx && ctx.state === "suspended") ctx.resume();
@@ -97,6 +126,13 @@ export function startAudio() {
   master = ctx.createGain();
   master.gain.value = audioState.muted ? 0 : 1;
   master.connect(ctx.destination);
+  ambientGain = ctx.createGain();
+  effectGain = ctx.createGain();
+  ambientGain.gain.value = options.ambient === false ? 0 : 1;
+  effectGain.gain.value = 1;
+  ambientGain.connect(master);
+  effectGain.connect(master);
+  ambientAudible = options.ambient !== false;
 
   rainGain = loopBuffer(makeNoiseBuffer(2.4, "brown"), "bandpass", 1400, 0.6, indoors ? 0.045 : 0.22);
   loopBuffer(makeNoiseBuffer(2.1, "pink"), "highpass", 2800, 0.7, 0.07);
@@ -112,8 +148,9 @@ export function startAudio() {
   buzzGain.gain.value = 0.018;
   buzz.connect(buzzFilter);
   buzzFilter.connect(buzzGain);
-  buzzGain.connect(master);
+  buzzGain.connect(ambientGain);
   buzz.start();
+  ambientVoices.push(buzz);
 
   const hum = ctx.createOscillator();
   hum.type = "sine";
@@ -121,13 +158,14 @@ export function startAudio() {
   const humGain = ctx.createGain();
   humGain.gain.value = 0.03;
   hum.connect(humGain);
-  humGain.connect(master);
+  humGain.connect(ambientGain);
   hum.start();
+  ambientVoices.push(hum);
 
   audioState.started = true;
   audioState.muted = false;
   master.gain.value = 1;
-  audioState.rainOn = true;
+  audioState.rainOn = ambientAudible;
   scheduleDrip();
   if (ctx.state === "suspended") ctx.resume();
   notify();
@@ -141,7 +179,7 @@ export function setIndoors(on) {
 export function setMuted(muted) {
   audioState.muted = muted;
   if (master) master.gain.value = muted ? 0 : 1;
-  audioState.rainOn = audioState.started && !muted && !held;
+  audioState.rainOn = audioState.started && !muted && !held && ambientAudible;
   notify();
 }
 
@@ -177,9 +215,14 @@ function tone(freq, dur, type, gainValue, slideTo) {
   gain.gain.setValueAtTime(gainValue, ctx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
   osc.connect(gain);
-  gain.connect(master);
+  gain.connect(effectGain || master);
   osc.start();
   osc.stop(ctx.currentTime + dur + 0.02);
+  effectVoices.push(osc);
+  osc.onended = () => {
+    const index = effectVoices.indexOf(osc);
+    if (index >= 0) effectVoices.splice(index, 1);
+  };
 }
 
 function noiseHit(dur, freq, gainValue) {
@@ -195,8 +238,42 @@ function noiseHit(dur, freq, gainValue) {
   gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
   src.connect(filter);
   filter.connect(gain);
-  gain.connect(master);
+  gain.connect(effectGain || master);
   src.start();
+  effectVoices.push(src);
+  src.onended = () => {
+    const index = effectVoices.indexOf(src);
+    if (index >= 0) effectVoices.splice(index, 1);
+  };
+}
+
+export function stopPlayback() {
+  stopVoices(effectVoices);
+  stopVoices(dripVoices);
+  setAmbientAudible(false);
+  exclusiveSound = "";
+  notify();
+}
+
+export function playExclusiveAmbient(indoorsOn) {
+  startAudio({ ambient: false });
+  if (!ctx || audioState.muted || held) return;
+  stopVoices(effectVoices);
+  stopVoices(dripVoices);
+  setIndoors(Boolean(indoorsOn));
+  setAmbientAudible(true);
+  exclusiveSound = indoorsOn ? "ambient-inside" : "ambient-outside";
+  notify();
+}
+
+export function playExclusiveEffect(name) {
+  startAudio({ ambient: false });
+  if (!ctx || audioState.muted || held) return;
+  stopVoices(effectVoices);
+  stopVoices(dripVoices);
+  setAmbientAudible(false);
+  exclusiveSound = name;
+  playEffect(name);
 }
 
 export function toggleMute() {
@@ -260,6 +337,11 @@ export function debugAudio() {
     contextState: ctx ? ctx.state : "none",
     voicePlaying: false,
     held,
+    ambientAudible,
+    exclusiveSound,
+    ambientVoices: ambientVoices.length,
+    effectVoices: effectVoices.length,
+    dripVoices: dripVoices.length,
     effects: effectLog.slice(),
   };
 }
