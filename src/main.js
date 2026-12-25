@@ -370,6 +370,8 @@ function viewportSize() {
   return {
     w: Math.round(view ? view.width : window.innerWidth),
     h: Math.round(view ? view.height : window.innerHeight),
+    top: Math.round(view ? view.offsetTop : 0),
+    left: Math.round(view ? view.offsetLeft : 0),
   };
 }
 
@@ -398,12 +400,16 @@ function fitPhoneLandscape() {
     frameEl.style.height = "";
     root.style.removeProperty("--phone-w");
     root.style.removeProperty("--phone-h");
+    root.style.removeProperty("--phone-top");
+    root.style.removeProperty("--phone-left");
     root.classList.remove("short-phone");
     return;
   }
-  const { w, h } = viewportSize();
+  const { w, h, top, left } = viewportSize();
   root.style.setProperty("--phone-w", `${w}px`);
   root.style.setProperty("--phone-h", `${h}px`);
+  root.style.setProperty("--phone-top", `${top}px`);
+  root.style.setProperty("--phone-left", `${left}px`);
   root.classList.toggle("short-phone", h <= 380);
   frameEl.style.width = `${w}px`;
   frameEl.style.height = `${h}px`;

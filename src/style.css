@@ -208,26 +208,46 @@ html.phone-landscape body {
 }
 
 html.phone-landscape #frame {
+  position: fixed;
+  top: var(--phone-top, 0px);
+  left: var(--phone-left, 0px);
   width: var(--phone-w, 100%);
   height: var(--phone-h, 100dvh);
   display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-rows: minmax(0, 1fr);
   gap: 4px;
-  padding: 4px 6px;
+  padding: 4px;
 }
 
-html.phone-landscape #caption {
-  font-size: 11px;
-  padding: 0 2px;
-  gap: 8px;
+html.phone-landscape #caption,
+html.phone-landscape #ui,
+html.phone-landscape #tools {
+  display: contents;
 }
 
-html.phone-landscape #hint {
+html.phone-landscape #place,
+html.phone-landscape #hint,
+html.phone-landscape #status {
   display: none;
 }
 
+html.phone-landscape #verbs {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+}
+
 html.phone-landscape #scene {
+  grid-column: 2;
+  grid-row: 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -236,49 +256,93 @@ html.phone-landscape #scene {
 }
 
 html.phone-landscape #speech {
-  position: static;
-  margin: 0;
-  min-height: 2.6em;
-  max-height: 3.4em;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  z-index: 2;
+  margin: 6px;
+  min-height: 0;
+  max-height: 3.2em;
   overflow: auto;
-  font-size: 13px;
+  font-size: 12px;
   padding: 4px 8px;
   border-width: 3px;
+  pointer-events: none;
 }
 
-html.phone-landscape #ui {
-  margin-top: 0;
-  padding: 4px;
-  gap: 8px;
-  border-width: 3px;
+html.phone-landscape #speech[hidden] {
+  visibility: hidden;
+}
+
+html.phone-landscape #inventory {
+  grid-column: 3;
+  grid-row: 1;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 4px;
+  padding: 78px 4px 4px;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  width: 104px;
+}
+
+html.phone-landscape #mute,
+html.phone-landscape #assets {
+  position: absolute;
+  right: 8px;
+  width: 96px;
+  z-index: 3;
+}
+
+html.phone-landscape #mute {
+  top: 8px;
+}
+
+html.phone-landscape #assets {
+  top: 44px;
+  justify-content: center;
 }
 
 html.phone-landscape button,
 html.phone-landscape #assets {
-  padding: 4px 8px;
-  min-height: 36px;
-  font-size: 13px;
+  padding: 4px 6px;
+  min-height: 32px;
+  font-size: 12px;
   border-width: 2px;
 }
 
-html.phone-landscape #status {
-  display: none;
+html.phone-landscape #verbs button,
+html.phone-landscape #inventory button,
+html.phone-landscape #mute,
+html.phone-landscape #assets {
+  width: 100%;
 }
 
-html.phone-landscape.short-phone #caption {
-  font-size: 10px;
+html.phone-landscape #mute,
+html.phone-landscape #assets {
+  width: 96px;
 }
 
-html.phone-landscape.short-phone button {
-  min-height: 32px;
-  padding: 3px 7px;
-  font-size: 12px;
+html.phone-landscape.short-phone #inventory {
+  padding-top: 68px;
+}
+
+html.phone-landscape.short-phone #assets {
+  top: 38px;
+}
+
+html.phone-landscape.short-phone button,
+html.phone-landscape.short-phone #assets {
+  min-height: 28px;
+  padding: 2px 5px;
+  font-size: 11px;
 }
 
 html.phone-landscape.short-phone #speech {
-  font-size: 12px;
-  min-height: 2.3em;
-  max-height: 3em;
+  font-size: 11px;
+  max-height: 2.8em;
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
