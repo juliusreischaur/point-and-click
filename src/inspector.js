@@ -1,6 +1,7 @@
 import { drawInspectable } from "./draw.js";
 import { debugAudio, enterInspectorAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
 import { assetCatalog } from "./asset-catalog.js";
+import { gameIcons } from "./game-icons.js";
 
 enterInspectorAudio();
 try {
@@ -55,6 +56,24 @@ function fillGroup(name, animate) {
   for (const item of assetCatalog[name]) host.append(card(item, animate));
 }
 
+function fillIcons() {
+  const host = document.querySelector('[data-group="icons"]');
+  for (const item of gameIcons) {
+    const wrap = document.createElement("article");
+    wrap.className = "card icon-card";
+    const preview = document.createElement("div");
+    preview.className = "icon-preview";
+    preview.innerHTML = item.svg;
+    preview.setAttribute("aria-label", item.name);
+    const title = document.createElement("h3");
+    title.textContent = item.name;
+    const detail = document.createElement("p");
+    detail.textContent = item.detail;
+    wrap.append(preview, title, detail);
+    host.append(wrap);
+  }
+}
+
 function fillSounds() {
   const host = document.querySelector('[data-group="sounds"]');
   for (const item of assetCatalog.sounds) {
@@ -100,6 +119,7 @@ function loop() {
 fillGroup("characters", false);
 fillGroup("firstScene", false);
 fillGroup("nextScene", false);
+fillIcons();
 fillGroup("animations", true);
 fillSounds();
 requestAnimationFrame(loop);
@@ -108,6 +128,7 @@ window.__assetInspector = () => ({
   characters: assetCatalog.characters.map((item) => item.id),
   firstScene: assetCatalog.firstScene.map((item) => item.id),
   nextScene: assetCatalog.nextScene.map((item) => item.id),
+  icons: gameIcons.map((item) => item.id),
   animations: assetCatalog.animations.map((item) => item.id),
   sounds: assetCatalog.sounds.map((item) => item.id),
   canvases: canvases.length,

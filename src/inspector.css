@@ -87,6 +87,30 @@ section {
   border: 3px solid var(--ink);
 }
 
+.icon-preview {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  background: #243444;
+  border: 3px solid var(--ink);
+  color: var(--paper);
+}
+
+.icon-preview svg {
+  width: 64px;
+  height: 64px;
+  fill: currentColor;
+}
+
+.icon-preview svg[fill="none"],
+.icon-preview svg[fill="none"] * {
+  fill: none;
+}
+
+.icon-preview .bag-cut {
+  fill: #243444;
+}
+
 .card h3,
 .sound h3 {
   margin: 8px 0 4px;
