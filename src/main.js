@@ -4,8 +4,8 @@ import {
   debugAudio,
   onAudioChange,
   playClick,
+  playEffect,
   setIndoors,
-  speak,
   startAudio,
   toggleMute,
 } from "./audio.js";
@@ -36,7 +36,6 @@ const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
-const fillBtn = document.getElementById("fill");
 const verbButtons = [...document.querySelectorAll("#verbs button")];
 
 const W = canvas.width;
@@ -66,6 +65,7 @@ const nextHotspots = [
 ];
 
 let lastAction = opening;
+let nextStepAt = 0;
 
 const state = {
   scene: "first",
@@ -103,19 +103,12 @@ function setAction(text) {
   setStatus(text);
 }
 
-function voiceKindFor(text, fallback) {
-  if (text.startsWith("Mara:")) return "mara";
-  if (text.startsWith("Nix:")) return "nix";
-  return fallback;
-}
-
-function say(text, kind = "narrator", ms) {
+function say(text, _kind = "narrator", ms) {
   const hold = ms ?? Math.max(4200, text.length * 62);
   state.speech = text;
   state.speechUntil = performance.now() + hold;
   speechEl.hidden = false;
   speechEl.textContent = text;
-  speak(text, voiceKindFor(text, kind));
 }
 
 function clearSpeechIfDue(now) {
@@ -203,21 +196,8 @@ function hitTest(px, py) {
   return null;
 }
 
-function sceneIsFilled() {
-  return (
-    document.documentElement.classList.contains("fill-screen") ||
-    Boolean(document.fullscreenElement || document.webkitFullscreenElement)
-  );
-}
-
 function canvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
-  if (sceneIsFilled()) {
-    return {
-      x: ((event.clientX - rect.left) / rect.width) * W,
-      y: ((event.clientY - rect.top) / rect.height) * H,
-    };
-  }
   const scale = Math.min(rect.width / W, rect.height / H);
   const contentW = W * scale;
   const contentH = H * scale;
@@ -227,35 +207,6 @@ function canvasPoint(event) {
     x: (event.clientX - rect.left - offsetX) / scale,
     y: (event.clientY - rect.top - offsetY) / scale,
   };
-}
-
-function fullscreenElement() {
-  return document.fullscreenElement || document.webkitFullscreenElement || null;
-}
-
-function syncFill() {
-  const filled = document.documentElement.classList.contains("fill-screen");
-  fillBtn.textContent = filled ? "Exit fill" : "Fill screen";
-  fillBtn.setAttribute("aria-pressed", filled ? "true" : "false");
-  fillBtn.classList.toggle("on", filled);
-}
-
-async function setFilled(filled) {
-  document.documentElement.classList.toggle("fill-screen", filled);
-  syncFill();
-  try {
-    if (filled && !fullscreenElement()) {
-      const root = document.documentElement;
-      if (root.requestFullscreen) await root.requestFullscreen();
-      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    } else if (!filled && fullscreenElement()) {
-      if (document.exitFullscreen) await document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-    }
-  } catch {
-    // The page still fills the browser window when the browser blocks fullscreen.
-  }
-  syncFill();
 }
 
 function walkTo(x) {
@@ -296,6 +247,7 @@ function enterNextScene() {
   placeEl.textContent = "THE NEXT SCENE";
   canvas.setAttribute("aria-label", "The next scene");
   setIndoors(true);
+  playEffect("door");
   say(nextOpening, "narrator");
   setAction(nextOpening);
 }
@@ -311,6 +263,7 @@ function leaveNextScene() {
   placeEl.textContent = "THE FIRST SCENE · NIGHT SHIFT";
   canvas.setAttribute("aria-label", "The first scene");
   setIndoors(false);
+  playEffect("door");
   say(backOutside, "narrator");
   setAction(backOutside);
 }
@@ -322,10 +275,12 @@ function startMaraLeave() {
 }
 
 function lookAt(spot) {
+  playEffect("look");
   say(lookLine(spot.id, state), "narrator");
 }
 
 function talkTo(spot) {
+  playEffect("talk");
   say(talkLine(spot.id, state), spot.id === "mara" ? "mara" : spot.id === "nix" ? "nix" : "narrator");
   if (state.scene === "first" && spot.id === "mara" && state.hatchOpen) startMaraLeave();
 }
@@ -336,10 +291,12 @@ function takeSpot(spot) {
     state.hasTag = true;
     state.hoverBox = null;
     syncInventory();
+    playEffect("pickup");
     say("You pocket the tag. It is damp, like everything else in your life.", "nix");
     setAction(tagTakenStatus);
     return;
   }
+  playEffect("use");
   say(takeLine(spot.id, state), "nix");
 }
 
@@ -348,6 +305,7 @@ function openHatch() {
   state.hasTag = false;
   state.selectedItem = null;
   syncInventory();
+  playEffect("hatch");
   say("The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.", "narrator");
   setAction(hatchOpenStatus);
   walkTo(590);
@@ -368,6 +326,7 @@ function useOn(spot) {
       setAction(walkLine("the open hatch"));
       return;
     }
+    playEffect("use");
     say(useLine("hatch", state), "narrator");
     return;
   }
@@ -377,6 +336,7 @@ function useOn(spot) {
     return;
   }
 
+  playEffect("use");
   say(useLine(spot.id, state), "nix");
 }
 
@@ -471,27 +431,6 @@ muteBtn.addEventListener("click", (event) => {
   syncMute();
 });
 
-fillBtn.addEventListener("click", (event) => {
-  event.stopPropagation();
-  unlockAudio();
-  const filled = document.documentElement.classList.contains("fill-screen");
-  setFilled(!filled);
-});
-
-document.addEventListener("fullscreenchange", () => {
-  if (!fullscreenElement()) {
-    document.documentElement.classList.remove("fill-screen");
-  }
-  syncFill();
-});
-
-document.addEventListener("webkitfullscreenchange", () => {
-  if (!fullscreenElement()) {
-    document.documentElement.classList.remove("fill-screen");
-  }
-  syncFill();
-});
-
 document.body.addEventListener(
   "pointerdown",
   () => {
@@ -513,6 +452,10 @@ function update() {
   if (state.walking) {
     const dx = state.targetX - state.playerX;
     const step = 3.4;
+    if (performance.now() >= nextStepAt) {
+      playEffect("footstep");
+      nextStepAt = performance.now() + 260;
+    }
     if (Math.abs(dx) <= step) {
       state.playerX = state.targetX;
       state.walking = false;
@@ -552,6 +495,5 @@ window.__firstSceneState = () => ({
 onAudioChange(syncMute);
 syncInventory();
 syncMute();
-syncFill();
 setAction(`${opening} ${soundHint}`);
 requestAnimationFrame(loop);

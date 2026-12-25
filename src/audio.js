@@ -1,5 +1,3 @@
-import voiceMap from "./voice-map.js";
-
 const listeners = new Set();
 
 export const audioState = {
@@ -9,6 +7,7 @@ export const audioState = {
   lastSpoken: "",
   lastKind: "",
   lastClip: "",
+  lastEffect: "",
   rainOn: false,
 };
 
@@ -18,8 +17,7 @@ let rainGain = null;
 let buzzGain = null;
 let indoors = false;
 let dripTimer = 0;
-let voiceSource = null;
-const clipCache = new Map();
+const effectLog = [];
 
 function notify() {
   for (const fn of listeners) fn(audioState);
@@ -140,38 +138,44 @@ export function setMuted(muted) {
   audioState.muted = muted;
   if (master) master.gain.value = muted ? 0 : 1;
   audioState.rainOn = audioState.started && !muted;
-  if (muted) stopVoice();
   notify();
 }
 
-function stopVoice() {
-  if (voiceSource) {
-    try {
-      voiceSource.stop();
-    } catch {
-      // already stopped
-    }
-    voiceSource = null;
-  }
-  audioState.speaking = false;
+function noteEffect(name) {
+  audioState.lastEffect = name;
+  effectLog.push(name);
+  notify();
 }
 
-function pageBase() {
-  const href = window.location.href.split("#")[0].split("?")[0];
-  if (href.endsWith("/")) return href;
-  if (href.endsWith(".html")) return href.slice(0, href.lastIndexOf("/") + 1);
-  return `${href}/`;
+function tone(freq, dur, type, gainValue, slideTo) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+  gain.gain.setValueAtTime(gainValue, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(master);
+  osc.start();
+  osc.stop(ctx.currentTime + dur + 0.02);
 }
 
-async function loadClip(path) {
-  if (clipCache.has(path)) return clipCache.get(path);
-  const url = new URL(path, pageBase()).href;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Missing voice clip ${path}`);
-  const data = await res.arrayBuffer();
-  const buffer = await ctx.decodeAudioData(data);
-  clipCache.set(path, buffer);
-  return buffer;
+function noiseHit(dur, freq, gainValue) {
+  const buffer = makeNoiseBuffer(dur, "pink");
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = freq;
+  filter.Q.value = 0.8;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(gainValue, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+  src.start();
 }
 
 export function toggleMute() {
@@ -180,57 +184,55 @@ export function toggleMute() {
   return audioState.muted;
 }
 
-export function speak(text, kind = "narrator") {
-  audioState.lastSpoken = text;
-  audioState.lastKind = kind;
-  const clip = voiceMap[text] || "";
-  audioState.lastClip = clip;
-  notify();
-  if (!audioState.started || audioState.muted || !ctx || !clip) return;
-  stopVoice();
-  loadClip(clip)
-    .then((buffer) => {
-      if (audioState.muted || !ctx) return;
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      src.connect(master);
-      src.onended = () => {
-        if (voiceSource === src) {
-          voiceSource = null;
-          audioState.speaking = false;
-          notify();
-        }
-      };
-      voiceSource = src;
-      audioState.speaking = true;
-      notify();
-      src.start();
-    })
-    .catch(() => {
-      audioState.speaking = false;
-      notify();
-    });
+export function playEffect(name) {
+  if (!ctx || audioState.muted) return;
+  noteEffect(name);
+  if (name === "footstep") {
+    noiseHit(0.08, 180, 0.16);
+    tone(90, 0.07, "sine", 0.05);
+    return;
+  }
+  if (name === "pickup") {
+    tone(520, 0.08, "triangle", 0.06, 780);
+    noiseHit(0.06, 900, 0.05);
+    return;
+  }
+  if (name === "hatch") {
+    tone(140, 0.18, "sawtooth", 0.05, 70);
+    noiseHit(0.28, 240, 0.12);
+    tone(320, 0.12, "square", 0.03, 180);
+    return;
+  }
+  if (name === "door") {
+    tone(180, 0.16, "triangle", 0.05, 90);
+    noiseHit(0.18, 320, 0.08);
+    return;
+  }
+  if (name === "use") {
+    tone(260, 0.09, "square", 0.035, 160);
+    noiseHit(0.07, 500, 0.05);
+    return;
+  }
+  if (name === "look") {
+    tone(640, 0.06, "sine", 0.03);
+    return;
+  }
+  if (name === "talk") {
+    tone(300, 0.07, "triangle", 0.035, 420);
+    return;
+  }
+  tone(420, 0.05, "square", 0.025);
 }
 
 export function playClick() {
-  if (!ctx || audioState.muted) return;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = "square";
-  osc.frequency.value = 420;
-  gain.gain.setValueAtTime(0.03, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.06);
-  osc.connect(gain);
-  gain.connect(master);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.07);
+  playEffect("click");
 }
 
 export function debugAudio() {
   return {
     ...audioState,
-    clipCount: Object.keys(voiceMap).length,
     contextState: ctx ? ctx.state : "none",
-    voicePlaying: Boolean(voiceSource) && audioState.speaking,
+    voicePlaying: false,
+    effects: effectLog.slice(),
   };
 }
