@@ -10,7 +10,7 @@ Play it in the browser: [https://juliusreischaur.github.io/point-and-click/](htt
 
 The asset inspector is at [https://juliusreischaur.github.io/point-and-click/inspector.html](https://juliusreischaur.github.io/point-and-click/inspector.html). The game also links to it from **Assets**.
 
-On a phone held upright, the game waits and asks you to turn the phone to landscape. After the phone is sideways, the scene uses the full play area. Sound is a round icon in the top right, the three-dots menu holds Assets, and Inventory is an icon at the bottom center. There are no Walk, Look, Talk, Use, or Take buttons. The layout keeps clear of the camera notch and the other screen edges in both portrait and landscape. The title and hint line are gone so that space goes back to the game. The scene keeps its shape, with black bars only if the shape still needs them. Dialogue stays visible. Turning back to portrait pauses the game and shows the turn message again. Desktop play stays the same.
+On a phone held upright, the game waits and asks you to turn the phone to landscape. After the phone is sideways, the scene uses the full play area. Sound is a round icon in the top right, the three-dots menu holds Assets, and Inventory is an icon at the bottom center. Round Walk, Look, Talk, and Use icons sit along the bottom, with Inventory in the center. The layout keeps clear of the camera notch and the other screen edges in both portrait and landscape. The title and hint line are gone so that space goes back to the game. The scene keeps its shape, with black bars only if the shape still needs them. Dialogue stays visible. Turning back to portrait pauses the game and shows the turn message again. Desktop play stays the same.
 
 On an iPhone or iPad in the browser, a prominent guide shows the Share button and Add to Home Screen, then asks you to open the game from that icon. On Android, the guide shows the browser menu and Add to Home screen or Install app, then asks you to open the game from that icon. The guide is the first screen when the game is not already running from the Home Screen, including before the rotate prompt. After it is dismissed, an upright phone still asks you to turn to landscape. The guide stays hidden when the game is already running from the Home Screen.
 
@@ -34,7 +34,7 @@ npm run preview
 
 ## How to play
 
-- Tap or click the floor to walk. Tap a person or object: if only one action fits, it happens. If more than one fits, a small picker lets you choose.
+- Pick Walk, Look, Talk, or Use, then tap a target. Walk is selected at the start. Tap the floor to walk.
 - Open the inventory icon to see what you are carrying. Select the freight tag there, then use it on the hatch. The tag is spent when the hatch opens.
 - The round icon toggles sound. The three-dots menu opens Assets.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.

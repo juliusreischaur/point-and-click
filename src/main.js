@@ -41,9 +41,7 @@ const muteBtn = document.getElementById("mute");
 const inventoryBtn = document.getElementById("inventory-btn");
 const inventoryView = document.getElementById("inventory-view");
 const inventoryClose = document.getElementById("inventory-close");
-const choiceEl = document.getElementById("choice");
-const choiceName = document.getElementById("choice-name");
-const choiceActions = document.getElementById("choice-actions");
+const verbButtons = [...document.querySelectorAll("#action-bar [data-verb]")];
 const frameEl = document.getElementById("frame");
 const rotateEl = document.getElementById("rotate");
 const assetsLink = document.getElementById("assets");
@@ -87,8 +85,8 @@ let paused = false;
 
 const state = {
   scene: "first",
+  verb: "walk",
   selectedItem: null,
-  pendingSpot: null,
   hasTag: false,
   tagTaken: false,
   hatchOpen: false,
@@ -142,36 +140,24 @@ function syncInventory() {
   itemBtn.classList.toggle("selected", state.selectedItem === "tag");
 }
 
-function closeChoice() {
-  state.pendingSpot = null;
-  choiceEl.hidden = true;
-  choiceActions.replaceChildren();
-}
-
 function closeInventory() {
   inventoryView.hidden = true;
 }
 
 function openInventory() {
-  closeChoice();
   closeMoreMenu();
   inventoryView.hidden = false;
   syncInventory();
 }
 
-function showChoice(spot, actions) {
-  closeInventory();
-  state.pendingSpot = spot;
-  choiceName.textContent = spot.name;
-  choiceActions.replaceChildren();
-  for (const action of actions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.action = action;
-    button.textContent = action[0].toUpperCase() + action.slice(1);
-    choiceActions.append(button);
-  }
-  choiceEl.hidden = false;
+function setVerb(verb) {
+  state.verb = verb;
+  verbButtons.forEach((btn) => {
+    const on = btn.dataset.verb === verb;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  setAction(`${verb[0].toUpperCase()}${verb.slice(1)} selected.`);
 }
 
 function syncMute() {
@@ -389,24 +375,7 @@ function useOn(spot) {
   say(useLine(spot.id, state), "nix");
 }
 
-function fittingActions(spot) {
-  if (!spot) return ["walk"];
-  if (spot.id === "nix" || spot.id === "mara") {
-    const actions = ["look", "talk"];
-    if (state.selectedItem === "tag") actions.push("use");
-    return actions;
-  }
-  if (spot.id === "tag" && !state.tagTaken) return ["look", "take"];
-  if (spot.id === "hatch") {
-    if (state.hatchOpen && state.maraGone) return ["walk", "look"];
-    return ["look", "use"];
-  }
-  if (spot.id === "door") return ["walk", "look"];
-  return ["look", "talk", "take", "use"];
-}
-
 function runAction(action, spot) {
-  closeChoice();
   if (action === "walk") {
     if (!spot) return;
     if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen && !state.maraGone) {
@@ -425,18 +394,15 @@ function runAction(action, spot) {
   if (spot) walkTo(approachX(spot));
   if (action === "look") lookAt(spot);
   else if (action === "talk") talkTo(spot);
-  else if (action === "take") takeSpot(spot);
-  else if (action === "use") useOn(spot);
+  else if (action === "use") {
+    if (spot.id === "tag" && !state.tagTaken) takeSpot(spot);
+    else useOn(spot);
+  }
 }
 
 function handleSpot(spot) {
   if (!spot) return;
-  const actions = fittingActions(spot);
-  if (actions.length === 1) {
-    runAction(actions[0], spot);
-    return;
-  }
-  showChoice(spot, actions);
+  runAction(state.verb, spot);
 }
 
 function viewportSize() {
@@ -600,7 +566,7 @@ canvas.addEventListener("pointermove", (event) => {
         : spot
     : null;
   canvas.style.cursor = spot ? "pointer" : "crosshair";
-  if (spot) setStatus(spot.name);
+  if (spot) setStatus(`${state.verb} ${spot.name}`);
   else setStatus(lastAction);
 });
 
@@ -613,8 +579,7 @@ canvas.addEventListener("pointerleave", () => {
 
 canvas.addEventListener("pointerdown", (event) => {
   if (paused || !gameStarted) return;
-  if (!choiceEl.hidden || !inventoryView.hidden || !moreMenu.hidden) {
-    closeChoice();
+  if (!inventoryView.hidden || !moreMenu.hidden) {
     closeInventory();
     closeMoreMenu();
     return;
@@ -627,7 +592,7 @@ canvas.addEventListener("pointerdown", (event) => {
     handleSpot(spot);
     return;
   }
-  if (p.y >= FLOOR_Y - 28) {
+  if (state.verb === "walk" && p.y >= FLOOR_Y - 28) {
     if (state.scene === "first" && state.hatchOpen && !state.maraGone && p.x > 760) {
       say(maraBlocksDoor, "narrator");
       return;
@@ -639,12 +604,13 @@ canvas.addEventListener("pointerdown", (event) => {
   setAction(nothingThere);
 });
 
-choiceActions.addEventListener("click", (event) => {
-  const button = event.target.closest("button");
-  if (!button || paused || !gameStarted) return;
-  event.stopPropagation();
-  unlockAudio();
-  runAction(button.dataset.action, state.pendingSpot);
+verbButtons.forEach((btn) => {
+  btn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (paused || !gameStarted) return;
+    unlockAudio();
+    setVerb(btn.dataset.verb);
+  });
 });
 
 inventoryBtn.addEventListener("click", (event) => {
@@ -666,6 +632,7 @@ itemBtn.addEventListener("click", (event) => {
   unlockAudio();
   if (!state.hasTag) return;
   state.selectedItem = state.selectedItem === "tag" ? null : "tag";
+  if (state.selectedItem) setVerb("use");
   syncInventory();
   setAction(state.selectedItem ? tagSelected : tagPutAway);
 });
@@ -740,8 +707,8 @@ function loop(now) {
 window.__firstSceneAudio = debugAudio;
 window.__firstSceneState = () => ({
   scene: state.scene,
+  verb: state.verb,
   selectedItem: state.selectedItem,
-  choiceOpen: !choiceEl.hidden,
   inventoryOpen: !inventoryView.hidden,
   hasTag: state.hasTag,
   tagTaken: state.tagTaken,
