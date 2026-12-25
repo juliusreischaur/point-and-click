@@ -23,7 +23,7 @@ const hotspots = [
   { id: "puddle", name: "oil puddle", x: 470, y: 468, w: 120, h: 36 },
 ];
 
-let lastAction = "Night shift at Dock 7. Click the floor to walk.";
+let lastAction = "Night shift in the first scene. Click the floor to walk.";
 
 const state = {
   verb: "walk",
@@ -155,7 +155,7 @@ function lookAt(spot) {
     tag: "A plastic freight tag, face-down in the runoff. The stripe still looks readable.",
     crate: "Dented, stenciled, and older than the shift roster.",
     lamp: "The lamp buzzes like it owes somebody money.",
-    sign: "DOCK 7. Night freight only. The paint is losing the argument with the rain.",
+    sign: "The first scene. Night freight only. The paint is losing the argument with the rain.",
     puddle: "Oil, rain, and a crushed ration tin. Nothing you'd put in a pocket.",
   };
   say(lines[spot.id] || `It's ${spot.name}.`);
@@ -346,8 +346,8 @@ function drawSign() {
   ctx.strokeStyle = "#8a5a32";
   ctx.strokeRect(36, 92, 150, 70);
   ctx.fillStyle = state.t % 90 < 82 ? "#e0a24a" : "#7a5a28";
-  ctx.font = "bold 22px Courier New";
-  ctx.fillText("DOCK 7", 58, 124);
+  ctx.font = "bold 14px Courier New";
+  ctx.fillText("FIRST SCENE", 48, 124);
   ctx.font = "12px Courier New";
   ctx.fillStyle = "#d7c4a4";
   ctx.fillText("NIGHT FREIGHT", 52, 146);
@@ -617,5 +617,5 @@ function loop(now) {
 }
 
 syncInventory();
-setAction("Night shift at Dock 7. Click the floor to walk.");
+setAction("Night shift in the first scene. Click the floor to walk.");
 requestAnimationFrame(loop);

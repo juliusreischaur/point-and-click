@@ -1,8 +1,8 @@
-# Dock 7
+# The first scene
 
 First playable slice of a browser point-and-click adventure. One room, animal characters, art drawn in the game. The story is only a thin hook and can change later.
 
-You are **Nix**, a fox courier on a rain-slick night shift at Dock 7. A crow named **Mara** is stuck behind a jammed freight hatch. A freight tag on the wet concrete can change that.
+You are **Nix**, a fox courier on a rain-slick night shift in the first scene. A crow named **Mara** is stuck behind a jammed freight hatch. A freight tag on the wet concrete can change that.
 
 This build runs entirely in the browser. There is no backend.
 
