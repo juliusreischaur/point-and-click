@@ -8,6 +8,8 @@ This build runs entirely in the browser. There is no backend.
 
 Play it in the browser: [https://juliusreischaur.github.io/point-and-click/](https://juliusreischaur.github.io/point-and-click/)
 
+On a phone, turn the screen sideways. Landscape is the play size.
+
 ## Run locally
 
 ```bash
@@ -26,9 +28,10 @@ npm run preview
 
 ## How to play
 
-- **Walk**: click the dock floor, or click a person or object.
+- **Walk**: click or tap the floor, or click a person or object.
 - **Look / Talk / Use / Take**: pick a verb, then click a target.
 - Click the **freight tag** in Pockets, then click the hatch. You can also choose **Use** and click the hatch while the tag is in Pockets. The tag is spent when the hatch opens.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.
+- Sound starts after the first tap or click. Rain and other night noise keep going. Look and talk lines are spoken out loud. Use **Sound on / Sound off** to mute.
 
 Finish the slice by opening the hatch.

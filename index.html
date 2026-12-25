@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>The first scene</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./src/style.css" />
@@ -12,9 +12,10 @@
       <header id="caption">
         <span id="place">THE FIRST SCENE · NIGHT SHIFT</span>
         <span id="hint">Walk · Look · Talk · Use · Take</span>
+        <button type="button" id="mute" aria-pressed="false">Sound on</button>
       </header>
       <canvas id="scene" width="960" height="540" aria-label="The first scene"></canvas>
-      <div id="speech" hidden></div>
+      <div id="speech" hidden aria-live="polite"></div>
       <footer id="ui">
         <div id="verbs" role="toolbar" aria-label="Actions">
           <button type="button" data-verb="walk" class="on">Walk</button>

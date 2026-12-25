@@ -1,0 +1,490 @@
+const INK = "#16120e";
+
+function strokeFill(ctx, fill, width = 5) {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = width;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function ellipse(ctx, x, y, rx, ry, fill, width = 5) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  strokeFill(ctx, fill, width);
+}
+
+function wash(ctx, color, blobs) {
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+  ctx.fillStyle = color;
+  for (const [x, y, rx, ry] of blobs) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawScene(ctx, W, H, state, FLOOR_Y) {
+  drawBackdrop(ctx, W, H, FLOOR_Y);
+  drawWallBits(ctx, W);
+  drawSign(ctx, state);
+  drawLamp(ctx, state);
+  drawCrate(ctx);
+  drawHatch(ctx, state);
+  drawMara(ctx, state);
+  drawPuddle(ctx);
+  drawTag(ctx, state);
+  drawNix(ctx, state);
+  drawRain(ctx, W, H, state);
+  drawHover(ctx, state);
+}
+
+function drawBackdrop(ctx, W, H, FLOOR_Y) {
+  ctx.fillStyle = "#35506a";
+  ctx.fillRect(0, 0, W, H);
+  wash(ctx, "#2a4258", [
+    [120, 70, 180, 70],
+    [420, 40, 220, 80],
+    [760, 90, 200, 70],
+  ]);
+  wash(ctx, "#4a6a82", [
+    [200, 30, 90, 28],
+    [610, 50, 110, 32],
+  ]);
+
+  ctx.fillStyle = "#6a7a68";
+  ctx.fillRect(0, 168, W, 210);
+  wash(ctx, "#7d8c74", [
+    [80, 220, 140, 50],
+    [340, 250, 180, 60],
+    [700, 210, 160, 55],
+  ]);
+  wash(ctx, "#4f6158", [
+    [500, 300, 200, 40],
+    [40, 310, 90, 30],
+    [860, 250, 70, 40],
+  ]);
+  wash(ctx, "#8a9478", [
+    [250, 200, 80, 24],
+    [620, 280, 90, 22],
+  ]);
+
+  ctx.strokeStyle = "#2a332c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 168);
+  ctx.lineTo(W, 168);
+  ctx.stroke();
+  for (let x = 40; x < W; x += 118) {
+    ctx.beginPath();
+    ctx.moveTo(x, 168);
+    ctx.lineTo(x + 8, 360);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#8a7a5c";
+  ctx.fillRect(0, 360, W, H - 360);
+  wash(ctx, "#9a8a68", [
+    [180, 430, 160, 40],
+    [520, 470, 200, 36],
+    [820, 420, 120, 30],
+  ]);
+  wash(ctx, "#6f6248", [
+    [300, 500, 140, 28],
+    [70, 460, 80, 22],
+  ]);
+
+  ctx.strokeStyle = "#3f3828";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 360);
+  ctx.lineTo(W, 360);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(50, 44, 32, 0.45)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.moveTo(20 + i * 110, 378);
+    ctx.lineTo(70 + i * 110, 530);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#3a3428";
+  ctx.fillRect(0, FLOOR_Y + 18, W, 10);
+}
+
+function drawWallBits(ctx, W) {
+  ctx.fillStyle = "#3d3830";
+  ctx.fillRect(0, 168, 22, 194);
+  ctx.fillRect(W - 24, 150, 24, 212);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 168, 22, 194);
+  ctx.strokeRect(W - 24, 150, 24, 212);
+
+  ctx.strokeStyle = "#2a2820";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(210, 168);
+  ctx.quadraticCurveTo(250, 210, 300, 176);
+  ctx.stroke();
+
+  ctx.fillStyle = "#6a5a3a";
+  ctx.fillRect(300, 188, 54, 18);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(300, 188, 54, 18);
+}
+
+function drawSign(ctx, state) {
+  ctx.fillStyle = "#c4a46a";
+  ctx.fillRect(36, 86, 168, 82);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(36, 86, 168, 82);
+  ctx.fillStyle = "#8a3030";
+  ctx.fillRect(36, 86, 168, 10);
+  ctx.fillStyle = state.t % 100 < 88 ? "#2a2418" : "#6a5a3a";
+  ctx.font = "bold 18px Trebuchet MS, sans-serif";
+  ctx.fillText("FIRST SCENE", 50, 128);
+  ctx.font = "14px Trebuchet MS, sans-serif";
+  ctx.fillText("NIGHT FREIGHT", 58, 150);
+}
+
+function drawLamp(ctx, state) {
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(465, 18);
+  ctx.lineTo(465, 72);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(424, 78);
+  ctx.lineTo(506, 78);
+  ctx.lineTo(492, 112);
+  ctx.lineTo(438, 112);
+  ctx.closePath();
+  strokeFill(ctx, "#e0b14a", 5);
+
+  const flicker = 0.22 + Math.sin(state.t / 7) * 0.05;
+  const glow = ctx.createRadialGradient(465, 118, 8, 465, 190, 170);
+  glow.addColorStop(0, `rgba(240, 210, 120, ${flicker})`);
+  glow.addColorStop(1, "rgba(240, 210, 120, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(300, 70, 330, 280);
+}
+
+function drawCrate(ctx) {
+  ctx.beginPath();
+  ctx.rect(142, 300, 122, 78);
+  strokeFill(ctx, "#b07a42", 5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(142, 300);
+  ctx.lineTo(264, 378);
+  ctx.moveTo(264, 300);
+  ctx.lineTo(142, 378);
+  ctx.stroke();
+  ctx.fillStyle = "#8a3030";
+  ctx.fillRect(158, 318, 52, 14);
+  ctx.strokeRect(158, 318, 52, 14);
+  ctx.fillStyle = "#2a2418";
+  ctx.font = "bold 9px Trebuchet MS, sans-serif";
+  ctx.fillText("FEELINGS", 160, 329);
+}
+
+function drawPuddle(ctx) {
+  ctx.beginPath();
+  ctx.ellipse(530, 486, 70, 18, 0, 0, Math.PI * 2);
+  strokeFill(ctx, "#3f5c68", 4);
+  ctx.fillStyle = "#c45a28";
+  ctx.beginPath();
+  ctx.ellipse(548, 484, 10, 5, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawTag(ctx, state) {
+  if (state.tagTaken) return;
+  ctx.save();
+  ctx.translate(314, 462);
+  ctx.rotate(-0.18);
+  ctx.beginPath();
+  ctx.rect(-24, -12, 52, 26);
+  strokeFill(ctx, "#e6d38a", 4);
+  ctx.fillStyle = "#8a3030";
+  ctx.fillRect(-24, -12, 52, 7);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-14, 2);
+  ctx.lineTo(16, 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHatch(ctx, state) {
+  ctx.beginPath();
+  ctx.rect(742, 158, 176, 246);
+  strokeFill(ctx, "#5a6460", 6);
+
+  if (state.hatchOpen) {
+    ctx.fillStyle = "#d9a45a";
+    ctx.fillRect(760, 178, 140, 206);
+    ctx.fillStyle = "#f0d7a4";
+    ctx.fillRect(792, 206, 72, 150);
+    ctx.beginPath();
+    ctx.rect(888, 168, 22, 226);
+    strokeFill(ctx, "#6a5840", 4);
+  } else {
+    ctx.beginPath();
+    ctx.rect(758, 176, 144, 210);
+    strokeFill(ctx, "#6d7874", 4);
+    ctx.beginPath();
+    ctx.rect(812, 262, 32, 22);
+    strokeFill(ctx, "#c43a32", 3);
+    ctx.beginPath();
+    ctx.rect(850, 246, 20, 54);
+    strokeFill(ctx, "#d8d2c4", 3);
+  }
+
+  ctx.fillStyle = "#2a2418";
+  ctx.font = "bold 12px Trebuchet MS, sans-serif";
+  ctx.fillText(state.hatchOpen ? "OPEN" : "LOCKED", 756, 174);
+}
+
+function drawMara(ctx, state) {
+  const x = state.hatchOpen ? 708 : 662;
+  const y = 292;
+  const blink = state.t % 140 < 6;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.beginPath();
+  ctx.moveTo(-8, 78);
+  ctx.lineTo(-10, 112);
+  ctx.moveTo(10, 78);
+  ctx.lineTo(12, 112);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-18, 114);
+  ctx.lineTo(-4, 114);
+  ctx.moveTo(4, 114);
+  ctx.lineTo(20, 114);
+  ctx.stroke();
+
+  ellipse(ctx, 0, 36, 30, 42, "#2a2c30", 5);
+  ellipse(ctx, 18, 40, 16, 22, "#1c1e22", 4);
+
+  ctx.beginPath();
+  ctx.moveTo(-28, 18);
+  ctx.quadraticCurveTo(-46, 40, -30, 62);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  ellipse(ctx, 2, -8, 24, 20, "#24262a", 5);
+
+  ctx.beginPath();
+  ctx.moveTo(20, -8);
+  ctx.lineTo(52, -2);
+  ctx.lineTo(20, 8);
+  ctx.closePath();
+  strokeFill(ctx, "#e0a03a", 4);
+
+  if (!blink) {
+    ctx.fillStyle = "#f4efe4";
+    ctx.beginPath();
+    ctx.ellipse(8, -10, 8, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(10, -9, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(1, -16);
+    ctx.lineTo(16, -17);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(1, -10);
+    ctx.lineTo(16, -10);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "#6a4a32";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, -16, 18, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.stroke();
+  ctx.fillStyle = "#c45a28";
+  ctx.fillRect(-22, -18, 10, 10);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-22, -18, 10, 10);
+
+  ctx.restore();
+
+  ctx.fillStyle = "#1a1610";
+  ctx.font = "bold 13px Trebuchet MS, sans-serif";
+  ctx.fillText("MARA", x - 18, state.hatchOpen ? 462 : 448);
+}
+
+function drawNix(ctx, state) {
+  const x = state.playerX;
+  const y = state.playerY;
+  const bob = state.walking ? Math.sin(state.t / 3.2) * 3 : 0;
+  const step = state.walking ? Math.sin(state.t / 3.2) * 7 : 0;
+  const blink = state.t % 150 < 6;
+
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale(state.facing, 1);
+
+  ctx.beginPath();
+  ctx.moveTo(-18, -8);
+  ctx.quadraticCurveTo(-58, -28, -46, 8);
+  ctx.quadraticCurveTo(-30, 18, -16, 4);
+  ctx.closePath();
+  strokeFill(ctx, "#d4783a", 5);
+  ctx.beginPath();
+  ctx.ellipse(-46, 4, 10, 8, 0.4, 0, Math.PI * 2);
+  strokeFill(ctx, "#f0e0c8", 4);
+
+  ctx.beginPath();
+  ctx.moveTo(-12, -18);
+  ctx.lineTo(-16 + step, 8);
+  ctx.moveTo(10, -18);
+  ctx.lineTo(14 - step, 8);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-24 + step, 10);
+  ctx.lineTo(-8 + step, 10);
+  ctx.moveTo(4 - step, 10);
+  ctx.lineTo(22 - step, 10);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.roundRect(-22, -62, 44, 48, 10);
+  strokeFill(ctx, "#4d6a4a", 5);
+  ctx.fillStyle = "#c45a28";
+  ctx.fillRect(-22, -50, 44, 8);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-22, -50, 44, 8);
+
+  ctx.beginPath();
+  ctx.moveTo(-20, -48);
+  ctx.quadraticCurveTo(-42, -30, -34, -10);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(20, -46);
+  ctx.quadraticCurveTo(40, -28, 34, -8);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-16, -96);
+  ctx.lineTo(-8, -124);
+  ctx.lineTo(2, -94);
+  ctx.closePath();
+  strokeFill(ctx, "#d4783a", 5);
+  ctx.beginPath();
+  ctx.moveTo(8, -94);
+  ctx.lineTo(20, -124);
+  ctx.lineTo(26, -92);
+  ctx.closePath();
+  strokeFill(ctx, "#d4783a", 5);
+  ctx.fillStyle = "#e8b090";
+  ctx.beginPath();
+  ctx.moveTo(-10, -100);
+  ctx.lineTo(-8, -116);
+  ctx.lineTo(-2, -100);
+  ctx.fill();
+
+  ellipse(ctx, 4, -82, 26, 22, "#e08a42", 5);
+
+  ctx.beginPath();
+  ctx.ellipse(18, -76, 14, 9, 0.1, 0, Math.PI * 2);
+  strokeFill(ctx, "#f3e6d0", 4);
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(28, -76, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (!blink) {
+    ctx.fillStyle = "#f4efe4";
+    ctx.beginPath();
+    ctx.ellipse(6, -86, 7, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(8, -85, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -91);
+    ctx.lineTo(13, -92);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(0, -86);
+    ctx.lineTo(13, -86);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  ctx.fillStyle = "#1a1610";
+  ctx.font = "bold 13px Trebuchet MS, sans-serif";
+  ctx.fillText("NIX", x - 14, y + 42);
+}
+
+function drawRain(ctx, W, H, state) {
+  ctx.strokeStyle = "rgba(210, 226, 236, 0.55)";
+  ctx.lineWidth = 2;
+  for (const drop of state.rain) {
+    ctx.beginPath();
+    ctx.moveTo(drop.x, drop.y);
+    ctx.lineTo(drop.x - 3, drop.y + drop.s);
+    ctx.stroke();
+    drop.y += drop.s * 0.85;
+    drop.x -= 0.8;
+    if (drop.y > H) {
+      drop.y = -12;
+      drop.x = Math.random() * W;
+    }
+  }
+}
+
+function drawHover(ctx, state) {
+  if (!state.hoverBox) return;
+  const spot = state.hoverBox;
+  if (spot.id === "tag" && state.tagTaken) return;
+  ctx.strokeStyle = "rgba(40, 28, 16, 0.9)";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 6]);
+  ctx.strokeRect(spot.x, spot.y, spot.w, spot.h);
+  ctx.setLineDash([]);
+}

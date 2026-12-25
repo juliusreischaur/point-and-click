@@ -1,0 +1,67 @@
+import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  lookLine,
+  takeLine,
+  talkLine,
+  useLine,
+} from "../src/lines.js";
+
+const ids = ["nix", "mara", "hatch", "tag", "crate", "lamp", "sign", "puddle"];
+const locked = { hatchOpen: false, hasTag: false, tagTaken: false, selectedItem: null };
+const holding = { hatchOpen: false, hasTag: true, tagTaken: true, selectedItem: "tag" };
+const opened = { hatchOpen: true, hasTag: false, tagTaken: true, selectedItem: null };
+
+const lines = [];
+
+function add(text, kind) {
+  if (!text) return;
+  if (lines.some((line) => line.text === text)) return;
+  lines.push({ text, kind });
+}
+
+for (const id of ids) {
+  add(lookLine(id, locked), "narrator");
+  add(lookLine(id, opened), "narrator");
+  add(talkLine(id, locked), id === "mara" ? "mara" : id === "nix" ? "nix" : "narrator");
+  add(talkLine(id, holding), id === "mara" ? "mara" : id === "nix" ? "nix" : "narrator");
+  add(talkLine(id, opened), id === "mara" ? "mara" : id === "nix" ? "nix" : "narrator");
+  add(takeLine(id, locked), "nix");
+  add(takeLine(id, holding), "nix");
+  add(useLine(id, locked), id === "hatch" ? "narrator" : "nix");
+  add(useLine(id, holding), id === "hatch" ? "narrator" : "nix");
+  add(useLine(id, opened), id === "hatch" ? "narrator" : "nix");
+}
+
+add("You pocket the tag. It is damp, like everything else in your life.", "nix");
+add("The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.", "narrator");
+
+const voiceFor = { narrator: "slt", nix: "rms", mara: "kal" };
+const outDir = new URL("../public/voice/", import.meta.url);
+rmSync(outDir, { recursive: true, force: true });
+mkdirSync(outDir, { recursive: true });
+
+const map = {};
+for (const line of lines) {
+  const id = createHash("sha1").update(line.text).digest("hex").slice(0, 12);
+  const wav = `/tmp/voice-${id}.wav`;
+  const ogg = new URL(`${id}.ogg`, outDir);
+  const spoken = line.text.replace(/^Mara:\s*/, "").replace(/^Nix:\s*/, "");
+  const result = spawnSync("flite", ["-voice", voiceFor[line.kind], "-t", spoken, wav], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    throw new Error(`flite failed for: ${line.text}\n${result.stderr}`);
+  }
+  const ff = spawnSync("ffmpeg", ["-y", "-i", wav, "-c:a", "libvorbis", "-q:a", "4", ogg.pathname], {
+    encoding: "utf8",
+  });
+  if (ff.status !== 0) {
+    throw new Error(`ffmpeg failed for: ${line.text}\n${ff.stderr}`);
+  }
+  map[line.text] = `voice/${id}.ogg`;
+}
+
+writeFileSync(new URL("../src/voice-map.json", import.meta.url), `${JSON.stringify(map, null, 2)}\n`);
+console.log(`Wrote ${lines.length} voice clips`);

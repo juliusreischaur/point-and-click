@@ -1,10 +1,11 @@
 :root {
-  --ink: #1a1410;
+  --ink: #16120e;
   --rust: #c45a28;
-  --amber: #e0a24a;
-  --paper: #e8dcc4;
-  --soot: #0c0a09;
-  --panel: #241c16;
+  --amber: #e0b14a;
+  --paper: #f3e6d0;
+  --wall: #5d6d62;
+  --panel: #3d4a40;
+  --night: #243444;
 }
 
 * {
@@ -15,15 +16,16 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background: #070605;
+  background: #1b2830;
   color: var(--paper);
-  font-family: "Courier New", Courier, monospace;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
 }
 
 body {
   display: grid;
   place-items: center;
   padding: 12px;
+  min-height: 100dvh;
 }
 
 #frame {
@@ -34,10 +36,11 @@ body {
 #caption {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   padding: 6px 2px 8px;
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 14px;
+  letter-spacing: 0.04em;
   color: var(--amber);
   text-transform: uppercase;
 }
@@ -46,11 +49,10 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  background: #0a0c10;
+  background: #35506a;
   cursor: crosshair;
-  image-rendering: pixelated;
-  border: 2px solid #3a2a20;
-  box-shadow: 0 0 0 1px #000, 0 18px 40px rgba(0, 0, 0, 0.55);
+  border: 4px solid var(--ink);
+  touch-action: manipulation;
 }
 
 #ui {
@@ -60,7 +62,7 @@ body {
   margin-top: 10px;
   padding: 8px;
   background: var(--panel);
-  border: 2px solid #4a3426;
+  border: 4px solid var(--ink);
 }
 
 #verbs,
@@ -74,47 +76,148 @@ body {
 button {
   font: inherit;
   color: var(--paper);
-  background: #3a2a20;
-  border: 2px solid #6a4a32;
-  padding: 6px 10px;
+  background: #2c3830;
+  border: 3px solid var(--ink);
+  padding: 7px 12px;
   cursor: pointer;
+  min-height: 40px;
 }
 
 button:hover,
 button.on,
 button.selected {
-  background: var(--rust);
-  border-color: var(--amber);
-  color: #1a1008;
+  background: var(--amber);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+#mute.off {
+  background: #6a3030;
+  color: var(--paper);
 }
 
 .inv-label,
 #empty-pockets {
-  color: #b9a58a;
-  font-size: 13px;
+  color: #e6d7b8;
+  font-size: 14px;
 }
 
 #speech {
   margin-top: 8px;
+  min-height: 3.4em;
   padding: 10px 12px;
-  background: rgba(12, 10, 9, 0.92);
-  border: 2px solid var(--amber);
+  background: #1a1610;
+  border: 4px solid var(--ink);
   color: var(--paper);
   line-height: 1.35;
   white-space: pre-wrap;
 }
 
+#speech[hidden] {
+  display: block;
+  visibility: hidden;
+  border-color: transparent;
+  background: transparent;
+}
+
 #status {
   min-height: 1.3em;
   margin: 8px 2px 0;
-  color: #d7c4a4;
+  color: #e6d7b8;
   font-size: 14px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px) and (orientation: portrait) {
   #caption,
   #ui {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    padding: 4px 6px;
+    place-items: stretch;
+  }
+
+  #frame {
+    width: 100%;
+    height: calc(100dvh - 8px);
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 4px;
+  }
+
+  #caption {
+    font-size: 11px;
+    padding: 0 2px;
+    gap: 8px;
+  }
+
+  #hint {
+    display: none;
+  }
+
+  #scene {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #1b2830;
+    border-width: 3px;
+  }
+
+  #speech {
+    position: static;
+    margin: 0;
+    min-height: 2.6em;
+    max-height: 3.4em;
+    overflow: auto;
+    font-size: 13px;
+    padding: 4px 8px;
+    border-width: 3px;
+  }
+
+  #ui {
+    margin-top: 0;
+    padding: 4px;
+    gap: 8px;
+    border-width: 3px;
+  }
+
+  button {
+    padding: 4px 8px;
+    min-height: 36px;
+    font-size: 13px;
+    border-width: 2px;
+  }
+
+  #status {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 380px) {
+  #caption {
+    font-size: 10px;
+  }
+
+  button {
+    min-height: 32px;
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+
+  #speech {
+    font-size: 12px;
+    min-height: 2.3em;
+    max-height: 3em;
   }
 }
