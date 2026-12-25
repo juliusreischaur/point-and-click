@@ -47,6 +47,8 @@ const choiceActions = document.getElementById("choice-actions");
 const frameEl = document.getElementById("frame");
 const rotateEl = document.getElementById("rotate");
 const assetsLink = document.getElementById("assets");
+const moreBtn = document.getElementById("more");
+const moreMenu = document.getElementById("more-menu");
 const homeGuide = document.getElementById("home-guide");
 const homeGuideText = document.getElementById("home-guide-text");
 const homeGuideSteps = document.getElementById("home-guide-steps");
@@ -152,6 +154,7 @@ function closeInventory() {
 
 function openInventory() {
   closeChoice();
+  closeMoreMenu();
   inventoryView.hidden = false;
   syncInventory();
 }
@@ -172,10 +175,16 @@ function showChoice(spot, actions) {
 }
 
 function syncMute() {
-  muteBtn.textContent = audioState.muted ? "Sound off" : "Sound on";
+  const label = audioState.muted ? "Sound off" : "Sound on";
+  muteBtn.setAttribute("aria-label", label);
   muteBtn.setAttribute("aria-pressed", audioState.muted ? "true" : "false");
   muteBtn.classList.toggle("off", audioState.muted);
   muteBtn.classList.toggle("on", !audioState.muted);
+}
+
+function closeMoreMenu() {
+  moreMenu.hidden = true;
+  moreBtn.setAttribute("aria-expanded", "false");
 }
 
 function playerBox() {
@@ -598,9 +607,10 @@ canvas.addEventListener("pointerleave", () => {
 
 canvas.addEventListener("pointerdown", (event) => {
   if (paused || !gameStarted) return;
-  if (!choiceEl.hidden || !inventoryView.hidden) {
+  if (!choiceEl.hidden || !inventoryView.hidden || !moreMenu.hidden) {
     closeChoice();
     closeInventory();
+    closeMoreMenu();
     return;
   }
   unlockAudio();
@@ -779,6 +789,13 @@ homeGuideDismiss.addEventListener("click", (event) => {
     // Dismissal still hides the guide for this page view.
   }
   homeGuide.hidden = true;
+});
+
+moreBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const open = moreMenu.hidden;
+  moreMenu.hidden = !open;
+  moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
 });
 
 assetsLink.addEventListener("click", () => {

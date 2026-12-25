@@ -52,6 +52,77 @@ body {
   position: relative;
 }
 
+#corner-controls {
+  position: absolute;
+  top: max(8px, var(--safe-top));
+  right: max(8px, var(--safe-right));
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#more-wrap {
+  position: relative;
+}
+
+#more,
+#mute,
+#inventory-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#more svg,
+#mute svg,
+#inventory-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+#mute .icon-off {
+  display: none;
+}
+
+#mute.off .icon-on {
+  display: none;
+}
+
+#mute.off .icon-off {
+  display: block;
+}
+
+#more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 120px;
+  padding: 6px;
+  background: #1a1610;
+  border: 3px solid var(--ink);
+  z-index: 6;
+}
+
+#more-menu[hidden] {
+  display: none !important;
+}
+
+#inventory-btn {
+  position: absolute;
+  left: 50%;
+  bottom: max(8px, var(--safe-bottom));
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
 #frame[hidden],
 #rotate[hidden] {
   display: none !important;
@@ -258,8 +329,9 @@ button.selected {
   background: #2c3830;
   padding: 7px 10px;
   min-height: 40px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 #mute.on {
@@ -280,8 +352,15 @@ button.selected {
 }
 
 #speech {
-  margin-top: 8px;
-  min-height: 3.4em;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 60px;
+  z-index: 2;
+  margin: 0;
+  min-height: 0;
+  max-height: 3.4em;
+  overflow: auto;
   padding: 10px 12px;
   background: #1a1610;
   border: 4px solid var(--ink);
@@ -289,6 +368,7 @@ button.selected {
   line-height: 1.35;
   touch-action: pan-y;
   white-space: pre-wrap;
+  pointer-events: none;
 }
 
 #speech[hidden] {
@@ -345,20 +425,8 @@ html.phone-landscape #frame {
   left: var(--phone-left, 0px);
   width: var(--phone-w, 100%);
   height: var(--phone-h, 100dvh);
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  grid-template-rows: minmax(0, 1fr);
-  gap: 4px;
-  padding:
-    max(4px, var(--safe-top))
-    max(4px, var(--safe-right))
-    max(4px, var(--safe-bottom))
-    max(4px, var(--safe-left));
-}
-
-html.phone-landscape #ui,
-html.phone-landscape #tools {
-  display: contents;
+  display: block;
+  padding: 0;
 }
 
 html.phone-landscape #status {
@@ -394,37 +462,29 @@ html.phone-landscape #home-guide-steps svg {
   height: 32px;
 }
 
-html.phone-landscape #inventory-btn {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  width: 88px;
-  min-width: 0;
-}
-
 html.phone-landscape #choice,
 html.phone-landscape #inventory-view {
-  max-width: min(220px, calc(100% - 220px));
+  max-width: min(280px, calc(100% - 32px - var(--safe-left) - var(--safe-right)));
   max-height: calc(100% - 16px);
   overflow: auto;
 }
 
 html.phone-landscape #scene {
-  grid-column: 2;
-  grid-row: 1;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   background: #000;
-  border-width: 3px;
+  border-width: 0;
 }
 
 html.phone-landscape #speech {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: end;
+  position: absolute;
+  left: max(8px, var(--safe-left));
+  right: max(8px, var(--safe-right));
+  bottom: calc(max(8px, var(--safe-bottom)) + 52px);
   z-index: 2;
-  margin: 6px;
+  margin: 0;
   min-height: 0;
   max-height: 3.2em;
   overflow: auto;
@@ -438,56 +498,18 @@ html.phone-landscape #speech[hidden] {
   visibility: hidden;
 }
 
-html.phone-landscape #tools {
-  grid-column: 3;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  gap: 4px;
-  width: 96px;
-}
-
-html.phone-landscape #mute,
-html.phone-landscape #assets {
-  position: static;
-  right: auto;
-  top: auto;
-  width: 96px;
-  z-index: 3;
-}
-
-html.phone-landscape #assets {
-  justify-content: center;
-}
-
-html.phone-landscape button,
-html.phone-landscape #assets {
-  padding: 4px 6px;
-  min-height: 32px;
-  font-size: 12px;
-  border-width: 2px;
-}
-
-html.phone-landscape #inventory-btn,
 html.phone-landscape #choice button,
-html.phone-landscape #inventory-view button,
-html.phone-landscape #mute,
-html.phone-landscape #assets {
+html.phone-landscape #inventory-view button {
   width: 100%;
 }
 
-html.phone-landscape #mute,
-html.phone-landscape #assets {
-  width: 96px;
-}
-
-html.phone-landscape.short-phone button,
-html.phone-landscape.short-phone #assets {
-  min-height: 28px;
-  padding: 2px 5px;
-  font-size: 11px;
+html.phone-landscape.short-phone #more,
+html.phone-landscape.short-phone #mute,
+html.phone-landscape.short-phone #inventory-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
 }
 
 html.phone-landscape.short-phone #speech {
@@ -571,4 +593,14 @@ html.phone-landscape.short-phone #speech {
     min-height: 2.3em;
     max-height: 3em;
   }
+}
+
+#more,
+#mute,
+#inventory-btn {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
 }
