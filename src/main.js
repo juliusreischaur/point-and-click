@@ -362,7 +362,6 @@ function openHatch() {
   playEffect("hatch");
   say("The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.", "narrator");
   setAction(hatchOpenStatus);
-  walkTo(590);
 }
 
 function useOn(spot) {
@@ -376,8 +375,7 @@ function useOn(spot) {
       return;
     }
     if (state.maraGone) {
-      walkTo(820);
-      setAction(walkLine("the open hatch"));
+      say(useLine("hatch", state), "narrator");
       return;
     }
     playEffect("use");
@@ -410,7 +408,6 @@ function runAction(action, spot) {
     setAction(walkLine(spot.name));
     return;
   }
-  if (spot) walkTo(approachX(spot));
   if (action === "look") lookAt(spot);
   else if (action === "talk") talkTo(spot);
   else if (action === "use") {

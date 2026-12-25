@@ -34,7 +34,7 @@ npm run preview
 
 ## How to play
 
-- Pick Walk, Look, Talk, or Use, then tap a target. Walk is selected at the start. Tap the floor to walk.
+- Pick Walk, Look, Talk, or Use, then tap a target. Only Walk moves Nix. Look, Talk, and Use act where he is standing. Walk is selected at the start. Tap the floor to walk.
 - Open the inventory icon to see what you are carrying. Select the freight tag there, then use it on the hatch. The tag is spent when the hatch opens.
 - The round icon toggles sound. The three-dots menu opens Assets.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.
