@@ -1,6 +1,13 @@
 import { drawInspectable } from "./draw.js";
-import { debugAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
+import { debugAudio, enterInspectorAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
 import { assetCatalog } from "./asset-catalog.js";
+
+enterInspectorAudio();
+try {
+  new BroadcastChannel("point-and-click-audio").postMessage("silence");
+} catch {
+  // BroadcastChannel is optional; the inspector still starts silent.
+}
 
 const rain = Array.from({ length: 90 }, () => ({
   x: Math.random() * 960,

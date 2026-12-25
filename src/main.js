@@ -8,6 +8,7 @@ import {
   playEffect,
   setIndoors,
   setMuted,
+  silenceAudio,
   startAudio,
   toggleMute,
 } from "./audio.js";
@@ -30,7 +31,6 @@ import {
   walkLine,
 } from "./lines.js";
 
-const placeEl = document.getElementById("place");
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 const speechEl = document.getElementById("speech");
@@ -41,6 +41,10 @@ const muteBtn = document.getElementById("mute");
 const verbButtons = [...document.querySelectorAll("#verbs button")];
 const frameEl = document.getElementById("frame");
 const rotateEl = document.getElementById("rotate");
+const assetsLink = document.getElementById("assets");
+const homeGuide = document.getElementById("home-guide");
+const homeGuideText = document.getElementById("home-guide-text");
+const homeGuideDismiss = document.getElementById("home-guide-dismiss");
 
 const W = canvas.width;
 const H = canvas.height;
@@ -251,7 +255,6 @@ function enterNextScene() {
   state.facing = 1;
   state.hover = null;
   state.hoverBox = null;
-  placeEl.textContent = "THE NEXT SCENE";
   canvas.setAttribute("aria-label", "The next scene");
   setIndoors(true);
   playEffect("door");
@@ -267,7 +270,6 @@ function leaveNextScene() {
   state.facing = -1;
   state.hover = null;
   state.hoverBox = null;
-  placeEl.textContent = "THE FIRST SCENE · NIGHT SHIFT";
   canvas.setAttribute("aria-label", "The first scene");
   setIndoors(false);
   playEffect("door");
@@ -413,6 +415,46 @@ function fitPhoneLandscape() {
   root.classList.toggle("short-phone", h <= 380);
   frameEl.style.width = `${w}px`;
   frameEl.style.height = `${h}px`;
+}
+
+function runningFromHomeScreen() {
+  return (
+    window.navigator.standalone === true ||
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: minimal-ui)").matches
+  );
+}
+
+function isIOSDevice() {
+  const ua = navigator.userAgent || "";
+  const iPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return /iPad|iPhone|iPod/.test(ua) || iPadOS;
+}
+
+function isAndroidDevice() {
+  return /Android/i.test(navigator.userAgent || "");
+}
+
+function syncHomeGuide() {
+  if (!homeGuide) return;
+  const dismissed = sessionStorage.getItem("home-guide-dismissed") === "1";
+  if (dismissed || runningFromHomeScreen()) {
+    homeGuide.hidden = true;
+    return;
+  }
+  if (isIOSDevice()) {
+    homeGuideText.textContent =
+      "For the best experience: tap Share, tap Add to Home Screen, then open the game from that icon.";
+    homeGuide.hidden = false;
+    return;
+  }
+  if (isAndroidDevice()) {
+    homeGuideText.textContent =
+      "For the best experience: open the browser menu, tap Add to Home screen or Install app, then open the game from that icon.";
+    homeGuide.hidden = false;
+    return;
+  }
+  homeGuide.hidden = true;
 }
 
 function syncPhoneLayout() {
@@ -599,9 +641,41 @@ syncInventory();
 syncMute();
 setAction(`${opening} ${soundHint}`);
 syncPhoneLayout();
+syncHomeGuide();
 window.addEventListener("resize", syncPhoneLayout);
 window.addEventListener("orientationchange", syncPhoneLayout);
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", syncPhoneLayout);
   window.visualViewport.addEventListener("scroll", syncPhoneLayout);
+}
+
+homeGuideDismiss.addEventListener("click", (event) => {
+  event.stopPropagation();
+  try {
+    sessionStorage.setItem("home-guide-dismissed", "1");
+  } catch {
+    // Dismissal still hides the guide for this page view.
+  }
+  homeGuide.hidden = true;
+});
+
+assetsLink.addEventListener("click", () => {
+  silenceAudio();
+});
+
+window.addEventListener("pagehide", () => {
+  silenceAudio();
+});
+
+window.addEventListener("pageshow", () => {
+  if (audioState.started && gameStarted && !paused) startAudio();
+});
+
+try {
+  const audioChannel = new BroadcastChannel("point-and-click-audio");
+  audioChannel.addEventListener("message", (event) => {
+    if (event.data === "silence") silenceAudio();
+  });
+} catch {
+  // The game still stops its own audio when Assets is opened in this tab.
 }

@@ -55,18 +55,6 @@ body {
   line-height: 1.35;
 }
 
-#caption {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 2px 8px;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: var(--amber);
-  text-transform: uppercase;
-}
-
 #scene {
   display: block;
   width: 100%;
@@ -80,11 +68,45 @@ body {
 #ui {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   margin-top: 10px;
   padding: 8px;
   background: var(--panel);
   border: 4px solid var(--ink);
+}
+
+#home-guide {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(440px, calc(100% - 24px));
+  padding: 8px 10px;
+  background: #1a1610;
+  color: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 2px #000;
+}
+
+#home-guide[hidden] {
+  display: none !important;
+}
+
+#home-guide p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+#home-guide button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 4px 10px;
 }
 
 #verbs,
@@ -173,7 +195,6 @@ button.selected {
 }
 
 @media (max-width: 640px) and (orientation: portrait) {
-  #caption,
   #ui {
     flex-direction: column;
     align-items: stretch;
@@ -220,16 +241,24 @@ html.phone-landscape #frame {
   padding: 4px;
 }
 
-html.phone-landscape #caption,
 html.phone-landscape #ui,
 html.phone-landscape #tools {
   display: contents;
 }
 
-html.phone-landscape #place,
-html.phone-landscape #hint,
 html.phone-landscape #status {
   display: none;
+}
+
+html.phone-landscape #home-guide {
+  top: 8px;
+  bottom: auto;
+  max-width: min(360px, calc(100% - 240px));
+  padding: 6px 8px;
+}
+
+html.phone-landscape #home-guide p {
+  font-size: 11px;
 }
 
 html.phone-landscape #verbs {
@@ -362,18 +391,8 @@ html.phone-landscape.short-phone #speech {
     height: calc(100dvh - 8px);
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     gap: 4px;
-  }
-
-  #caption {
-    font-size: 11px;
-    padding: 0 2px;
-    gap: 8px;
-  }
-
-  #hint {
-    display: none;
   }
 
   #scene {
@@ -416,10 +435,6 @@ html.phone-landscape.short-phone #speech {
 }
 
 @media (orientation: landscape) and (max-height: 380px) {
-  #caption {
-    font-size: 10px;
-  }
-
   button {
     min-height: 32px;
     padding: 3px 7px;
