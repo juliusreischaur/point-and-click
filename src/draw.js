@@ -33,8 +33,13 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
     drawNextScene(ctx, W, H, state, FLOOR_Y);
     return;
   }
+  if (state.scene === "third") {
+    drawThirdScene(ctx, W, H, state, FLOOR_Y);
+    return;
+  }
   drawBackdrop(ctx, W, H, FLOOR_Y);
   drawWallBits(ctx, W);
+  drawLayer(ctx, state, "passage", () => drawSidePassage(ctx, false));
   drawLayer(ctx, state, "sign", () => drawSign(ctx, state));
   drawLayer(ctx, state, "lamp", () => drawLamp(ctx, state), () => drawLamp(ctx, state, false));
   drawLayer(ctx, state, "crate", () => drawCrate(ctx));
@@ -124,11 +129,9 @@ function drawBackdrop(ctx, W, H, FLOOR_Y) {
 
 function drawWallBits(ctx, W) {
   ctx.fillStyle = "#3d3830";
-  ctx.fillRect(0, 168, 22, 194);
   ctx.fillRect(W - 24, 150, 24, 212);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
-  ctx.strokeRect(0, 168, 22, 194);
   ctx.strokeRect(W - 24, 150, 24, 212);
 
   ctx.strokeStyle = "#2a2820";
@@ -217,22 +220,22 @@ function drawLamp(ctx, state, glowOn = true) {
 
 function drawCrate(ctx) {
   ctx.beginPath();
-  ctx.rect(142, 300, 122, 78);
+  ctx.rect(158, 300, 122, 78);
   strokeFill(ctx, "#b07a42", 5);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(142, 300);
-  ctx.lineTo(264, 378);
-  ctx.moveTo(264, 300);
-  ctx.lineTo(142, 378);
+  ctx.moveTo(158, 300);
+  ctx.lineTo(280, 378);
+  ctx.moveTo(280, 300);
+  ctx.lineTo(158, 378);
   ctx.stroke();
   ctx.fillStyle = "#8a3030";
-  ctx.fillRect(158, 318, 52, 14);
-  ctx.strokeRect(158, 318, 52, 14);
+  ctx.fillRect(174, 318, 52, 14);
+  ctx.strokeRect(174, 318, 52, 14);
   ctx.fillStyle = "#2a2418";
   ctx.font = "bold 8px Trebuchet MS, sans-serif";
-  ctx.fillText("GEFÜHLE", 164, 329);
+  ctx.fillText("GEFÜHLE", 180, 329);
 }
 
 function drawPuddle(ctx) {
@@ -710,6 +713,10 @@ export function drawInspectable(ctx, W, H, id, state) {
     drawScene(ctx, 960, 540, { ...state, scene: "next", maraGone: false }, 392);
     return;
   }
+  if (id === "scene-third") {
+    drawScene(ctx, 960, 540, { ...state, scene: "third" }, 392);
+    return;
+  }
   if (id === "rain") {
     previewBackdrop(ctx, W, H, false);
     drawRain(ctx, W, H, state);
@@ -725,7 +732,8 @@ export function drawInspectable(ctx, W, H, id, state) {
     return;
   }
 
-  previewBackdrop(ctx, W, H, id === "door" || id === "clipboard" || id === "cooler" || id === "plant" || id === "cooler-light");
+  const indoor = id === "door" || id === "clipboard" || id === "cooler" || id === "plant" || id === "cooler-light";
+  previewBackdrop(ctx, W, H, indoor);
   ctx.save();
   if (id === "nix" || id === "nix-walk" || id === "nix-blink") {
     drawNix(ctx, {
@@ -753,7 +761,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     ctx.translate(-468, -358);
     drawLamp(ctx, state);
   } else if (id === "crate") {
-    ctx.translate(W / 2 - 203, H / 2 - 339);
+    ctx.translate(W / 2 - 219, H / 2 - 339);
     drawCrate(ctx);
   } else if (id === "puddle") {
     ctx.translate(W / 2 - 530, H / 2 - 486);
@@ -776,8 +784,225 @@ export function drawInspectable(ctx, W, H, id, state) {
   } else if (id === "plant") {
     ctx.translate(W / 2 - 692, H / 2 - 376);
     drawPlant(ctx);
+  } else if (id === "passage" || id === "passage-back") {
+    ctx.translate(W / 2 - (id === "passage-back" ? 888 : 72), H / 2 - 290);
+    drawSidePassage(ctx, id === "passage-back");
+  } else if (id === "pallets") {
+    ctx.translate(W / 2 - 234, H / 2 - 342);
+    drawPallets(ctx);
+  } else if (id === "bin") {
+    ctx.translate(W / 2 - 488, H / 2 - 327);
+    drawBin(ctx);
+  } else if (id === "drain") {
+    ctx.translate(W / 2 - 640, H / 2 - 486);
+    drawDrain(ctx);
+  } else if (id === "pipe") {
+    ctx.translate(W / 2 - 730, H / 2 - 223);
+    drawPipe(ctx);
   }
   ctx.restore();
+}
+
+function drawSidePassage(ctx, fromThird) {
+  const x = fromThird ? 828 : 12;
+  const y = 176;
+  const w = 120;
+  const h = 228;
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  strokeFill(ctx, "#3d3830", 6);
+  ctx.fillStyle = fromThird ? "#6a7a68" : "#5a4a42";
+  ctx.fillRect(x + 16, y + 20, w - 32, h - 40);
+  ctx.fillStyle = fromThird ? "#8a7a5c" : "#7a6858";
+  ctx.fillRect(x + 16, y + 176, w - 32, h - 196);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(x + 16, y + 20, w - 32, h - 40);
+  ctx.fillStyle = fromThird ? "#35506a" : "#2a4258";
+  ctx.fillRect(x + 28, y + 34, w - 56, 70);
+}
+
+function drawThirdBackdrop(ctx, W, H, FLOOR_Y) {
+  ctx.fillStyle = "#2c4660";
+  ctx.fillRect(0, 0, W, H);
+  wash(ctx, "#24384c", [
+    [160, 60, 190, 64],
+    [520, 36, 210, 74],
+    [800, 88, 170, 60],
+  ]);
+  wash(ctx, "#456480", [
+    [280, 28, 80, 24],
+    [700, 54, 100, 28],
+  ]);
+
+  ctx.fillStyle = "#5c534c";
+  ctx.fillRect(0, 168, W, 210);
+  wash(ctx, "#6e645a", [
+    [120, 230, 150, 48],
+    [420, 250, 180, 52],
+    [740, 214, 140, 46],
+  ]);
+  wash(ctx, "#463e38", [
+    [300, 300, 160, 36],
+    [40, 290, 80, 28],
+    [860, 270, 60, 34],
+  ]);
+
+  ctx.strokeStyle = "#2c2824";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 168);
+  ctx.lineTo(W, 168);
+  ctx.stroke();
+  for (let y = 196; y < 350; y += 28) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  for (let row = 0; row < 6; row++) {
+    const y = 196 + row * 28;
+    const shift = row % 2 === 0 ? 0 : 36;
+    for (let x = 24 + shift; x < W; x += 72) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + 28);
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = "#7a6a52";
+  ctx.fillRect(0, 360, W, H - 360);
+  wash(ctx, "#8a7a60", [
+    [200, 430, 150, 36],
+    [560, 468, 190, 34],
+    [840, 418, 110, 28],
+  ]);
+  wash(ctx, "#5e5240", [
+    [340, 500, 130, 26],
+    [80, 456, 70, 20],
+  ]);
+
+  ctx.strokeStyle = "#3a3226";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 360);
+  ctx.lineTo(W, 360);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(50, 44, 32, 0.45)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.moveTo(30 + i * 108, 378);
+    ctx.lineTo(78 + i * 108, 530);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#3a3428";
+  ctx.fillRect(0, FLOOR_Y + 18, W, 10);
+}
+
+function drawPallet(ctx, x, y, w) {
+  ctx.beginPath();
+  ctx.rect(x, y, w, 22);
+  strokeFill(ctx, "#b08958", 4);
+  ctx.fillStyle = "#8a6840";
+  ctx.fillRect(x + 8, y + 16, 14, 6);
+  ctx.fillRect(x + w / 2 - 7, y + 16, 14, 6);
+  ctx.fillRect(x + w - 22, y + 16, 14, 6);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 8, y + 16, 14, 6);
+  ctx.strokeRect(x + w / 2 - 7, y + 16, 14, 6);
+  ctx.strokeRect(x + w - 22, y + 16, 14, 6);
+  ctx.beginPath();
+  ctx.moveTo(x + 4, y + 8);
+  ctx.lineTo(x + w - 4, y + 8);
+  ctx.stroke();
+}
+
+function drawPallets(ctx) {
+  drawPallet(ctx, 168, 352, 132);
+  drawPallet(ctx, 178, 328, 112);
+  drawPallet(ctx, 188, 304, 92);
+}
+
+function drawBin(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(430, 292);
+  ctx.lineTo(438, 378);
+  ctx.lineTo(538, 378);
+  ctx.lineTo(546, 292);
+  ctx.closePath();
+  strokeFill(ctx, "#4a5a52", 5);
+  ctx.beginPath();
+  ctx.rect(422, 276, 132, 20);
+  strokeFill(ctx, "#3a4842", 4);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(456, 312);
+  ctx.lineTo(462, 362);
+  ctx.moveTo(488, 312);
+  ctx.lineTo(490, 362);
+  ctx.moveTo(520, 312);
+  ctx.lineTo(516, 362);
+  ctx.stroke();
+}
+
+function drawDrain(ctx) {
+  ctx.beginPath();
+  ctx.ellipse(640, 486, 54, 16, 0, 0, Math.PI * 2);
+  strokeFill(ctx, "#3a4a50", 4);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(640 + i * 10, 476);
+    ctx.lineTo(640 + i * 10, 496);
+    ctx.stroke();
+  }
+}
+
+function drawPipe(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(700, 168);
+  ctx.lineTo(700, 250);
+  ctx.quadraticCurveTo(700, 278, 728, 278);
+  ctx.lineTo(760, 278);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 12;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(700, 168);
+  ctx.lineTo(700, 250);
+  ctx.quadraticCurveTo(700, 274, 728, 274);
+  ctx.lineTo(760, 274);
+  ctx.strokeStyle = "#6a7068";
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(700, 198, 8, 0, Math.PI * 2);
+  strokeFill(ctx, "#5a6058", 3);
+}
+
+function drawThirdScene(ctx, W, H, state, FLOOR_Y) {
+  drawThirdBackdrop(ctx, W, H, FLOOR_Y);
+  ctx.fillStyle = "#3d3830";
+  ctx.fillRect(0, 168, 22, 194);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 168, 22, 194);
+  drawLayer(ctx, state, "pipe", () => drawPipe(ctx));
+  drawLayer(ctx, state, "pallets", () => drawPallets(ctx));
+  drawLayer(ctx, state, "bin", () => drawBin(ctx));
+  drawLayer(ctx, state, "passage", () => drawSidePassage(ctx, true));
+  drawLayer(ctx, state, "drain", () => drawDrain(ctx));
+  drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
+  drawRain(ctx, W, H, state);
+  drawClickMark(ctx, state);
 }
 
 function drawDoorRain(ctx, state) {

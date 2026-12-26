@@ -1,6 +1,7 @@
 export const opening = "Nachtschicht. Regen. Eine Luke, die sich für einen Tresorraum hält.";
 
 export function lookLine(id, state) {
+  if (state.scene === "third") return thirdLook(id);
   if (state.scene === "next") return nextLook(id);
   const lines = {
     nix: "Das bist du. Nasser Fuchs. Die Jacke gibt ihr Bestes. Das Gesicht fast nichts.",
@@ -15,11 +16,13 @@ export function lookLine(id, state) {
     lamp: "Die Laterne summt ein Lied, dessen Text sie nicht kennt.",
     sign: "ERSTE SZENE. Nur Nachtfracht. Der Regen gewinnt, und er strengt sich nicht mal an.",
     puddle: "Eine Ölpfütze mit einer zerdrückten Dose. Die Pfütze wirkt stolz darauf.",
+    passage: "Ein Durchgang nach links. Dahinter derselbe Regen und eine andere Wand.",
   };
   return lines[id] || "Es ist ein Ding. Der Regen ist auch ein Ding.";
 }
 
 export function talkLine(id, state) {
+  if (state.scene === "third") return thirdTalk(id);
   if (state.scene === "next") return nextTalk(id);
   if (id === "mara") {
     if (state.hatchOpen) {
@@ -40,11 +43,13 @@ export function talkLine(id, state) {
     lamp: "Die Laterne summt zurück. Du beschließt, dass das ein Nein zählt.",
     sign: "Das Schild redet nicht. Der Regen antwortet für es, und zwar schlecht.",
     puddle: "Die Pfütze sagt glup. Du nickst, als wäre das nützlich gewesen.",
+    passage: "Der Durchgang antwortet nicht. Er ist ein Loch in der Wand und macht Loch-Arbeit.",
   };
   return refusals[id] || "Keine Antwort. Nur Regen.";
 }
 
 export function takeLine(id, state) {
+  if (state.scene === "third") return thirdTake(id);
   if (state.scene === "next") return nextTake(id);
   if (id === "tag" && !state.tagTaken) return "Du steckst den Anhänger ein. Er ist feucht, wie alles andere in deinem Leben.";
   if (id === "tag" && state.tagTaken) return "Der Anhänger ist schon in deiner Tasche und ist absichtlich feucht.";
@@ -56,11 +61,13 @@ export function takeLine(id, state) {
     lamp: "Die Laterne ist da oben festgeschraubt, summt noch und ist noch angestellt.",
     sign: "Das Schild ist an die Wand geschraubt. Die Schrauben wirken engagierter als du.",
     puddle: "Du kannst keine Pfütze einstecken. Theoretisch schon, aber dann hast du eine Taschenpfütze.",
+    passage: "Den Durchgang nimmst du nicht mit. Du gehst hindurch.",
   };
   return lines[id] || "Das bleibt, wo es ist. Deine Taschen sind kein Lagerhaus.";
 }
 
 export function useLine(id, state) {
+  if (state.scene === "third") return thirdUse(id, state);
   if (state.scene === "next") return nextUse(id);
   if (id === "hatch") {
     if (state.maraGone) return "Der Durchgang ist offen. Reingehen ist der nützliche Teil.";
@@ -79,6 +86,7 @@ export function useLine(id, state) {
       sign: "Das Schild lässt sich nicht scannen. Es ist ein Schild. Es hat einen Job, und das ist er nicht.",
       puddle: "Du tauchst den Anhänger in die Pfütze. Jetzt ist es ein nasser Anhänger. Fortschritt, irgendwie.",
       tag: "Der Anhänger kann sich nicht selbst benutzen. Du versuchst es trotzdem. Er bleibt ein Rechteck.",
+      passage: "Der Anhänger öffnet den Durchgang nicht. Der Durchgang war schon offen.",
     };
     return tagFails[id] || "Der Frachtanhänger macht dort nichts Nützliches.";
   }
@@ -90,6 +98,7 @@ export function useLine(id, state) {
     sign: "Du tippst das Schild an. Ein Farbfetzen springt ab.",
     puddle: "Du stupst die Pfütze an. Sie kräuselt sich, unbeeindruckt.",
     tag: "Den Anhänger benutzen heißt, ihn zuerst aufzuheben. Der Anhänger läuft nicht zu dir.",
+    passage: "Der Durchgang ist offen. Hindurchgehen ist der nützliche Teil.",
   };
   return fails[id] || "Das klappt nicht. Der Regen macht weiter, natürlich.";
 }
@@ -109,6 +118,9 @@ export const maraGoneLine = "Mara geht durch die Luke. Der Durchgang bleibt offe
 export const maraBlocksDoor = "Mara steht noch im Durchgang. Rede zuerst mit ihr.";
 export const nextOpening = "Drinnen. Der Regen ist jetzt draußen, was für den Regen eine Beförderung ist.";
 export const backOutside = "Wieder im Regen. Die Nachtschicht ist nicht kürzer geworden.";
+export const thirdOpening = "Weiter draußen. Derselbe Regen, eine andere Wand.";
+export const backFromThird = "Zurück. Die Luke steht noch, und die Nacht auch.";
+export const thirdNothing = "Nichts da. Nur Regen, und die Wand macht weiter.";
 
 export function spokenText(text) {
   return String(text || "").replace(/^(Mara|Nix):\s*/, "");
@@ -237,4 +249,63 @@ function nextUse(id) {
     plant: "Du stupst die Pflanze an. Sie bleibt eine Pflanze, und das ist der ganze Plan.",
   };
   return lines[id] || "Das klappt nicht. Die Kühlbox brummt weiter.";
+}
+
+function thirdLook(id) {
+  const lines = {
+    nix: "Immer noch du. Immer noch nass. Immer noch auf der falschen Seite der Pause.",
+    passage: "Der Weg zurück. Die Luke wartet, unbeeindruckt.",
+    pallets: "Gestapelte Paletten. Jemand hat Ordnung versucht und dann aufgehört.",
+    bin: "Eine Tonne mit Deckel. Der Deckel hat den Kampf verloren.",
+    drain: "Ein Abfluss, der mehr Regen schluckt, als er versprochen hat.",
+    pipe: "Ein Rohr an der Wand. Es tropft im Takt, den der Regen vorgibt.",
+  };
+  return lines[id] || "Es ist ein Ding. Der Regen ist auch hier ein Ding.";
+}
+
+function thirdTalk(id) {
+  if (id === "nix") return "Nix: Weiter draußen ist es nicht trockener. Das überrascht niemanden.";
+  const refusals = {
+    passage: "Der Durchgang plaudert nicht. Er steht offen und macht Durchgangsarbeit.",
+    pallets: "Die Paletten antworten nicht. Holz ist so.",
+    bin: "Die Tonne sagt nichts. Der Deckel klappert, und das zählt nicht als Gespräch.",
+    drain: "Der Abfluss gluckert. Du beschließt, dass das kein Ja ist.",
+    pipe: "Das Rohr tropft zurück. Du nickst, als wäre das eine Antwort.",
+  };
+  return refusals[id] || "Keine Antwort. Nur Regen.";
+}
+
+function thirdTake(id) {
+  const lines = {
+    nix: "Du kannst dich nicht selbst mitnehmen. Der Regen hätte Fragen.",
+    passage: "Den Durchgang nimmst du nicht mit. Du gehst hindurch.",
+    pallets: "Die Paletten sind schwerer als deine Schicht. Sie bleiben.",
+    bin: "Die Tonne bleibt. Deine Taschen sind kein Müllplatz.",
+    drain: "Du kannst keinen Abfluss einstecken. Theoretisch schon, aber dann fehlt der Abfluss.",
+    pipe: "Das Rohr ist an die Wand geschraubt. Die Schrauben wirken überzeugter als du.",
+  };
+  return lines[id] || "Das bleibt, wo es ist.";
+}
+
+function thirdUse(id, state) {
+  if (state.selectedItem === "tag") {
+    const tagFails = {
+      nix: "Du tippst den Anhänger an deine Jacke. Nichts passiert. Mode bleibt ungeschlagen.",
+      passage: "Der Anhänger öffnet den Durchgang nicht. Der Durchgang war schon offen.",
+      pallets: "Der Anhänger macht die Paletten nicht leichter.",
+      bin: "Du hältst den Anhänger an die Tonne. Die Tonne bleibt eine Tonne.",
+      drain: "Du hältst den Anhänger über den Abfluss. Er bleibt ein Anhänger, nur näher am Abfluss.",
+      pipe: "Der Anhänger lässt sich nicht ans Rohr scannen. Das Rohr hat andere Sorgen.",
+    };
+    return tagFails[id] || "Der Frachtanhänger macht dort nichts Nützliches.";
+  }
+  const fails = {
+    nix: "Du klopfst deine Taschen ab. Immer noch ein Fuchs. Immer noch hier.",
+    passage: "Der Durchgang ist offen. Hindurchgehen ist der nützliche Teil.",
+    pallets: "Du schiebst die Paletten. Sie rücken einen Zentimeter und bleiben Paletten.",
+    bin: "Du klappst den Deckel. Er fällt wieder schief zu.",
+    drain: "Du stupst den Abfluss an. Er schluckt weiter Regen.",
+    pipe: "Du klopfst ans Rohr. Es tropft weiter, unbeeindruckt.",
+  };
+  return fails[id] || "Das klappt nicht. Der Regen macht weiter, natürlich.";
 }

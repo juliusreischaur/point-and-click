@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=dialogue-face";
+import { drawScene } from "./draw.js?v=further-walk";
 import {
   audioState,
   debugAudio,
@@ -12,8 +12,9 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=dialogue-face";
+} from "./audio.js?v=further-walk";
 import {
+  backFromThird,
   backOutside,
   hatchOpenStatus,
   lookLine,
@@ -30,10 +31,12 @@ import {
   spokenText,
   takeLine,
   talkLine,
+  thirdNothing,
+  thirdOpening,
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=dialogue-face";
+} from "./lines.js?v=further-walk";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -71,10 +74,20 @@ const firstHotspots = [
   { id: "mara", name: "Mara", x: 612, y: 228, w: 108, h: 168 },
   { id: "hatch", name: "Frachtluke", x: 742, y: 158, w: 176, h: 246 },
   { id: "tag", name: "Frachtanhänger", x: 268, y: 432, w: 96, h: 58 },
-  { id: "crate", name: "verbeulte Kiste", x: 142, y: 300, w: 122, h: 78 },
+  { id: "crate", name: "verbeulte Kiste", x: 158, y: 300, w: 122, h: 78 },
   { id: "lamp", name: "Straßenlaterne", x: 450, y: 136, w: 74, h: 226 },
   { id: "sign", name: "Schild", x: 36, y: 86, w: 168, h: 82 },
   { id: "puddle", name: "Ölpfütze", x: 456, y: 464, w: 148, h: 44 },
+  { id: "passage", name: "Durchgang", x: 12, y: 176, w: 120, h: 228 },
+];
+
+const thirdHotspots = [
+  { id: "passage", name: "Durchgang", x: 828, y: 176, w: 120, h: 228 },
+  { id: "pallets", name: "Paletten", x: 168, y: 304, w: 132, h: 76 },
+  { id: "bin", name: "Tonne", x: 422, y: 276, w: 124, h: 102 },
+  { id: "pipe", name: "Rohr", x: 688, y: 168, w: 80, h: 122 },
+  { id: "drain", name: "Abfluss", x: 586, y: 468, w: 108, h: 36 },
+  { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
 const nextHotspots = [
@@ -197,6 +210,18 @@ function maraWorldX() {
   return state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
 }
 
+function maraPresent() {
+  if (state.scene === "next") return true;
+  if (state.scene === "first") return !state.maraGone;
+  return false;
+}
+
+function sceneHotspots() {
+  if (state.scene === "next") return nextHotspots;
+  if (state.scene === "third") return thirdHotspots;
+  return firstHotspots;
+}
+
 function faceToward(x) {
   if (Math.abs(x - state.playerX) < 1) return;
   state.facing = x >= state.playerX ? 1 : -1;
@@ -213,7 +238,7 @@ function rememberNixFacing() {
 }
 
 function beginMaraTalk() {
-  if (state.maraGone) return;
+  if (!maraPresent()) return;
   if (!state.maraTalkingTo) {
     state.maraRestFacing = state.maraFacing ?? 1;
     state.maraTalkingTo = true;
@@ -357,7 +382,7 @@ function playerBox() {
 }
 
 function liveHotspot(id) {
-  const list = state.scene === "next" ? nextHotspots : firstHotspots;
+  const list = sceneHotspots();
   const spot = { ...list.find((h) => h.id === id) };
   if (state.scene === "first" && id === "mara" && state.hatchOpen) {
     spot.x = (state.maraX ?? 708) - 54;
@@ -380,6 +405,15 @@ function hitTest(px, py) {
           { ...liveHotspot("cooler"), visible: true },
           { id: "nix", name: "Nix", ...pb, visible: true },
         ]
+      : state.scene === "third"
+        ? [
+            { ...liveHotspot("pallets"), visible: true },
+            { ...liveHotspot("bin"), visible: true },
+            { ...liveHotspot("pipe"), visible: true },
+            { ...liveHotspot("drain"), visible: true },
+            { ...liveHotspot("passage"), visible: true },
+            { id: "nix", name: "Nix", ...pb, visible: true },
+          ]
       : [
           { ...liveHotspot("tag"), visible: !state.tagTaken },
           ...(state.hatchOpen
@@ -395,6 +429,7 @@ function hitTest(px, py) {
           { ...liveHotspot("lamp"), visible: true },
           { ...liveHotspot("sign"), visible: true },
           { ...liveHotspot("puddle"), visible: true },
+          { ...liveHotspot("passage"), visible: true },
           { id: "nix", name: "Nix", ...pb, visible: true },
         ];
   for (const spot of ordered) {
@@ -436,7 +471,7 @@ function canvasToFrame(cx, cy) {
 }
 
 function speakerAnchor(who) {
-  if (who === "mara") {
+  if (who === "mara" && maraPresent()) {
     const x = state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
     return canvasToFrame(x, 236);
   }
@@ -516,7 +551,7 @@ function walkTo(x) {
 
 function keepTalkFacing() {
   if (!dialogueActive() && !state.maraTalkingTo) return;
-  if (state.maraGone) return;
+  if (!maraPresent()) return;
   state.maraFacing = state.playerX <= maraWorldX() ? -1 : 1;
   faceMara();
 }
@@ -554,12 +589,21 @@ function approachX(spot) {
     if (spot.id === "cooler") return 720;
     return spot.x + spot.w / 2;
   }
+  if (state.scene === "third") {
+    if (spot.id === "passage") return 780;
+    if (spot.id === "pallets") return 250;
+    if (spot.id === "bin") return 400;
+    if (spot.id === "pipe") return 680;
+    if (spot.id === "drain") return 640;
+    return spot.x + spot.w / 2;
+  }
   if (spot.id === "hatch") return state.hatchOpen ? 820 : 700;
   if (spot.id === "tag") return 310;
-  if (spot.id === "crate") return 200;
+  if (spot.id === "crate") return 216;
   if (spot.id === "lamp") return 468;
   if (spot.id === "sign") return 130;
   if (spot.id === "puddle") return 520;
+  if (spot.id === "passage") return 160;
   return spot.x + spot.w / 2;
 }
 
@@ -581,6 +625,44 @@ function enterNextScene() {
   playEffect("door");
   say(nextOpening, "narrator");
   setAction(nextOpening);
+}
+
+function enterThirdScene() {
+  state.scene = "third";
+  state.playerX = 760;
+  state.targetX = 760;
+  state.walking = false;
+  state.facing = -1;
+  state.maraTalkingTo = false;
+  state.nixTalkingTo = false;
+  state.hover = null;
+  state.hoverBox = null;
+  clearPendingWalk();
+  holdSceneChange = false;
+  canvas.setAttribute("aria-label", "Weiter draußen");
+  setIndoors(false);
+  playEffect("door");
+  say(thirdOpening, "narrator");
+  setAction(thirdOpening);
+}
+
+function leaveThirdScene() {
+  state.scene = "first";
+  state.playerX = 180;
+  state.targetX = 180;
+  state.walking = false;
+  state.facing = 1;
+  state.maraTalkingTo = false;
+  state.nixTalkingTo = false;
+  state.hover = null;
+  state.hoverBox = null;
+  clearPendingWalk();
+  holdSceneChange = false;
+  canvas.setAttribute("aria-label", "Die erste Szene");
+  setIndoors(false);
+  playEffect("door");
+  say(backFromThird, "narrator");
+  setAction(backFromThird);
 }
 
 function leaveNextScene() {
@@ -654,6 +736,11 @@ function useOn(spot) {
     leaveNextScene();
     return;
   }
+  if (spot.id === "passage" && (state.scene === "first" || state.scene === "third")) {
+    if (state.scene === "first") enterThirdScene();
+    else leaveThirdScene();
+    return;
+  }
   if (spot.id === "hatch") {
     if (!state.hatchOpen && (state.selectedItem === "tag" || state.hasTag)) {
       openHatch();
@@ -687,6 +774,8 @@ function hoverLabel(spot) {
   if (!spot) return lastAction;
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
   if (state.scene === "next" && spot.id === "door") return "Nach draußen gehen";
+  if (state.scene === "first" && spot.id === "passage") return "Durch den Durchgang gehen";
+  if (state.scene === "third" && spot.id === "passage") return "Zurückgehen";
   if (state.selectedItem === "tag") return `Frachtanhänger bei ${spot.name} benutzen`;
   if (spot.id === "nix" || spot.id === "mara") return `Mit ${spot.name} reden`;
   if (spot.id === "tag" && !state.tagTaken) return "Frachtanhänger aufheben";
@@ -701,6 +790,14 @@ function performSpot(spot) {
   }
   if (state.scene === "next" && spot.id === "door") {
     leaveNextScene();
+    return;
+  }
+  if (state.scene === "first" && spot.id === "passage") {
+    enterThirdScene();
+    return;
+  }
+  if (state.scene === "third" && spot.id === "passage") {
+    leaveThirdScene();
     return;
   }
   holdSceneChange = true;
@@ -1066,7 +1163,7 @@ function onCanvasTap(event) {
     setAction(walkLine());
     return;
   }
-  setAction(nothingThere);
+  setAction(state.scene === "third" ? thirdNothing : nothingThere);
 }
 
 canvas.addEventListener("pointerdown", (event) => {
@@ -1185,6 +1282,10 @@ function update(frames) {
     enterNextScene();
   } else if (state.scene === "next" && !state.walking && state.playerX <= 150) {
     leaveNextScene();
+  } else if (state.scene === "first" && !state.walking && state.playerX <= 110) {
+    enterThirdScene();
+  } else if (state.scene === "third" && !state.walking && state.playerX >= 830) {
+    leaveThirdScene();
   }
 }
 
