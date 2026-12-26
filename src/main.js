@@ -37,6 +37,8 @@ const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
 const speechBubble = document.getElementById("speech-bubble");
 const speechText = document.getElementById("speech-text");
+const narrationEl = document.getElementById("narration");
+const narrationText = document.getElementById("narration-text");
 const choicesEl = document.getElementById("choices");
 const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
@@ -125,9 +127,8 @@ function setAction(text) {
   setStatus(text);
 }
 
-function speakerFor(kind) {
-  if (kind === "mara" || kind === "nix") return kind;
-  return "nix";
+function isSpoken(kind) {
+  return kind === "mara" || kind === "nix";
 }
 
 function hideSpeech() {
@@ -135,6 +136,11 @@ function hideSpeech() {
   state.speaker = null;
   state.talking = false;
   speechBubble.hidden = true;
+  narrationEl.hidden = true;
+}
+
+function textBusy() {
+  return !speechBubble.hidden || !narrationEl.hidden;
 }
 
 function hideChoices() {
@@ -144,19 +150,27 @@ function hideChoices() {
 
 function showLine(line) {
   hideChoices();
-  const who = speakerFor(line.who);
+  hideSpeech();
   state.speech = spokenText(line.text);
-  state.speaker = who;
-  state.talking = who === "nix" || who === "mara";
-  speechText.textContent = state.speech;
-  speechBubble.hidden = false;
-  positionSpeechBubble();
+  if (isSpoken(line.who)) {
+    state.speaker = line.who;
+    state.talking = true;
+    speechText.textContent = state.speech;
+    speechBubble.hidden = false;
+    positionSpeechBubble();
+    return;
+  }
+  state.speaker = null;
+  state.talking = false;
+  narrationText.textContent = state.speech;
+  narrationEl.hidden = false;
+  positionNarration();
 }
 
 function say(text, kind = "narrator") {
   dialogueQueue = [];
   afterDialogue = null;
-  showLine({ who: speakerFor(kind), text });
+  showLine({ who: kind, text });
 }
 
 function startConversation(lines, onDone) {
@@ -178,15 +192,13 @@ function finishDialogue() {
 }
 
 function advanceDialogue() {
-  if (!speechBubble.hidden) {
-    if (dialogueQueue.length) {
-      showLine(dialogueQueue.shift());
-      return true;
-    }
-    finishDialogue();
+  if (!textBusy()) return false;
+  if (dialogueQueue.length) {
+    showLine(dialogueQueue.shift());
     return true;
   }
-  return false;
+  finishDialogue();
+  return true;
 }
 
 function showChoices(options) {
@@ -326,6 +338,21 @@ function speakerAnchor(who) {
   return canvasToFrame(state.playerX, state.playerY - 132);
 }
 
+function positionNarration() {
+  if (narrationEl.hidden) return;
+  const frame = frameEl.getBoundingClientRect();
+  const landscapePhone = document.documentElement.classList.contains("phone-landscape");
+  const inset = 8;
+  const safeTop = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0) : inset;
+  const safeLeft = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-left")) || 0) : inset;
+  const safeRight = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-right")) || 0) : inset;
+  const cornerReserve = 44 + 8 + 44 + 20;
+  const width = Math.max(160, frame.width - safeLeft - safeRight - cornerReserve);
+  narrationEl.style.left = `${safeLeft}px`;
+  narrationEl.style.top = `${safeTop}px`;
+  narrationEl.style.width = `${width}px`;
+}
+
 function positionSpeechBubble() {
   if (speechBubble.hidden) return;
   const frame = frameEl.getBoundingClientRect();
@@ -449,7 +476,7 @@ function talkTo(spot) {
     showChoices(maraChoices(state));
     return;
   }
-  say(talkLine(spot.id, state), spot.id === "nix" ? "nix" : "nix");
+  say(talkLine(spot.id, state), spot.id === "nix" ? "nix" : "narrator");
 }
 
 function takeSpot(spot) {
@@ -459,12 +486,12 @@ function takeSpot(spot) {
     state.hoverBox = null;
     syncInventory();
     playEffect("pickup");
-    say("You pocket the tag. It is damp, like everything else in your life.", "nix");
+    say("You pocket the tag. It is damp, like everything else in your life.", "narrator");
     setAction(tagTakenStatus);
     return;
   }
   playEffect("use");
-  say(takeLine(spot.id, state), "nix");
+  say(takeLine(spot.id, state), "narrator");
 }
 
 function openHatch() {
@@ -502,7 +529,7 @@ function useOn(spot) {
   }
 
   playEffect("use");
-  say(useLine(spot.id, state), "nix");
+  say(useLine(spot.id, state), "narrator");
 }
 
 function hoverLabel(spot) {
@@ -690,6 +717,7 @@ function syncPhoneLayout() {
   frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
   positionSpeechBubble();
+  positionNarration();
 
   if (guideUp || rotate) {
     paused = true;
@@ -865,6 +893,7 @@ function loop(now) {
     update();
     drawScene(ctx, W, H, state, FLOOR_Y);
     positionSpeechBubble();
+    positionNarration();
   }
   requestAnimationFrame(loop);
 }
@@ -887,6 +916,8 @@ window.__firstSceneState = () => ({
   speaker: state.speaker,
   talking: state.talking,
   choicesOpen: !choicesEl.hidden,
+  narrationOpen: !narrationEl.hidden,
+  speechOpen: !speechBubble.hidden,
   paused,
   gameStarted,
   phone: isPhone(),

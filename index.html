@@ -9,7 +9,7 @@
     <title>The first scene</title>
     <link rel="icon" href="data:," />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./src/style.css?v=speech-bubbles" />
+    <link rel="stylesheet" href="./src/style.css?v=narration-box" />
     <style>
       #inventory-btn {
         position: fixed !important;
@@ -44,6 +44,9 @@
     </aside>
     <div id="frame">
       <canvas id="scene" width="960" height="540" aria-label="The first scene"></canvas>
+      <div id="narration" hidden aria-live="polite">
+        <p id="narration-text"></p>
+      </div>
       <div id="speech-bubble" hidden aria-live="polite">
         <p id="speech-text"></p>
       </div>
@@ -71,6 +74,6 @@
       </button>
       <p id="status" role="status"></p>
     </div>
-    <script type="module" src="./src/main.js?v=speech-bubbles"></script>
+    <script type="module" src="./src/main.js?v=narration-box"></script>
   </body>
 </html>
