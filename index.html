@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="First scene" />
-    <title>The first scene</title>
+    <meta name="apple-mobile-web-app-title" content="Erste Szene" />
+    <title>Die erste Szene</title>
     <link rel="icon" href="data:," />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./src/style.css?v=back-lamp" />
+    <link rel="stylesheet" href="./src/style.css?v=talk-nevermind" />
     <style>
       #inventory-btn {
         position: fixed !important;
@@ -35,54 +35,54 @@
           <path d="M18 46c-8-4-12-11-12-20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
           <path d="M12 28L6 24l-2 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <p>Turn phone to play.</p>
+        <p>Dreh das Handy, um zu spielen.</p>
       </div>
     </div>
     <aside id="home-guide" hidden>
       <div id="home-guide-card">
-        <p id="home-guide-kicker">Add this game to your Home Screen</p>
+        <p id="home-guide-kicker">Leg dieses Spiel auf deinen Home-Bildschirm</p>
         <p id="home-guide-text"></p>
         <ol id="home-guide-steps"></ol>
-        <button type="button" id="home-guide-dismiss">Got it</button>
+        <button type="button" id="home-guide-dismiss">Alles klar</button>
       </div>
     </aside>
     <div id="frame">
-      <canvas id="scene" width="960" height="540" aria-label="The first scene"></canvas>
+      <canvas id="scene" width="960" height="540" aria-label="Die erste Szene"></canvas>
       <div id="narration" hidden aria-live="polite">
         <p id="narration-text"></p>
       </div>
       <div id="speech-bubble" hidden aria-live="polite">
         <p id="speech-text"></p>
       </div>
-      <div id="choices" hidden role="dialog" aria-label="Dialogue choices"></div>
-      <div id="inventory-view" hidden role="dialog" aria-label="Inventory">
-        <button type="button" id="item-tag" class="choice-bubble" hidden>Freight tag</button>
-        <span id="empty-pockets" class="choice-bubble">Empty pockets</span>
+      <div id="choices" hidden role="dialog" aria-label="Gesprächsauswahl"></div>
+      <div id="inventory-view" hidden role="dialog" aria-label="Inventar">
+        <button type="button" id="item-tag" class="choice-bubble" hidden>Frachtanhänger</button>
+        <span id="empty-pockets" class="choice-bubble">Leere Taschen</span>
       </div>
       <div id="corner-controls">
         <div id="more-wrap">
-          <button type="button" id="more" aria-label="More" aria-expanded="false" aria-controls="more-menu">
+          <button type="button" id="more" aria-label="Mehr" aria-expanded="false" aria-controls="more-menu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
           </button>
           <div id="more-menu" hidden>
-            <button type="button" id="assets">Assets</button>
-            <p id="speed-label">Speed</p>
+            <p id="speed-label">Tempo</p>
             <div id="speed-row">
               <button type="button" id="speed-1" data-speed="1" aria-pressed="true">1x</button>
               <button type="button" id="speed-2" data-speed="2" aria-pressed="false">2x</button>
             </div>
+            <button type="button" id="assets">Inhalte</button>
           </div>
         </div>
-        <button type="button" id="mute" class="on" aria-label="Sound on" aria-pressed="false">
+        <button type="button" id="mute" class="on" aria-label="Ton an" aria-pressed="false">
           <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9.5a4 4 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <button type="button" id="inventory-btn" aria-label="Inventory">
+      <button type="button" id="inventory-btn" aria-label="Inventar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.2 5.15c.18-1.85 1.78-3.15 3.8-3.15s3.62 1.3 3.8 3.15h-1.65c-.14-.88-.95-1.48-2.15-1.48s-2.01.6-2.15 1.48H8.2z"/><path fill="currentColor" d="M7.15 8.35c0-2.2 2.05-3.85 4.85-3.85s4.85 1.65 4.85 3.85l.7 9.85c.1 1.4-1.05 2.55-2.55 2.55H9c-1.5 0-2.65-1.15-2.55-2.55l.7-9.85z"/><path fill="currentColor" d="M5.55 12.7c-.95.08-1.55.7-1.55 1.55v4.35c0 .8.62 1.35 1.45 1.25l1.2-.12-.4-7z"/><path fill="currentColor" d="M18.45 12.7c.95.08 1.55.7 1.55 1.55v4.35c0 .8-.62 1.35-1.45 1.25l-1.2-.12.4-7z"/><path class="bag-cut" d="M8.55 7.85c.85-.85 2.05-1.3 3.45-1.3s2.6.45 3.45 1.3c.18.18 0 .42-.24.3-.9-.46-1.95-.7-3.21-.7s-2.31.24-3.21.7c-.24.12-.42-.12-.24-.3z"/><rect class="bag-cut" x="7.7" y="11.35" width="8.6" height="0.9" rx="0.4"/><path class="bag-cut" fill-rule="evenodd" d="M8.15 12.7h7.7c.72 0 1.28.56 1.28 1.28v3.85c0 .72-.56 1.28-1.28 1.28h-7.7c-.72 0-1.28-.56-1.28-1.28v-3.85c0-.72.56-1.28 1.28-1.28zm.7 1.7h6.3v3.15c0 .22-.18.4-.4.4h-5.5c-.22 0-.4-.18-.4-.4V14.4z"/></svg>
       </button>
       <p id="status" role="status"></p>
     </div>
-    <script type="module" src="./src/main.js?v=back-lamp"></script>
+    <script type="module" src="./src/main.js?v=talk-nevermind"></script>
   </body>
 </html>

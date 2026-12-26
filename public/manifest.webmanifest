@@ -1,6 +1,6 @@
 {
-  "name": "The first scene",
-  "short_name": "First scene",
+  "name": "Die erste Szene",
+  "short_name": "Erste Szene",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

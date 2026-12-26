@@ -1,114 +1,114 @@
-export const opening = "Night shift. Rain. A hatch that thinks it is a bank vault.";
+export const opening = "Nachtschicht. Regen. Eine Luke, die sich für einen Tresorraum hält.";
 
 export function lookLine(id, state) {
   if (state.scene === "next") return nextLook(id);
   const lines = {
-    nix: "That is you. Wet fox. Jacket doing its best. Face doing almost nothing.",
-    mara: "A crow with a headset and the face of someone who already wrote the complaint.",
+    nix: "Das bist du. Nasser Fuchs. Die Jacke gibt ihr Bestes. Das Gesicht fast nichts.",
+    mara: "Eine Krähe mit Headset und dem Gesicht von jemandem, der die Beschwerde schon geschrieben hat.",
     hatch: state.maraGone
-      ? "The hatch is open. Mara already went in. Warm air, and no crow."
+      ? "Die Luke ist offen. Mara ist schon rein. Warme Luft, und keine Krähe."
       : state.hatchOpen
-        ? "The hatch is open. Warm air comes out like the building just sighed."
-        : "A freight hatch with a red reader. The light is blinking like it has a personal problem with you.",
-    tag: "A freight tag lying face-down in the runoff, hoping nobody makes eye contact.",
-    crate: "A dented crate. The stencil says HANDLE WITH FEELINGS. The dent says nobody did.",
-    lamp: "The lamp is buzzing a song it does not know the words to.",
-    sign: "FIRST SCENE. Night freight only. The rain is winning, and it is not even trying.",
-    puddle: "An oil puddle with a crushed tin in it. The puddle looks proud of this.",
+        ? "Die Luke ist offen. Warme Luft kommt raus, als hätte das Gebäude gerade geseufzt."
+        : "Eine Frachtluke mit rotem Leser. Das Licht blinkt, als hätte es ein persönliches Problem mit dir.",
+    tag: "Ein Frachtanhänger liegt mit dem Gesicht im Abfluss und hofft, dass niemand Blickkontakt sucht.",
+    crate: "Eine verbeulte Kiste. Die Schablone sagt MIT GEFÜHLEN BEHANDELN. Die Beule sagt, niemand hat das getan.",
+    lamp: "Die Laterne summt ein Lied, dessen Text sie nicht kennt.",
+    sign: "ERSTE SZENE. Nur Nachtfracht. Der Regen gewinnt, und er strengt sich nicht mal an.",
+    puddle: "Eine Ölpfütze mit einer zerdrückten Dose. Die Pfütze wirkt stolz darauf.",
   };
-  return lines[id] || "It is a thing. The rain is also a thing.";
+  return lines[id] || "Es ist ein Ding. Der Regen ist auch ein Ding.";
 }
 
 export function talkLine(id, state) {
   if (state.scene === "next") return nextTalk(id);
   if (id === "mara") {
     if (state.hatchOpen) {
-      return "Mara: Fine. I am going in. The sandwich situation will not solve itself. Follow if you want. Or do not. I am not your supervisor.";
+      return "Mara: Gut. Ich geh rein. Das Sandwich-Problem löst sich nicht von selbst. Komm mit, wenn du willst. Oder nicht. Ich bin nicht deine Vorgesetzte.";
     }
     if (state.hasTag) {
-      return "Mara: You found a tag. Great. Put it on the hatch before it files for unemployment.";
+      return "Mara: Du hast einen Anhänger gefunden. Super. Tu ihn an die Luke, bevor er Arbeitslosengeld beantragt.";
     }
-    return "Mara: Hatch is stuck. Mag-lock wants a freight tag. Check the runoff. Stuff falls. That is physics. Or laziness.";
+    return "Mara: Die Luke klemmt. Das Magnetschloss will einen Frachtanhänger. Schau im Abfluss. Zeug fällt runter. Das ist Physik. Oder Faulheit.";
   }
   if (id === "nix") {
-    return "Nix: If anyone asks, I am on break. I have been on break since the rain started.";
+    return "Nix: Wenn jemand fragt, ich bin in Pause. Ich bin in Pause, seit der Regen angefangen hat.";
   }
   const refusals = {
-    hatch: "The hatch does not talk. It just sits there, locked, like a very committed door.",
-    tag: "The tag says nothing. Tags are like that. Very private.",
-    crate: "The crate does not reply. It is a crate. Respect that.",
-    lamp: "The lamp buzzes back. You decide that counts as a no.",
-    sign: "The sign does not talk. The rain answers for it, badly.",
-    puddle: "The puddle says glup. You nod like that was useful.",
+    hatch: "Die Luke redet nicht. Sie sitzt einfach da, verschlossen, wie eine sehr engagierte Tür.",
+    tag: "Der Anhänger sagt nichts. Anhänger sind so. Sehr privat.",
+    crate: "Die Kiste antwortet nicht. Sie ist eine Kiste. Respektier das.",
+    lamp: "Die Laterne summt zurück. Du beschließt, dass das ein Nein zählt.",
+    sign: "Das Schild redet nicht. Der Regen antwortet für es, und zwar schlecht.",
+    puddle: "Die Pfütze sagt glup. Du nickst, als wäre das nützlich gewesen.",
   };
-  return refusals[id] || "No answer. Just rain.";
+  return refusals[id] || "Keine Antwort. Nur Regen.";
 }
 
 export function takeLine(id, state) {
   if (state.scene === "next") return nextTake(id);
-  if (id === "tag" && !state.tagTaken) return "You pocket the tag. It is damp, like everything else in your life.";
-  if (id === "tag" && state.tagTaken) return "The tag is already in your pocket, being damp on purpose.";
+  if (id === "tag" && !state.tagTaken) return "Du steckst den Anhänger ein. Er ist feucht, wie alles andere in deinem Leben.";
+  if (id === "tag" && state.tagTaken) return "Der Anhänger ist schon in deiner Tasche und ist absichtlich feucht.";
   const lines = {
-    nix: "You cannot take yourself. You already tried that once. HR still has the form.",
-    mara: "Mara steps back. Taking a coworker is how shifts get longer.",
-    hatch: "The hatch is attached to the building. The building is attached to the night. Leave it.",
-    crate: "The crate is heavier than your whole career. It stays.",
-    lamp: "The lamp is bolted up there, still buzzing, still employed.",
-    sign: "The sign is screwed to the wall. The screws look more committed than you are.",
-    puddle: "You cannot pocket a puddle. You can, technically, but then you have a pocket puddle.",
+    nix: "Du kannst dich nicht selbst mitnehmen. Du hast das schon einmal versucht. Die Personalabteilung hat noch das Formular.",
+    mara: "Mara tritt zurück. Eine Kollegin mitzunehmen macht die Schicht länger.",
+    hatch: "Die Luke hängt am Gebäude. Das Gebäude hängt an der Nacht. Lass sie.",
+    crate: "Die Kiste ist schwerer als deine ganze Karriere. Sie bleibt.",
+    lamp: "Die Laterne ist da oben festgeschraubt, summt noch und ist noch angestellt.",
+    sign: "Das Schild ist an die Wand geschraubt. Die Schrauben wirken engagierter als du.",
+    puddle: "Du kannst keine Pfütze einstecken. Theoretisch schon, aber dann hast du eine Taschenpfütze.",
   };
-  return lines[id] || "That stays where it is. Your pockets are not a warehouse.";
+  return lines[id] || "Das bleibt, wo es ist. Deine Taschen sind kein Lagerhaus.";
 }
 
 export function useLine(id, state) {
   if (state.scene === "next") return nextUse(id);
   if (id === "hatch") {
-    if (state.maraGone) return "The doorway is open. Walking in is the useful part.";
-    if (state.hatchOpen) return "Warm air. The night shift just got a little less stuck, and a little more weird.";
+    if (state.maraGone) return "Der Durchgang ist offen. Reingehen ist der nützliche Teil.";
+    if (state.hatchOpen) return "Warme Luft. Die Nachtschicht ist gerade etwas weniger feststeckend und etwas seltsamer.";
     if (state.hasTag || state.selectedItem === "tag") {
-      return "The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.";
+      return "Das Schloss klickt, als hätte es sich an seinen Job erinnert. Die Luke knirscht auf. Mara tritt raus, als wäre das immer der Plan gewesen.";
     }
-    return "The reader blinks. It wants a tag. It will keep blinking. It has nothing else going on.";
+    return "Der Leser blinkt. Er will einen Anhänger. Er wird weiter blinken. Er hat sonst nichts vor.";
   }
   if (state.selectedItem === "tag") {
     const tagFails = {
-      mara: "Mara looks at the tag, then at you. Put it on the hatch. I am not a door.",
-      nix: "You tap the tag on your jacket. Nothing happens. Fashion remains undefeated.",
-      crate: "The tag does not open the crate. The crate is not even pretending to be a door.",
-      lamp: "You hold the tag up to the lamp. The lamp keeps buzzing. The tag remains a tag.",
-      sign: "The sign does not scan. It is a sign. It has one job, and this is not it.",
-      puddle: "You dip the tag in the puddle. Now it is a wet tag. Progress, sort of.",
-      tag: "The tag cannot use itself. You try anyway. It stays a rectangle.",
+      mara: "Mara schaut auf den Anhänger, dann auf dich. Tu ihn an die Luke. Ich bin keine Tür.",
+      nix: "Du tippst den Anhänger an deine Jacke. Nichts passiert. Mode bleibt ungeschlagen.",
+      crate: "Der Anhänger öffnet die Kiste nicht. Die Kiste tut nicht mal so, als wäre sie eine Tür.",
+      lamp: "Du hältst den Anhänger an die Laterne. Die Laterne summt weiter. Der Anhänger bleibt ein Anhänger.",
+      sign: "Das Schild lässt sich nicht scannen. Es ist ein Schild. Es hat einen Job, und das ist er nicht.",
+      puddle: "Du tauchst den Anhänger in die Pfütze. Jetzt ist es ein nasser Anhänger. Fortschritt, irgendwie.",
+      tag: "Der Anhänger kann sich nicht selbst benutzen. Du versuchst es trotzdem. Er bleibt ein Rechteck.",
     };
-    return tagFails[id] || "The freight tag does not do anything useful there.";
+    return tagFails[id] || "Der Frachtanhänger macht dort nichts Nützliches.";
   }
   const fails = {
-    mara: "Mara is not a vending machine. Talking works better.",
-    nix: "You pat your pockets. Still a fox. Still here.",
-    crate: "You shove the crate. It moves one dramatic inch and then files a complaint with gravity.",
-    lamp: "You cannot reach the lamp. It buzzes, smug about the height difference.",
-    sign: "You tap the sign. A flake of paint jumps ship.",
-    puddle: "You poke the puddle. It ripples, unimpressed.",
-    tag: "Using the tag means picking it up first. The tag is not going to walk over.",
+    mara: "Mara ist kein Automat. Reden funktioniert besser.",
+    nix: "Du klopfst deine Taschen ab. Immer noch ein Fuchs. Immer noch hier.",
+    crate: "Du schiebst die Kiste. Sie bewegt sich einen dramatischen Zentimeter und beschwert sich dann bei der Schwerkraft.",
+    lamp: "Du kommst nicht an die Laterne. Sie summt, selbstzufrieden über den Höhenunterschied.",
+    sign: "Du tippst das Schild an. Ein Farbfetzen springt ab.",
+    puddle: "Du stupst die Pfütze an. Sie kräuselt sich, unbeeindruckt.",
+    tag: "Den Anhänger benutzen heißt, ihn zuerst aufzuheben. Der Anhänger läuft nicht zu dir.",
   };
-  return fails[id] || "That does not work. The rain keeps going, because of course it does.";
+  return fails[id] || "Das klappt nicht. Der Regen macht weiter, natürlich.";
 }
 
 export function walkLine(name) {
-  if (!name) return "Walking. The floor is wet. Your shoes have opinions.";
-  return `Walking to ${name}.`;
+  if (!name) return "Du gehst. Der Boden ist nass. Deine Schuhe haben eine Meinung.";
+  return `Du gehst zu ${name}.`;
 }
 
-export const nothingThere = "Nothing there. Just rain, and more rain behind it.";
-export const tagTakenStatus = "Freight tag taken. It is still judging you from the pocket.";
-export const hatchOpenStatus = "Hatch opened. The night is slightly less stuck.";
-export const tagSelected = "Freight tag selected. Click the hatch, unless you want to bother a puddle.";
-export const tagPutAway = "Freight tag put away. It is still damp in there.";
-export const soundHint = "Tap or click once to start sound.";
-export const maraGoneLine = "Mara goes through the hatch. The doorway stays open.";
-export const maraBlocksDoor = "Mara is still in the doorway. Talk to her first.";
-export const nextOpening = "Inside. The rain is outside now, which is a promotion for the rain.";
-export const backOutside = "Back in the rain. The night shift did not get shorter.";
+export const nothingThere = "Nichts da. Nur Regen, und dahinter noch mehr Regen.";
+export const tagTakenStatus = "Frachtanhänger genommen. Er urteilt dich weiter aus der Tasche.";
+export const hatchOpenStatus = "Luke offen. Die Nacht steckt etwas weniger fest.";
+export const tagSelected = "Frachtanhänger ausgewählt. Klick die Luke, außer du willst eine Pfütze nerven.";
+export const tagPutAway = "Frachtanhänger weggelegt. Er ist da drin immer noch feucht.";
+export const soundHint = "Tipp oder klick einmal, damit der Ton startet.";
+export const maraGoneLine = "Mara geht durch die Luke. Der Durchgang bleibt offen.";
+export const maraBlocksDoor = "Mara steht noch im Durchgang. Rede zuerst mit ihr.";
+export const nextOpening = "Drinnen. Der Regen ist jetzt draußen, was für den Regen eine Beförderung ist.";
+export const backOutside = "Wieder im Regen. Die Nachtschicht ist nicht kürzer geworden.";
 
 export function spokenText(text) {
   return String(text || "").replace(/^(Mara|Nix):\s*/, "");
@@ -120,45 +120,52 @@ function spokenChoice(label, reply, extra = {}) {
   return { label, lines, ...extra };
 }
 
+function nevermindChoice() {
+  return { label: "Vergiss es.", nevermind: true, lines: [] };
+}
+
 export function maraChoices(state) {
   if (state.scene === "next") {
     return [
-      spokenChoice("Any luck with lunch?", [
-        "No sandwich.",
-        "There is a cooler, a clipboard, and a plant that looks employed.",
-        "The rest of the night is still undecided.",
+      spokenChoice("Schon Glück mit dem Mittagessen?", [
+        "Kein Sandwich.",
+        "Da ist eine Kühlbox, ein Klemmbrett und eine Pflanze, die angestellt wirkt.",
+        "Der Rest der Nacht ist noch unentschieden.",
       ]),
-      spokenChoice("Just checking in.", ["Noted. The cooler is still empty."]),
+      spokenChoice("Ich schau nur kurz rein.", ["Notiert. Die Kühlbox ist immer noch leer."]),
+      nevermindChoice(),
     ];
   }
   if (state.hatchOpen) {
     return [
       spokenChoice(
-        "You can go in.",
+        "Du kannst reingehen.",
         [
-          "Fine. I am going in.",
-          "The sandwich situation will not solve itself.",
-          "Follow if you want. Or do not. I am not your supervisor.",
+          "Gut. Ich geh rein.",
+          "Das Sandwich-Problem löst sich nicht von selbst.",
+          "Komm mit, wenn du willst. Oder nicht. Ich bin nicht deine Vorgesetzte.",
         ],
         { leave: true },
       ),
-      spokenChoice("Wait a second.", ["The hatch is open. I am still going in."], { leave: true }),
+      spokenChoice("Warte kurz.", ["Die Luke ist offen. Ich geh trotzdem rein."], { leave: true }),
+      nevermindChoice(),
     ];
   }
   if (state.hasTag) {
     return [
-      spokenChoice("I found a tag.", ["Great. Put it on the hatch before it files for unemployment."]),
-      spokenChoice("What now?", ["The hatch. The tag. That is the whole night."]),
+      spokenChoice("Ich hab einen Anhänger gefunden.", ["Super. Tu ihn an die Luke, bevor er Arbeitslosengeld beantragt."]),
+      spokenChoice("Und jetzt?", ["Die Luke. Der Anhänger. Das ist die ganze Nacht."]),
+      nevermindChoice(),
     ];
   }
   return [
-    spokenChoice("What is wrong with the hatch?", [
-      "Hatch is stuck.",
-      "Mag-lock wants a freight tag.",
-      "Check the runoff. Stuff falls. That is physics. Or laziness.",
+    spokenChoice("Was ist mit der Luke los?", [
+      "Die Luke klemmt.",
+      "Das Magnetschloss will einen Frachtanhänger.",
+      "Schau im Abfluss. Zeug fällt runter. Das ist Physik. Oder Faulheit.",
     ]),
-    spokenChoice("Need a hand?", ["Find a freight tag. Then we can talk about hands."]),
-    spokenChoice("Never mind.", ["Suit yourself. The hatch is still stuck."]),
+    spokenChoice("Brauchst du Hilfe?", ["Finde einen Frachtanhänger. Dann können wir über Hilfe reden."]),
+    nevermindChoice(),
   ];
 }
 
@@ -166,68 +173,68 @@ export function useTalk(id, state) {
   if (id !== "mara" || state.maraGone) return null;
   if (state.scene === "next") {
     return [
-      { who: "nix", text: "Could this tag help in here?" },
-      { who: "mara", text: "Not in here. The cooler is empty, and I am not a door." },
+      { who: "nix", text: "Könnte der Anhänger hier drin helfen?" },
+      { who: "mara", text: "Nicht hier drin. Die Kühlbox ist leer, und ich bin keine Tür." },
     ];
   }
   if (state.selectedItem === "tag" || state.hasTag) {
     return [
-      { who: "nix", text: "I found a freight tag." },
-      { who: "mara", text: "Put it on the hatch. I am not a door." },
+      { who: "nix", text: "Ich hab einen Frachtanhänger gefunden." },
+      { who: "mara", text: "Tu ihn an die Luke. Ich bin keine Tür." },
     ];
   }
   return [
-    { who: "nix", text: "Can I use this on you?" },
-    { who: "mara", text: "Talking works better. I am not a vending machine." },
+    { who: "nix", text: "Kann ich das bei dir benutzen?" },
+    { who: "mara", text: "Reden funktioniert besser. Ich bin kein Automat." },
   ];
 }
 
 function nextLook(id) {
   const lines = {
-    nix: "Still you. Slightly less rained on. Still on the clock.",
-    mara: "Mara is inside, headset still on, already regretting the invitation.",
-    door: "The way back to the rain. The rain looks thrilled.",
-    cooler: "A cooler with a sticky note: DO NOT EAT THE FUTURE.",
-    clipboard: "The clipboard says NIGHT SHIFT, then a doodle of a hatch having a bad day.",
-    plant: "A plant in a mug. It is doing better than the shift.",
+    nix: "Immer noch du. Etwas weniger beregnet. Immer noch im Dienst.",
+    mara: "Mara ist drinnen, Headset noch auf, und bereut die Einladung schon.",
+    door: "Der Weg zurück in den Regen. Der Regen wirkt begeistert.",
+    cooler: "Eine Kühlbox mit einem Zettel: DIE ZUKUNFT NICHT ESSEN.",
+    clipboard: "Auf dem Klemmbrett steht NACHTSCHICHT, dann eine Kritzelei von einer Luke, die einen schlechten Tag hat.",
+    plant: "Eine Pflanze in einer Tasse. Ihr geht es besser als der Schicht.",
   };
-  return lines[id] || "It is a thing. The rain is outside being a thing.";
+  return lines[id] || "Es ist ein Ding. Der Regen ist draußen und ist auch ein Ding.";
 }
 
 function nextTalk(id) {
   if (id === "mara") {
-    return "Mara: No sandwich. There is a cooler, a clipboard, and a plant that looks employed. The rest of the night is still undecided.";
+    return "Mara: Kein Sandwich. Da ist eine Kühlbox, ein Klemmbrett und eine Pflanze, die angestellt wirkt. Der Rest der Nacht ist noch unentschieden.";
   }
-  if (id === "nix") return "Nix: Inside is warmer. That is the nicest thing I can say about it.";
+  if (id === "nix") return "Nix: Drinnen ist es wärmer. Das ist das Netteste, was ich dazu sagen kann.";
   const refusals = {
-    door: "The door does not chat. It just stands open, doing door work.",
-    cooler: "The cooler hums. It has heard this before.",
-    clipboard: "The clipboard has no comment. Clipboards rarely do.",
-    plant: "The plant does not answer. It photosynthesizes, which is close.",
+    door: "Die Tür plaudert nicht. Sie steht einfach offen und macht Türarbeit.",
+    cooler: "Die Kühlbox brummt. Sie hat das schon gehört.",
+    clipboard: "Das Klemmbrett hat keinen Kommentar. Klemmbretter haben selten einen.",
+    plant: "Die Pflanze antwortet nicht. Sie betreibt Fotosynthese, was nah dran ist.",
   };
-  return refusals[id] || "No answer. Just the cooler humming.";
+  return refusals[id] || "Keine Antwort. Nur die Kühlbox brummt.";
 }
 
 function nextTake(id) {
   const lines = {
-    nix: "You cannot take yourself. The paperwork would be worse indoors.",
-    mara: "Mara steps back. Taking a coworker is still how shifts get longer.",
-    door: "The door stays. It is doing an important job, which is being a door.",
-    cooler: "The cooler is bolted down. Ambition is not a tool.",
-    clipboard: "You leave the clipboard. Paperwork bites.",
-    plant: "The plant stays in the mug. It has a better attendance record than you.",
+    nix: "Du kannst dich nicht selbst mitnehmen. Der Papierkram wäre drinnen schlimmer.",
+    mara: "Mara tritt zurück. Eine Kollegin mitzunehmen macht die Schicht immer noch länger.",
+    door: "Die Tür bleibt. Sie macht einen wichtigen Job, nämlich Tür sein.",
+    cooler: "Die Kühlbox ist festgeschraubt. Ehrgeiz ist kein Werkzeug.",
+    clipboard: "Du lässt das Klemmbrett liegen. Papierkram beißt.",
+    plant: "Die Pflanze bleibt in der Tasse. Sie hat eine bessere Anwesenheit als du.",
   };
-  return lines[id] || "That stays where it is.";
+  return lines[id] || "Das bleibt, wo es ist.";
 }
 
 function nextUse(id) {
   const lines = {
-    nix: "You pat your pockets. Still a fox. Still indoors.",
-    mara: "Mara is not a vending machine. Talking still works better.",
-    door: "The door is already open. Using it means walking through it.",
-    cooler: "You open the cooler. Cold air. No sandwich. One lonely ice pack files a complaint.",
-    clipboard: "You flip a page. It is another doodle of the hatch.",
-    plant: "You poke the plant. It remains a plant, which is the whole plan.",
+    nix: "Du klopfst deine Taschen ab. Immer noch ein Fuchs. Immer noch drinnen.",
+    mara: "Mara ist kein Automat. Reden funktioniert immer noch besser.",
+    door: "Die Tür ist schon offen. Sie zu benutzen heißt, hindurchzugehen.",
+    cooler: "Du öffnest die Kühlbox. Kalte Luft. Kein Sandwich. Ein einsames Kühlpack beschwert sich.",
+    clipboard: "Du blätterst um. Es ist noch eine Kritzelei der Luke.",
+    plant: "Du stupst die Pflanze an. Sie bleibt eine Pflanze, und das ist der ganze Plan.",
   };
-  return lines[id] || "That does not work. The cooler keeps humming.";
+  return lines[id] || "Das klappt nicht. Die Kühlbox brummt weiter.";
 }

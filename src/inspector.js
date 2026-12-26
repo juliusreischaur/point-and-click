@@ -27,6 +27,7 @@ const state = {
   maraX: 662,
   maraLeaving: false,
   maraGone: false,
+  maraFacing: 1,
   hoverBox: null,
   rain,
   scene: "first",

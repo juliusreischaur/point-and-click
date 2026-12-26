@@ -423,6 +423,8 @@ button.selected {
 
 #narration {
   border-radius: 4px;
+  width: max-content;
+  max-width: calc(100% - 24px);
 }
 
 #speech-bubble {

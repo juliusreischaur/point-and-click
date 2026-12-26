@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=back-lamp";
+import { drawScene } from "./draw.js?v=talk-nevermind";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=back-lamp";
+} from "./audio.js?v=talk-nevermind";
 import {
   backOutside,
   hatchOpenStatus,
@@ -33,7 +33,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=back-lamp";
+} from "./lines.js?v=talk-nevermind";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -69,20 +69,20 @@ const WALK_MAX = 860;
 const firstHotspots = [
   { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
   { id: "mara", name: "Mara", x: 612, y: 228, w: 108, h: 168 },
-  { id: "hatch", name: "freight hatch", x: 742, y: 158, w: 176, h: 246 },
-  { id: "tag", name: "freight tag", x: 268, y: 432, w: 96, h: 58 },
-  { id: "crate", name: "dented crate", x: 142, y: 300, w: 122, h: 78 },
-  { id: "lamp", name: "street light", x: 450, y: 136, w: 74, h: 226 },
-  { id: "sign", name: "first scene sign", x: 36, y: 86, w: 168, h: 82 },
-  { id: "puddle", name: "oil puddle", x: 456, y: 464, w: 148, h: 44 },
+  { id: "hatch", name: "Frachtluke", x: 742, y: 158, w: 176, h: 246 },
+  { id: "tag", name: "Frachtanhänger", x: 268, y: 432, w: 96, h: 58 },
+  { id: "crate", name: "verbeulte Kiste", x: 142, y: 300, w: 122, h: 78 },
+  { id: "lamp", name: "Straßenlaterne", x: 450, y: 136, w: 74, h: 226 },
+  { id: "sign", name: "Schild", x: 36, y: 86, w: 168, h: 82 },
+  { id: "puddle", name: "Ölpfütze", x: 456, y: 464, w: 148, h: 44 },
 ];
 
 const nextHotspots = [
-  { id: "door", name: "open door", x: 36, y: 150, w: 168, h: 250 },
-  { id: "clipboard", name: "clipboard", x: 292, y: 190, w: 78, h: 104 },
+  { id: "door", name: "offene Tür", x: 36, y: 150, w: 168, h: 250 },
+  { id: "clipboard", name: "Klemmbrett", x: 292, y: 190, w: 78, h: 104 },
   { id: "mara", name: "Mara", x: 494, y: 228, w: 108, h: 168 },
-  { id: "plant", name: "plant", x: 656, y: 318, w: 68, h: 92 },
-  { id: "cooler", name: "cooler", x: 748, y: 236, w: 150, h: 168 },
+  { id: "plant", name: "Pflanze", x: 656, y: 318, w: 68, h: 92 },
+  { id: "cooler", name: "Kühlbox", x: 748, y: 236, w: 150, h: 168 },
   { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
@@ -108,6 +108,9 @@ const state = {
   maraX: 662,
   maraLeaving: false,
   maraGone: false,
+  maraFacing: 1,
+  maraRestFacing: 1,
+  maraTalkingTo: false,
   playerX: 372,
   playerY: FLOOR_Y,
   targetX: 372,
@@ -167,7 +170,8 @@ function textBusy() {
 }
 
 function narrationReadMs(text) {
-  return Math.min(9000, Math.max(2800, 1600 + String(text || "").length * 48));
+  const base = Math.min(9000, Math.max(2800, 1600 + String(text || "").length * 48));
+  return base / gameSpeed;
 }
 
 function scheduleNarrationHide(text) {
@@ -181,6 +185,29 @@ function scheduleNarrationHide(text) {
 function hideChoices() {
   choicesEl.hidden = true;
   choicesEl.replaceChildren();
+}
+
+function dialogueActive() {
+  return !speechBubble.hidden || !choicesEl.hidden;
+}
+
+function maraWorldX() {
+  return state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
+}
+
+function beginMaraTalk() {
+  if (state.maraGone) return;
+  if (!state.maraTalkingTo) {
+    state.maraRestFacing = state.maraFacing ?? 1;
+    state.maraTalkingTo = true;
+  }
+  state.maraFacing = state.playerX <= maraWorldX() ? -1 : 1;
+}
+
+function endMaraTalk() {
+  if (!state.maraTalkingTo) return;
+  state.maraFacing = state.maraRestFacing ?? 1;
+  state.maraTalkingTo = false;
 }
 
 function showLine(line) {
@@ -221,6 +248,7 @@ function startConversation(lines, onDone) {
 
 function finishDialogue() {
   hideSpeech();
+  endMaraTalk();
   const done = afterDialogue;
   afterDialogue = null;
   dialogueQueue = [];
@@ -255,6 +283,12 @@ function showChoices(options) {
       unlockAudio();
       playClick();
       hideChoices();
+      if (option.nevermind) {
+        dialogueQueue = [];
+        afterDialogue = null;
+        endMaraTalk();
+        return;
+      }
       startConversation(option.lines, option.leave ? startMaraLeave : null);
     });
     choicesEl.append(button);
@@ -275,13 +309,14 @@ function closeInventory() {
 }
 
 function openInventory() {
+  if (dialogueActive()) return;
   closeMoreMenu();
   inventoryView.hidden = false;
   syncInventory();
 }
 
 function syncMute() {
-  const label = audioState.muted ? "Sound off" : "Sound on";
+  const label = audioState.muted ? "Ton aus" : "Ton an";
   muteBtn.setAttribute("aria-label", label);
   muteBtn.setAttribute("aria-pressed", audioState.muted ? "true" : "false");
   muteBtn.classList.toggle("off", audioState.muted);
@@ -395,13 +430,16 @@ function positionNarration() {
   const safeLeft = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-left")) || 0) : inset;
   const safeRight = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-right")) || 0) : inset;
   const cornerReserve = 44 + 8 + 44 + 20;
-  const left = desktop ? content.left - frame.left + safeLeft : safeLeft;
+  const areaLeft = desktop ? content.left - frame.left : 0;
   const top = desktop ? content.top - frame.top + safeTop : safeTop;
   const span = desktop ? content.width : frame.width;
-  const width = Math.max(160, span - safeLeft - safeRight - cornerReserve);
+  const maxWidth = Math.max(160, span - safeLeft - safeRight - cornerReserve);
+  narrationEl.style.width = "max-content";
+  narrationEl.style.maxWidth = `${maxWidth}px`;
+  const boxWidth = narrationEl.offsetWidth;
+  const left = areaLeft + safeLeft + Math.max(0, (span - safeLeft - safeRight - boxWidth) / 2);
   narrationEl.style.left = `${left}px`;
   narrationEl.style.top = `${top}px`;
-  narrationEl.style.width = `${width}px`;
 }
 
 function positionSpeechBubble() {
@@ -487,11 +525,14 @@ function enterNextScene() {
   state.targetX = 180;
   state.walking = false;
   state.facing = 1;
+  state.maraFacing = 1;
+  state.maraRestFacing = 1;
+  state.maraTalkingTo = false;
   state.hover = null;
   state.hoverBox = null;
   clearPendingWalk();
   holdSceneChange = false;
-  canvas.setAttribute("aria-label", "The next scene");
+  canvas.setAttribute("aria-label", "Die nächste Szene");
   setIndoors(true);
   playEffect("door");
   say(nextOpening, "narrator");
@@ -504,11 +545,14 @@ function leaveNextScene() {
   state.targetX = 700;
   state.walking = false;
   state.facing = -1;
+  state.maraFacing = 1;
+  state.maraRestFacing = 1;
+  state.maraTalkingTo = false;
   state.hover = null;
   state.hoverBox = null;
   clearPendingWalk();
   holdSceneChange = false;
-  canvas.setAttribute("aria-label", "The first scene");
+  canvas.setAttribute("aria-label", "Die erste Szene");
   setIndoors(false);
   playEffect("door");
   say(backOutside, "narrator");
@@ -529,6 +573,7 @@ function lookAt(spot) {
 function talkTo(spot) {
   playEffect("talk");
   if (spot.id === "mara") {
+    beginMaraTalk();
     showChoices(maraChoices(state));
     return;
   }
@@ -542,7 +587,7 @@ function takeSpot(spot) {
     state.hoverBox = null;
     syncInventory();
     playEffect("pickup");
-    say("You pocket the tag. It is damp, like everything else in your life.", "narrator");
+    say("Du steckst den Anhänger ein. Er ist feucht, wie alles andere in deinem Leben.", "narrator");
     setAction(tagTakenStatus);
     return;
   }
@@ -556,7 +601,7 @@ function openHatch() {
   state.selectedItem = null;
   syncInventory();
   playEffect("hatch");
-  say("The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.", "narrator");
+  say("Das Schloss klickt, als hätte es sich an seinen Job erinnert. Die Luke knirscht auf. Mara tritt raus, als wäre das immer der Plan gewesen.", "narrator");
   setAction(hatchOpenStatus);
 }
 
@@ -587,6 +632,7 @@ function useOn(spot) {
   const talk = useTalk(spot.id, state);
   playEffect(talk ? "talk" : "use");
   if (talk) {
+    beginMaraTalk();
     startConversation(talk);
     return;
   }
@@ -595,12 +641,12 @@ function useOn(spot) {
 
 function hoverLabel(spot) {
   if (!spot) return lastAction;
-  if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Walk through freight hatch";
-  if (state.scene === "next" && spot.id === "door") return "Walk outside";
-  if (state.selectedItem === "tag") return `Use freight tag on ${spot.name}`;
-  if (spot.id === "nix" || spot.id === "mara") return `Talk to ${spot.name}`;
-  if (spot.id === "tag" && !state.tagTaken) return "Pick up freight tag";
-  return `Look at ${spot.name}`;
+  if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
+  if (state.scene === "next" && spot.id === "door") return "Nach draußen gehen";
+  if (state.selectedItem === "tag") return `Frachtanhänger bei ${spot.name} benutzen`;
+  if (spot.id === "nix" || spot.id === "mara") return `Mit ${spot.name} reden`;
+  if (spot.id === "tag" && !state.tagTaken) return "Frachtanhänger aufheben";
+  return `${spot.name} ansehen`;
 }
 
 function performSpot(spot) {
@@ -708,6 +754,7 @@ function setGameSpeed(next) {
   }
   setAudioSpeed(gameSpeed);
   syncSpeedButtons();
+  if (!narrationEl.hidden) scheduleNarrationHide(narrationText.textContent);
 }
 
 function clearDesktopPlayfield() {
@@ -818,18 +865,18 @@ function syncHomeGuide() {
     return;
   }
   if (isIOSDevice()) {
-    fillHomeGuide("Safari needs these taps before the game can use the full screen.", [
-      { icon: "share", label: "Tap the Share button" },
-      { icon: "add", label: "Tap Add to Home Screen" },
-      { icon: "open", label: "Open the game from that icon" },
+    fillHomeGuide("Safari braucht diese Tipps, bevor das Spiel den ganzen Bildschirm nutzen kann.", [
+      { icon: "share", label: "Tippe auf Teilen" },
+      { icon: "add", label: "Tippe auf Zum Home-Bildschirm" },
+      { icon: "open", label: "Öffne das Spiel über dieses Symbol" },
     ]);
     return;
   }
   if (isAndroidDevice()) {
-    fillHomeGuide("The browser needs these taps before the game can use the full screen.", [
-      { icon: "menu", label: "Open the browser menu" },
-      { icon: "install", label: "Tap Add to Home screen or Install app" },
-      { icon: "open", label: "Open the game from that icon" },
+    fillHomeGuide("Der Browser braucht diese Tipps, bevor das Spiel den ganzen Bildschirm nutzen kann.", [
+      { icon: "menu", label: "Öffne das Browsermenü" },
+      { icon: "install", label: "Tippe auf Zum Startbildschirm oder App installieren" },
+      { icon: "open", label: "Öffne das Spiel über dieses Symbol" },
     ]);
     return;
   }
@@ -1018,7 +1065,7 @@ canvas.addEventListener("pointercancel", (event) => {
 
 inventoryBtn.addEventListener("click", (event) => {
   event.stopPropagation();
-  if (paused || !gameStarted) return;
+  if (paused || !gameStarted || dialogueActive()) return;
   unlockAudio();
   if (inventoryView.hidden) openInventory();
   else closeInventory();
@@ -1120,6 +1167,8 @@ window.__firstSceneState = () => ({
   maraLeaving: state.maraLeaving,
   maraGone: state.maraGone,
   maraX: state.maraX,
+  maraFacing: state.maraFacing,
+  maraTalkingTo: state.maraTalkingTo,
   playerX: state.playerX,
   walking: state.walking,
   pendingWalk: pendingWalk ? pendingWalk.id : null,

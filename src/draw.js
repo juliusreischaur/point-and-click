@@ -155,9 +155,9 @@ function drawSign(ctx, state) {
   ctx.fillRect(36, 86, 168, 10);
   ctx.fillStyle = state.t % 100 < 88 ? "#2a2418" : "#6a5a3a";
   ctx.font = "bold 18px Trebuchet MS, sans-serif";
-  ctx.fillText("FIRST SCENE", 50, 128);
+  ctx.fillText("ERSTE SZENE", 48, 128);
   ctx.font = "14px Trebuchet MS, sans-serif";
-  ctx.fillText("NIGHT FREIGHT", 58, 150);
+  ctx.fillText("NACHTFRACHT", 62, 150);
 }
 
 function drawLamp(ctx, state, glowOn = true) {
@@ -231,8 +231,8 @@ function drawCrate(ctx) {
   ctx.fillRect(158, 318, 52, 14);
   ctx.strokeRect(158, 318, 52, 14);
   ctx.fillStyle = "#2a2418";
-  ctx.font = "bold 9px Trebuchet MS, sans-serif";
-  ctx.fillText("FEELINGS", 160, 329);
+  ctx.font = "bold 8px Trebuchet MS, sans-serif";
+  ctx.fillText("GEFÜHLE", 164, 329);
 }
 
 function drawPuddle(ctx) {
@@ -289,9 +289,6 @@ function drawHatch(ctx, state) {
     strokeFill(ctx, "#d8d2c4", 3);
   }
 
-  ctx.fillStyle = "#2a2418";
-  ctx.font = "bold 12px Trebuchet MS, sans-serif";
-  ctx.fillText(state.hatchOpen ? "OPEN" : "LOCKED", 756, 174);
 }
 
 function drawMara(ctx, state) {
@@ -302,8 +299,10 @@ function drawMara(ctx, state) {
   const blink = state.t % 140 < 6;
   const beakOpen = talking && Math.floor(state.t / 5) % 2 === 0;
 
+  const facing = state.maraFacing ?? 1;
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(facing, 1);
 
   ctx.beginPath();
   ctx.moveTo(-8, 78);
@@ -638,9 +637,6 @@ function drawBackDoor(ctx) {
   ctx.fillRect(54, 170, 132, 210);
   ctx.fillStyle = "#d9a45a";
   ctx.fillRect(168, 176, 18, 204);
-  ctx.fillStyle = "#1a1610";
-  ctx.font = "bold 12px Trebuchet MS, sans-serif";
-  ctx.fillText("OUT", 52, 146);
 }
 
 function drawClipboard(ctx) {
@@ -671,9 +667,6 @@ function drawCooler(ctx, state) {
   ctx.beginPath();
   ctx.rect(766, 258, 114, 70);
   strokeFill(ctx, "#9aada4", 4);
-  ctx.fillStyle = "#2a2418";
-  ctx.font = "bold 11px Trebuchet MS, sans-serif";
-  ctx.fillText("COOLER", 790, 250);
   ctx.fillStyle = "#c45a28";
   ctx.fillRect(860, 286, 10, 18);
   if (state.t % 80 < 40) {
