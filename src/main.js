@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=further-walk";
+import { drawScene } from "./draw.js?v=edge-hold";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=further-walk";
+} from "./audio.js?v=edge-hold";
 import {
   backFromThird,
   backOutside,
@@ -29,6 +29,7 @@ import {
   tagTakenStatus,
   maraChoices,
   spokenText,
+  tagPutLabel,
   takeLine,
   talkLine,
   thirdNothing,
@@ -36,7 +37,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=further-walk";
+} from "./lines.js?v=edge-hold";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -47,6 +48,7 @@ const narrationText = document.getElementById("narration-text");
 const choicesEl = document.getElementById("choices");
 const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
+const putTagBtn = document.getElementById("item-tag-put");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
 const inventoryBtn = document.getElementById("inventory-btn");
@@ -78,11 +80,9 @@ const firstHotspots = [
   { id: "lamp", name: "Straßenlaterne", x: 450, y: 136, w: 74, h: 226 },
   { id: "sign", name: "Schild", x: 36, y: 86, w: 168, h: 82 },
   { id: "puddle", name: "Ölpfütze", x: 456, y: 464, w: 148, h: 44 },
-  { id: "passage", name: "Durchgang", x: 12, y: 176, w: 120, h: 228 },
 ];
 
 const thirdHotspots = [
-  { id: "passage", name: "Durchgang", x: 828, y: 176, w: 120, h: 228 },
   { id: "pallets", name: "Paletten", x: 168, y: 304, w: 132, h: 76 },
   { id: "bin", name: "Tonne", x: 422, y: 276, w: 124, h: 102 },
   { id: "pipe", name: "Rohr", x: 688, y: 168, w: 80, h: 122 },
@@ -115,8 +115,11 @@ let narrationTimer = 0;
 const state = {
   scene: "first",
   selectedItem: null,
+  heldItem: null,
   hasTag: false,
   tagTaken: false,
+  tagPull: null,
+  tagPickup: null,
   hatchOpen: false,
   maraX: 662,
   maraLeaving: false,
@@ -346,11 +349,33 @@ function showChoices(options) {
 }
 
 
+function holdingTag() {
+  return state.heldItem === "tag" || state.selectedItem === "tag";
+}
+
+function clearHeldTag() {
+  state.heldItem = null;
+  state.selectedItem = null;
+  state.tagPull = null;
+  state.tagPickup = null;
+}
+
+function holdTag({ pull = false, pickup = false } = {}) {
+  state.heldItem = "tag";
+  state.selectedItem = "tag";
+  state.hasTag = false;
+  state.tagPull = pull ? 0 : 1;
+  state.tagPickup = pickup ? 0 : null;
+}
+
 function syncInventory() {
-  itemBtn.hidden = !state.hasTag;
-  emptyPockets.hidden = state.hasTag;
-  itemBtn.classList.toggle("selected", state.selectedItem === "tag");
-  inventoryBtn.classList.toggle("selected", state.selectedItem === "tag");
+  const holding = holdingTag();
+  itemBtn.hidden = !state.hasTag || holding;
+  putTagBtn.hidden = !holding;
+  emptyPockets.hidden = state.hasTag || holding;
+  itemBtn.classList.toggle("selected", holding);
+  inventoryBtn.classList.toggle("selected", holding);
+  putTagBtn.textContent = tagPutLabel;
 }
 
 function closeInventory() {
@@ -411,7 +436,6 @@ function hitTest(px, py) {
             { ...liveHotspot("bin"), visible: true },
             { ...liveHotspot("pipe"), visible: true },
             { ...liveHotspot("drain"), visible: true },
-            { ...liveHotspot("passage"), visible: true },
             { id: "nix", name: "Nix", ...pb, visible: true },
           ]
       : [
@@ -429,7 +453,6 @@ function hitTest(px, py) {
           { ...liveHotspot("lamp"), visible: true },
           { ...liveHotspot("sign"), visible: true },
           { ...liveHotspot("puddle"), visible: true },
-          { ...liveHotspot("passage"), visible: true },
           { id: "nix", name: "Nix", ...pb, visible: true },
         ];
   for (const spot of ordered) {
@@ -590,7 +613,6 @@ function approachX(spot) {
     return spot.x + spot.w / 2;
   }
   if (state.scene === "third") {
-    if (spot.id === "passage") return 780;
     if (spot.id === "pallets") return 250;
     if (spot.id === "bin") return 400;
     if (spot.id === "pipe") return 680;
@@ -603,7 +625,6 @@ function approachX(spot) {
   if (spot.id === "lamp") return 468;
   if (spot.id === "sign") return 130;
   if (spot.id === "puddle") return 520;
-  if (spot.id === "passage") return 160;
   return spot.x + spot.w / 2;
 }
 
@@ -629,8 +650,8 @@ function enterNextScene() {
 
 function enterThirdScene() {
   state.scene = "third";
-  state.playerX = 760;
-  state.targetX = 760;
+  state.playerX = 790;
+  state.targetX = 790;
   state.walking = false;
   state.facing = -1;
   state.maraTalkingTo = false;
@@ -641,15 +662,13 @@ function enterThirdScene() {
   holdSceneChange = false;
   canvas.setAttribute("aria-label", "Weiter draußen");
   setIndoors(false);
-  playEffect("door");
-  say(thirdOpening, "narrator");
   setAction(thirdOpening);
 }
 
 function leaveThirdScene() {
   state.scene = "first";
-  state.playerX = 180;
-  state.targetX = 180;
+  state.playerX = 160;
+  state.targetX = 160;
   state.walking = false;
   state.facing = 1;
   state.maraTalkingTo = false;
@@ -660,8 +679,6 @@ function leaveThirdScene() {
   holdSceneChange = false;
   canvas.setAttribute("aria-label", "Die erste Szene");
   setIndoors(false);
-  playEffect("door");
-  say(backFromThird, "narrator");
   setAction(backFromThird);
 }
 
@@ -709,11 +726,11 @@ function talkTo(spot) {
 function takeSpot(spot) {
   if (spot.id === "tag" && !state.tagTaken) {
     state.tagTaken = true;
-    state.hasTag = true;
+    holdTag({ pickup: true });
     state.hoverBox = null;
     syncInventory();
     playEffect("pickup");
-    say("Du steckst den Anhänger ein. Er ist feucht, wie alles andere in deinem Leben.", "narrator");
+    say("Du hebst den Anhänger auf. Er ist feucht, wie alles andere in deinem Leben.", "narrator");
     setAction(tagTakenStatus);
     return;
   }
@@ -724,7 +741,7 @@ function takeSpot(spot) {
 function openHatch() {
   state.hatchOpen = true;
   state.hasTag = false;
-  state.selectedItem = null;
+  clearHeldTag();
   syncInventory();
   playEffect("hatch");
   say("Das Schloss klickt, als hätte es sich an seinen Job erinnert. Die Luke knirscht auf. Mara tritt raus, als wäre das immer der Plan gewesen.", "narrator");
@@ -736,13 +753,8 @@ function useOn(spot) {
     leaveNextScene();
     return;
   }
-  if (spot.id === "passage" && (state.scene === "first" || state.scene === "third")) {
-    if (state.scene === "first") enterThirdScene();
-    else leaveThirdScene();
-    return;
-  }
   if (spot.id === "hatch") {
-    if (!state.hatchOpen && (state.selectedItem === "tag" || state.hasTag)) {
+    if (!state.hatchOpen && holdingTag()) {
       openHatch();
       return;
     }
@@ -774,9 +786,7 @@ function hoverLabel(spot) {
   if (!spot) return lastAction;
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
   if (state.scene === "next" && spot.id === "door") return "Nach draußen gehen";
-  if (state.scene === "first" && spot.id === "passage") return "Durch den Durchgang gehen";
-  if (state.scene === "third" && spot.id === "passage") return "Zurückgehen";
-  if (state.selectedItem === "tag") return `Frachtanhänger bei ${spot.name} benutzen`;
+  if (holdingTag() && spot.id === "hatch" && !state.hatchOpen) return "Frachtanhänger bei der Luke benutzen";
   if (spot.id === "nix" || spot.id === "mara") return `Mit ${spot.name} reden`;
   if (spot.id === "tag" && !state.tagTaken) return "Frachtanhänger aufheben";
   return `${spot.name} ansehen`;
@@ -792,21 +802,9 @@ function performSpot(spot) {
     leaveNextScene();
     return;
   }
-  if (state.scene === "first" && spot.id === "passage") {
-    enterThirdScene();
-    return;
-  }
-  if (state.scene === "third" && spot.id === "passage") {
-    leaveThirdScene();
-    return;
-  }
   holdSceneChange = true;
-  if (state.selectedItem === "tag") {
+  if (holdingTag() && spot.id === "hatch" && !state.hatchOpen) {
     useOn(spot);
-    if (!state.hatchOpen) {
-      state.selectedItem = null;
-      syncInventory();
-    }
     return;
   }
   if (spot.id === "nix" || spot.id === "mara") {
@@ -823,7 +821,7 @@ function performSpot(spot) {
 function handleSpot(spot) {
   if (!spot) return;
   if (!nearSpot(spot)) {
-    pendingWalk = { id: spot.id, useItem: state.selectedItem === "tag" };
+    pendingWalk = { id: spot.id, useItem: holdingTag() && spot.id === "hatch" && !state.hatchOpen };
     if (spot.id === "mara") rememberNixFacing();
     walkTo(approachX(spot));
     setAction(walkLine(spot.name));
@@ -843,7 +841,7 @@ function finishWalk() {
     faceMara();
   }
   if (!job) return;
-  if (job.useItem && state.selectedItem !== "tag") return;
+  if (job.useItem && !holdingTag()) return;
   performSpot(spotById(job.id));
 }
 
@@ -1140,15 +1138,11 @@ function onCanvasTap(event) {
   playClick();
   const spot = hitTest(p.x, p.y);
   clearPendingWalk();
-  if (state.selectedItem === "tag") {
+  if (holdingTag()) {
     if (spot) {
       handleSpot(spot);
       return;
     }
-    state.selectedItem = null;
-    syncInventory();
-    setAction(tagPutAway);
-    return;
   }
   if (spot) {
     handleSpot(spot);
@@ -1221,11 +1215,25 @@ itemBtn.addEventListener("click", (event) => {
   event.stopPropagation();
   if (paused || !gameStarted) return;
   unlockAudio();
-  if (!state.hasTag) return;
-  state.selectedItem = "tag";
+  if (!state.hasTag || holdingTag()) return;
+  holdTag({ pull: true });
   closeInventory();
   syncInventory();
+  playEffect("pickup");
   setAction(tagSelected);
+});
+
+putTagBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (paused || !gameStarted) return;
+  unlockAudio();
+  if (!holdingTag()) return;
+  clearHeldTag();
+  state.hasTag = true;
+  closeInventory();
+  syncInventory();
+  playEffect("pickup");
+  setAction(tagPutAway);
 });
 
 muteBtn.addEventListener("pointerdown", (event) => {
@@ -1264,6 +1272,12 @@ function update(frames) {
       setAction(maraGoneLine);
     }
   }
+  if (state.tagPickup != null && state.tagPickup < 1) {
+    state.tagPickup = Math.min(1, state.tagPickup + frames / 36);
+  }
+  if (state.tagPull != null && state.tagPull < 1) {
+    state.tagPull = Math.min(1, state.tagPull + frames / 42);
+  }
   if (state.walking) {
     const dx = state.targetX - state.playerX;
     const step = 3.4 * frames;
@@ -1282,9 +1296,9 @@ function update(frames) {
     enterNextScene();
   } else if (state.scene === "next" && !state.walking && state.playerX <= 150) {
     leaveNextScene();
-  } else if (state.scene === "first" && !state.walking && state.playerX <= 110) {
+  } else if (state.scene === "first" && state.playerX <= 100) {
     enterThirdScene();
-  } else if (state.scene === "third" && !state.walking && state.playerX >= 830) {
+  } else if (state.scene === "third" && state.playerX >= 840) {
     leaveThirdScene();
   }
 }
@@ -1311,9 +1325,12 @@ window.__firstSceneAudio = debugAudio;
 window.__firstSceneState = () => ({
   scene: state.scene,
   selectedItem: state.selectedItem,
+  heldItem: state.heldItem,
   inventoryOpen: !inventoryView.hidden,
   hasTag: state.hasTag,
   tagTaken: state.tagTaken,
+  tagPull: state.tagPull,
+  tagPickup: state.tagPickup,
   hatchOpen: state.hatchOpen,
   maraLeaving: state.maraLeaving,
   maraGone: state.maraGone,

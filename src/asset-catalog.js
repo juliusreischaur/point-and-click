@@ -11,7 +11,6 @@ export const assetCatalog = {
     { id: "hatch", name: "Frachtluke", detail: "Verschlossene Tür mit rotem Leser." },
     { id: "tag", name: "Frachtanhänger", detail: "Feuchter Anhänger im Abfluss." },
     { id: "puddle", name: "Ölpfütze", detail: "Pfütze mit einer zerdrückten Dose." },
-    { id: "passage", name: "Durchgang", detail: "Offener Durchgang nach links." },
   ],
   nextScene: [
     { id: "scene-next", name: "Nächste Szene", detail: "Innenraum hinter der Luke." },
@@ -21,8 +20,7 @@ export const assetCatalog = {
     { id: "plant", name: "Pflanze", detail: "Pflanze in einer Tasse." },
   ],
   thirdScene: [
-    { id: "scene-third", name: "Weiter draußen", detail: "Nacht im Regen hinter dem Durchgang." },
-    { id: "passage-back", name: "Durchgang zurück", detail: "Offener Durchgang zurück zur ersten Szene." },
+    { id: "scene-third", name: "Weiter draußen", detail: "Nacht im Regen, weiter die Straße entlang." },
     { id: "pallets", name: "Paletten", detail: "Gestapelte Paletten an der Wand." },
     { id: "bin", name: "Tonne", detail: "Tonne mit schiefem Deckel." },
     { id: "drain", name: "Abfluss", detail: "Abfluss im nassen Boden." },
@@ -31,6 +29,9 @@ export const assetCatalog = {
   animations: [
     { id: "nix-walk", name: "Nix läuft", detail: "Wippen und Schritte, während Nix läuft." },
     { id: "nix-blink", name: "Nix blinzelt", detail: "Nix blinzelt in kurzem Takt." },
+    { id: "nix-tag-pickup", name: "Nix hebt den Anhänger auf", detail: "Nix nimmt den Frachtanhänger in die Hand." },
+    { id: "nix-tag-pull", name: "Nix holt den Anhänger", detail: "Nix zieht den Frachtanhänger hinter dem Rücken hervor." },
+    { id: "nix-tag-hold", name: "Nix hält den Anhänger", detail: "Nix hält den Frachtanhänger in der Hand, nach links und nach rechts." },
     { id: "mara-blink", name: "Mara blinzelt", detail: "Mara blinzelt in kurzem Takt." },
     { id: "mara-leave", name: "Mara geht rein", detail: "Wenn die Luke offen ist, geht Mara durch den Durchgang." },
     { id: "rain", name: "Regen", detail: "Fallender Regen über den Orten draußen." },

@@ -346,6 +346,7 @@ body {
 }
 
 #item-tag[hidden],
+#item-tag-put[hidden],
 #empty-pockets[hidden] {
   display: none !important;
 }

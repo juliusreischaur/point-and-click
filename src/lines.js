@@ -1,5 +1,13 @@
 export const opening = "Nachtschicht. Regen. Eine Luke, die sich für einen Tresorraum hält.";
 
+export function carriesTag(state) {
+  return Boolean(state.hasTag || state.heldItem === "tag" || state.selectedItem === "tag");
+}
+
+export function holdingTag(state) {
+  return state.heldItem === "tag" || state.selectedItem === "tag";
+}
+
 export function lookLine(id, state) {
   if (state.scene === "third") return thirdLook(id);
   if (state.scene === "next") return nextLook(id);
@@ -28,7 +36,7 @@ export function talkLine(id, state) {
     if (state.hatchOpen) {
       return "Mara: Gut. Ich geh rein. Das Sandwich-Problem löst sich nicht von selbst. Komm mit, wenn du willst. Oder nicht. Ich bin nicht deine Vorgesetzte.";
     }
-    if (state.hasTag) {
+    if (carriesTag(state)) {
       return "Mara: Du hast einen Anhänger gefunden. Super. Tu ihn an die Luke, bevor er Arbeitslosengeld beantragt.";
     }
     return "Mara: Die Luke klemmt. Das Magnetschloss will einen Frachtanhänger. Schau im Abfluss. Zeug fällt runter. Das ist Physik. Oder Faulheit.";
@@ -51,8 +59,8 @@ export function talkLine(id, state) {
 export function takeLine(id, state) {
   if (state.scene === "third") return thirdTake(id);
   if (state.scene === "next") return nextTake(id);
-  if (id === "tag" && !state.tagTaken) return "Du steckst den Anhänger ein. Er ist feucht, wie alles andere in deinem Leben.";
-  if (id === "tag" && state.tagTaken) return "Der Anhänger ist schon in deiner Tasche und ist absichtlich feucht.";
+  if (id === "tag" && !state.tagTaken) return "Du hebst den Anhänger auf. Er ist feucht, wie alles andere in deinem Leben.";
+  if (id === "tag" && state.tagTaken) return "Den Anhänger hast du schon. Er ist immer noch feucht.";
   const lines = {
     nix: "Du kannst dich nicht selbst mitnehmen. Du hast das schon einmal versucht. Die Personalabteilung hat noch das Formular.",
     mara: "Mara tritt zurück. Eine Kollegin mitzunehmen macht die Schicht länger.",
@@ -72,12 +80,12 @@ export function useLine(id, state) {
   if (id === "hatch") {
     if (state.maraGone) return "Der Durchgang ist offen. Reingehen ist der nützliche Teil.";
     if (state.hatchOpen) return "Warme Luft. Die Nachtschicht ist gerade etwas weniger feststeckend und etwas seltsamer.";
-    if (state.hasTag || state.selectedItem === "tag") {
+    if (holdingTag(state)) {
       return "Das Schloss klickt, als hätte es sich an seinen Job erinnert. Die Luke knirscht auf. Mara tritt raus, als wäre das immer der Plan gewesen.";
     }
     return "Der Leser blinkt. Er will einen Anhänger. Er wird weiter blinken. Er hat sonst nichts vor.";
   }
-  if (state.selectedItem === "tag") {
+  if (holdingTag(state)) {
     const tagFails = {
       mara: "Mara schaut auf den Anhänger, dann auf dich. Tu ihn an die Luke. Ich bin keine Tür.",
       nix: "Du tippst den Anhänger an deine Jacke. Nichts passiert. Mode bleibt ungeschlagen.",
@@ -109,10 +117,11 @@ export function walkLine(name) {
 }
 
 export const nothingThere = "Nichts da. Nur Regen, und dahinter noch mehr Regen.";
-export const tagTakenStatus = "Frachtanhänger genommen. Er urteilt dich weiter aus der Tasche.";
+export const tagTakenStatus = "Frachtanhänger in der Hand. Er ist feucht und urteilt weiter.";
 export const hatchOpenStatus = "Luke offen. Die Nacht steckt etwas weniger fest.";
-export const tagSelected = "Frachtanhänger ausgewählt. Klick die Luke, außer du willst eine Pfütze nerven.";
-export const tagPutAway = "Frachtanhänger weggelegt. Er ist da drin immer noch feucht.";
+export const tagSelected = "Frachtanhänger in der Hand. Du kannst ihn behalten oder in den Rucksack legen.";
+export const tagPutAway = "Frachtanhänger im Rucksack. Er ist da drin immer noch feucht.";
+export const tagPutLabel = "Frachtanhänger in den Rucksack legen";
 export const soundHint = "Tipp oder klick einmal, damit der Ton startet.";
 export const maraGoneLine = "Mara geht durch die Luke. Der Durchgang bleibt offen.";
 export const maraBlocksDoor = "Mara steht noch im Durchgang. Rede zuerst mit ihr.";
@@ -163,7 +172,7 @@ export function maraChoices(state) {
       nevermindChoice(),
     ];
   }
-  if (state.hasTag) {
+  if (carriesTag(state)) {
     return [
       spokenChoice("Ich hab einen Anhänger gefunden.", ["Super. Tu ihn an die Luke, bevor er Arbeitslosengeld beantragt."]),
       spokenChoice("Und jetzt?", ["Die Luke. Der Anhänger. Das ist die ganze Nacht."]),
@@ -189,7 +198,7 @@ export function useTalk(id, state) {
       { who: "mara", text: "Nicht hier drin. Die Kühlbox ist leer, und ich bin keine Tür." },
     ];
   }
-  if (state.selectedItem === "tag" || state.hasTag) {
+  if (carriesTag(state)) {
     return [
       { who: "nix", text: "Ich hab einen Frachtanhänger gefunden." },
       { who: "mara", text: "Tu ihn an die Luke. Ich bin keine Tür." },
@@ -288,7 +297,7 @@ function thirdTake(id) {
 }
 
 function thirdUse(id, state) {
-  if (state.selectedItem === "tag") {
+  if (holdingTag(state)) {
     const tagFails = {
       nix: "Du tippst den Anhänger an deine Jacke. Nichts passiert. Mode bleibt ungeschlagen.",
       passage: "Der Anhänger öffnet den Durchgang nicht. Der Durchgang war schon offen.",

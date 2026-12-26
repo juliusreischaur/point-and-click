@@ -39,7 +39,6 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   }
   drawBackdrop(ctx, W, H, FLOOR_Y);
   drawWallBits(ctx, W);
-  drawLayer(ctx, state, "passage", () => drawSidePassage(ctx, false));
   drawLayer(ctx, state, "sign", () => drawSign(ctx, state));
   drawLayer(ctx, state, "lamp", () => drawLamp(ctx, state), () => drawLamp(ctx, state, false));
   drawLayer(ctx, state, "crate", () => drawCrate(ctx));
@@ -388,6 +387,57 @@ function drawMara(ctx, state) {
   ctx.restore();
 }
 
+function drawHeldTag(ctx, x, y, rot = -0.2) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.beginPath();
+  ctx.rect(-18, -10, 36, 20);
+  strokeFill(ctx, "#e6d38a", 3);
+  ctx.fillStyle = "#8a3030";
+  ctx.fillRect(-18, -10, 36, 6);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-10, 3);
+  ctx.lineTo(12, 3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function holdPose(state) {
+  const holding = state.heldItem === "tag" || state.selectedItem === "tag";
+  if (!holding) return null;
+  const pickup = state.tagPickup;
+  const pull = state.tagPull;
+  if (pickup != null && pickup < 1) {
+    const t = Math.max(0, Math.min(1, pickup));
+    const reach = t < 0.45 ? t / 0.45 : 1;
+    const lift = t < 0.45 ? 0 : (t - 0.45) / 0.55;
+    return {
+      handX: 28 + lift * 16,
+      handY: -6 + reach * 18 - lift * 48,
+      tag: t > 0.28,
+      behind: false,
+      rot: -0.4 + lift * 0.2,
+    };
+  }
+  if (pull != null && pull < 1) {
+    const t = Math.max(0, Math.min(1, pull));
+    if (t < 0.3) {
+      const u = t / 0.3;
+      return { handX: -6 - u * 22, handY: -40 + u * 8, tag: u > 0.45, behind: true, rot: 0.45 };
+    }
+    if (t < 0.65) {
+      const u = (t - 0.3) / 0.35;
+      return { handX: -28 + u * 36, handY: -32 - u * 6, tag: true, behind: u < 0.35, rot: 0.35 - u * 0.4 };
+    }
+    const u = (t - 0.65) / 0.35;
+    return { handX: 8 + u * 36, handY: -38 + u * 8, tag: true, behind: false, rot: -0.18 };
+  }
+  return { handX: 46, handY: -32, tag: true, behind: false, rot: -0.18 };
+}
+
 function drawNix(ctx, state) {
   const x = state.playerX;
   const y = state.playerY;
@@ -397,10 +447,12 @@ function drawNix(ctx, state) {
   const blink = state.t % 150 < 6;
   const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
   const gesture = talking ? Math.sin(state.t / 6) * 8 : 0;
+  const pose = holdPose(state);
 
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.scale(state.facing, 1);
+
 
   ctx.beginPath();
   ctx.moveTo(-18, -8);
@@ -443,9 +495,15 @@ function drawNix(ctx, state) {
   ctx.lineWidth = 6;
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(20, -46);
-  ctx.quadraticCurveTo(40, -28 - gesture, 34, -8 - gesture);
+  if (pose) {
+    ctx.moveTo(20, -46);
+    ctx.quadraticCurveTo((20 + pose.handX) / 2 + 6, ( -46 + pose.handY) / 2, pose.handX, pose.handY);
+  } else {
+    ctx.moveTo(20, -46);
+    ctx.quadraticCurveTo(40, -28 - gesture, 34, -8 - gesture);
+  }
   ctx.stroke();
+  if (pose && pose.tag) drawHeldTag(ctx, pose.handX + 10, pose.handY - 2, pose.rot);
 
   ctx.beginPath();
   ctx.moveTo(-16, -96);
@@ -735,13 +793,18 @@ export function drawInspectable(ctx, W, H, id, state) {
   const indoor = id === "door" || id === "clipboard" || id === "cooler" || id === "plant" || id === "cooler-light";
   previewBackdrop(ctx, W, H, indoor);
   ctx.save();
-  if (id === "nix" || id === "nix-walk" || id === "nix-blink") {
+  if (id === "nix" || id === "nix-walk" || id === "nix-blink" || id === "nix-tag-pickup" || id === "nix-tag-pull" || id === "nix-tag-hold") {
+    const cycle = (state.t % 90) / 90;
     drawNix(ctx, {
       ...state,
       playerX: W / 2,
       playerY: H - 58,
       walking: id === "nix-walk" ? true : state.walking,
-      facing: 1,
+      facing: id === "nix-tag-hold" && state.t % 120 >= 60 ? -1 : 1,
+      heldItem: id === "nix-tag-pickup" || id === "nix-tag-pull" || id === "nix-tag-hold" ? "tag" : null,
+      selectedItem: id === "nix-tag-pickup" || id === "nix-tag-pull" || id === "nix-tag-hold" ? "tag" : null,
+      tagPickup: id === "nix-tag-pickup" ? Math.min(1, cycle * 1.35) : null,
+      tagPull: id === "nix-tag-pull" ? Math.min(1, cycle * 1.35) : id === "nix-tag-hold" ? 1 : null,
     });
   } else if (id === "mara" || id === "mara-blink" || id === "mara-leave") {
     ctx.translate(0, H / 2 - 310);
@@ -998,7 +1061,6 @@ function drawThirdScene(ctx, W, H, state, FLOOR_Y) {
   drawLayer(ctx, state, "pipe", () => drawPipe(ctx));
   drawLayer(ctx, state, "pallets", () => drawPallets(ctx));
   drawLayer(ctx, state, "bin", () => drawBin(ctx));
-  drawLayer(ctx, state, "passage", () => drawSidePassage(ctx, true));
   drawLayer(ctx, state, "drain", () => drawDrain(ctx));
   drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
   drawRain(ctx, W, H, state);
