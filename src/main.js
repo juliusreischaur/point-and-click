@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=depth-talk";
+import { drawScene } from "./draw.js?v=walk-door";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=depth-talk";
+} from "./audio.js?v=walk-door";
 import {
   backOutside,
   hatchOpenStatus,
@@ -33,7 +33,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=depth-talk";
+} from "./lines.js?v=walk-door";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -97,6 +97,7 @@ let afterDialogue = null;
 let lastFrameAt = 0;
 let gameSpeed = readGameSpeed();
 let pointerSession = null;
+let narrationTimer = 0;
 
 const state = {
   scene: "first",
@@ -140,16 +141,41 @@ function isSpoken(kind) {
   return kind === "mara" || kind === "nix";
 }
 
+function clearNarrationTimer() {
+  if (narrationTimer) {
+    window.clearTimeout(narrationTimer);
+    narrationTimer = 0;
+  }
+}
+
+function hideNarration() {
+  clearNarrationTimer();
+  narrationEl.hidden = true;
+  if (speechBubble.hidden) state.speech = "";
+}
+
 function hideSpeech() {
   state.speech = "";
   state.speaker = null;
   state.talking = false;
   speechBubble.hidden = true;
-  narrationEl.hidden = true;
+  hideNarration();
 }
 
 function textBusy() {
-  return !speechBubble.hidden || !narrationEl.hidden;
+  return !speechBubble.hidden;
+}
+
+function narrationReadMs(text) {
+  return Math.min(9000, Math.max(2800, 1600 + String(text || "").length * 48));
+}
+
+function scheduleNarrationHide(text) {
+  clearNarrationTimer();
+  narrationTimer = window.setTimeout(() => {
+    narrationTimer = 0;
+    if (!narrationEl.hidden) hideNarration();
+  }, narrationReadMs(text));
 }
 
 function hideChoices() {
@@ -174,6 +200,7 @@ function showLine(line) {
   narrationText.textContent = state.speech;
   narrationEl.hidden = false;
   positionNarration();
+  scheduleNarrationHide(state.speech);
 }
 
 function say(text, kind = "narrator") {
@@ -201,13 +228,15 @@ function finishDialogue() {
 }
 
 function advanceDialogue() {
-  if (!textBusy()) return false;
-  if (dialogueQueue.length) {
-    showLine(dialogueQueue.shift());
+  if (!speechBubble.hidden) {
+    if (dialogueQueue.length) {
+      showLine(dialogueQueue.shift());
+      return true;
+    }
+    finishDialogue();
     return true;
   }
-  finishDialogue();
-  return true;
+  return false;
 }
 
 function showChoices(options) {
@@ -567,6 +596,7 @@ function useOn(spot) {
 function hoverLabel(spot) {
   if (!spot) return lastAction;
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Walk through freight hatch";
+  if (state.scene === "next" && spot.id === "door") return "Walk outside";
   if (state.selectedItem === "tag") return `Use freight tag on ${spot.name}`;
   if (spot.id === "nix" || spot.id === "mara") return `Talk to ${spot.name}`;
   if (spot.id === "tag" && !state.tagTaken) return "Pick up freight tag";
@@ -577,6 +607,10 @@ function performSpot(spot) {
   if (!spot) return;
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) {
     enterNextScene();
+    return;
+  }
+  if (state.scene === "next" && spot.id === "door") {
+    leaveNextScene();
     return;
   }
   holdSceneChange = true;
@@ -909,6 +943,7 @@ function onCanvasTap(event) {
   }
   if (!choicesEl.hidden) return;
   if (advanceDialogue()) return;
+  if (!narrationEl.hidden) hideNarration();
   unlockAudio();
   playClick();
   const spot = hitTest(p.x, p.y);
@@ -1166,6 +1201,7 @@ for (const button of speedButtons) {
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     setGameSpeed(Number(button.dataset.speed));
+    closeMoreMenu();
   });
 }
 
