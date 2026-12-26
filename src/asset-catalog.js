@@ -6,7 +6,7 @@ export const assetCatalog = {
   firstScene: [
     { id: "scene-first", name: "First scene", detail: "Night freight yard in the rain." },
     { id: "sign", name: "First scene sign", detail: "FIRST SCENE / NIGHT FREIGHT." },
-    { id: "lamp", name: "Street light", detail: "Planted yard light with a pole down to the ground." },
+    { id: "lamp", name: "Street light", detail: "Planted yard light set back against the wall, pole down to the ground." },
     { id: "crate", name: "Dented crate", detail: "Stencil says HANDLE WITH FEELINGS." },
     { id: "hatch", name: "Freight hatch", detail: "Locked door with a red reader." },
     { id: "tag", name: "Freight tag", detail: "Damp tag lying in the runoff." },

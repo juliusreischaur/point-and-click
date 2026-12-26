@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=assets-btn";
+import { drawScene } from "./draw.js?v=back-lamp";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=assets-btn";
+} from "./audio.js?v=back-lamp";
 import {
   backOutside,
   hatchOpenStatus,
@@ -33,7 +33,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=assets-btn";
+} from "./lines.js?v=back-lamp";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -72,7 +72,7 @@ const firstHotspots = [
   { id: "hatch", name: "freight hatch", x: 742, y: 158, w: 176, h: 246 },
   { id: "tag", name: "freight tag", x: 268, y: 432, w: 96, h: 58 },
   { id: "crate", name: "dented crate", x: 142, y: 300, w: 122, h: 78 },
-  { id: "lamp", name: "street light", x: 438, y: 72, w: 96, h: 340 },
+  { id: "lamp", name: "street light", x: 450, y: 136, w: 74, h: 226 },
   { id: "sign", name: "first scene sign", x: 36, y: 86, w: 168, h: 82 },
   { id: "puddle", name: "oil puddle", x: 456, y: 464, w: 148, h: 44 },
 ];
@@ -475,7 +475,7 @@ function approachX(spot) {
   if (spot.id === "mara") return state.hatchOpen ? 640 : 600;
   if (spot.id === "tag") return 310;
   if (spot.id === "crate") return 200;
-  if (spot.id === "lamp") return 460;
+  if (spot.id === "lamp") return 468;
   if (spot.id === "sign") return 130;
   if (spot.id === "puddle") return 520;
   return spot.x + spot.w / 2;

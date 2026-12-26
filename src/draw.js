@@ -161,55 +161,58 @@ function drawSign(ctx, state) {
 }
 
 function drawLamp(ctx, state, glowOn = true) {
+  const x = 468;
+  const baseY = 358;
+
   ctx.beginPath();
-  ctx.ellipse(465, 408, 22, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, baseY, 16, 6, 0, 0, Math.PI * 2);
   strokeFill(ctx, "#3d3830", 4);
 
   ctx.beginPath();
-  ctx.moveTo(465, 404);
-  ctx.lineTo(465, 148);
+  ctx.moveTo(x, baseY - 4);
+  ctx.lineTo(x, 198);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
+  ctx.lineWidth = 8;
   ctx.lineCap = "round";
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(465, 400);
-  ctx.lineTo(465, 152);
-  ctx.strokeStyle = "#5c5648";
-  ctx.lineWidth = 5;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(465, 156);
-  ctx.quadraticCurveTo(465, 118, 492, 112);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 8;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(465, 156);
-  ctx.quadraticCurveTo(465, 122, 490, 116);
+  ctx.moveTo(x, baseY - 6);
+  ctx.lineTo(x, 202);
   ctx.strokeStyle = "#5c5648";
   ctx.lineWidth = 4;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(456, 78);
-  ctx.lineTo(528, 78);
-  ctx.lineTo(516, 112);
-  ctx.lineTo(468, 112);
-  ctx.closePath();
-  strokeFill(ctx, "#e0b14a", 5);
+  ctx.moveTo(x, 204);
+  ctx.quadraticCurveTo(x, 176, 490, 170);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.stroke();
   ctx.beginPath();
-  ctx.rect(478, 112, 28, 10);
+  ctx.moveTo(x, 204);
+  ctx.quadraticCurveTo(x, 180, 488, 174);
+  ctx.strokeStyle = "#5c5648";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(458, 142);
+  ctx.lineTo(516, 142);
+  ctx.lineTo(506, 170);
+  ctx.lineTo(468, 170);
+  ctx.closePath();
+  strokeFill(ctx, "#e0b14a", 4);
+  ctx.beginPath();
+  ctx.rect(476, 170, 22, 8);
   strokeFill(ctx, "#f3e6d0", 3);
 
   if (!glowOn) return;
   const flicker = 0.22 + Math.sin(state.t / 7) * 0.05;
-  const glow = ctx.createRadialGradient(492, 124, 8, 492, 210, 180);
+  const glow = ctx.createRadialGradient(492, 178, 6, 492, 240, 150);
   glow.addColorStop(0, `rgba(240, 210, 120, ${flicker})`);
   glow.addColorStop(1, "rgba(240, 210, 120, 0)");
   ctx.fillStyle = glow;
-  ctx.fillRect(310, 70, 340, 300);
+  ctx.fillRect(330, 120, 300, 240);
 }
 
 function drawCrate(ctx) {
@@ -754,7 +757,7 @@ export function drawInspectable(ctx, W, H, id, state) {
   } else if (id === "lamp" || id === "lamp-flicker") {
     ctx.translate(W / 2, H - 12);
     ctx.scale(0.48, 0.48);
-    ctx.translate(-465, -408);
+    ctx.translate(-468, -358);
     drawLamp(ctx, state);
   } else if (id === "crate") {
     ctx.translate(W / 2 - 203, H / 2 - 339);
