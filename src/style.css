@@ -425,6 +425,7 @@ button.selected {
   border-radius: 4px;
   width: max-content;
   max-width: calc(100% - 24px);
+  overflow-wrap: break-word;
 }
 
 #speech-bubble {

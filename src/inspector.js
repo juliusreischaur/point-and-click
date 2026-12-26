@@ -88,7 +88,7 @@ function fillSounds() {
     text.append(title, detail);
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Play";
+    button.textContent = "Abspielen";
     button.addEventListener("click", () => {
       if (item.kind === "ambient") {
         playExclusiveAmbient(Boolean(item.indoors));

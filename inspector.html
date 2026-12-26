@@ -1,56 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Asset inspector</title>
+    <title>Inhalte</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/inspector.css?v=backpack-dome" />
+    <link rel="stylesheet" href="./src/inspector.css?v=box-gap-de" />
   </head>
   <body>
     <header>
       <div>
-        <p class="kicker">Point and click</p>
-        <h1>Asset inspector</h1>
-        <p>Characters, objects, icons, animations, and sounds currently in the game.</p>
+        <p class="kicker">Point-and-Click</p>
+        <h1>Inhalte</h1>
+        <p>Figuren, Gegenstände, Symbole, Animationen und Geräusche im Spiel.</p>
       </div>
-      <a href="./">Back to the game</a>
+      <a href="./">Zurück zum Spiel</a>
     </header>
     <nav>
-      <a href="#characters">Characters</a>
-      <a href="#first-scene">First scene</a>
-      <a href="#next-scene">Next scene</a>
-      <a href="#icons">Icons</a>
-      <a href="#animations">Animations</a>
-      <a href="#sounds">Sounds</a>
+      <a href="#characters">Figuren</a>
+      <a href="#first-scene">Erste Szene</a>
+      <a href="#next-scene">Nächste Szene</a>
+      <a href="#icons">Symbole</a>
+      <a href="#animations">Animationen</a>
+      <a href="#sounds">Geräusche</a>
     </nav>
     <main>
       <section id="characters">
-        <h2>Characters</h2>
+        <h2>Figuren</h2>
         <div class="grid" data-group="characters"></div>
       </section>
       <section id="first-scene">
-        <h2>First scene objects</h2>
+        <h2>Gegenstände der ersten Szene</h2>
         <div class="grid" data-group="firstScene"></div>
       </section>
       <section id="next-scene">
-        <h2>Next scene objects</h2>
+        <h2>Gegenstände der nächsten Szene</h2>
         <div class="grid" data-group="nextScene"></div>
       </section>
       <section id="icons">
-        <h2>Icons</h2>
+        <h2>Symbole</h2>
         <div class="grid" data-group="icons"></div>
       </section>
       <section id="animations">
-        <h2>Animations</h2>
+        <h2>Animationen</h2>
         <div class="grid" data-group="animations"></div>
       </section>
       <section id="sounds">
-        <h2>Sounds</h2>
-        <p class="note">The inspector stays silent until you press Play. Play one sound at a time. Starting another stops the one already playing.</p>
+        <h2>Geräusche</h2>
+        <p class="note">Die Übersicht bleibt stumm, bis du auf Abspielen tippst. Es läuft immer nur ein Geräusch. Ein neues startet, das vorherige hört auf.</p>
         <div class="sound-list" data-group="sounds"></div>
       </section>
     </main>
-    <script type="module" src="./src/inspector.js?v=backpack-dome"></script>
+    <script type="module" src="./src/inspector.js?v=box-gap-de"></script>
   </body>
 </html>

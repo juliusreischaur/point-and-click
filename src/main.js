@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=talk-nevermind";
+import { drawScene } from "./draw.js?v=box-gap-de";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=talk-nevermind";
+} from "./audio.js?v=box-gap-de";
 import {
   backOutside,
   hatchOpenStatus,
@@ -33,7 +33,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=talk-nevermind";
+} from "./lines.js?v=box-gap-de";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -424,22 +424,26 @@ function positionNarration() {
   const frame = frameEl.getBoundingClientRect();
   const content = canvasContentRect();
   const landscapePhone = document.documentElement.classList.contains("phone-landscape");
-  const desktop = document.documentElement.classList.contains("desktop-play");
   const inset = 8;
+  const gap = 12;
   const safeTop = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0) : inset;
   const safeLeft = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-left")) || 0) : inset;
   const safeRight = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-right")) || 0) : inset;
-  const cornerReserve = 44 + 8 + 44 + 20;
-  const areaLeft = desktop ? content.left - frame.left : 0;
-  const top = desktop ? content.top - frame.top + safeTop : safeTop;
-  const span = desktop ? content.width : frame.width;
-  const maxWidth = Math.max(160, span - safeLeft - safeRight - cornerReserve);
+  const gameLeft = content.left - frame.left;
+  const gameTop = content.top - frame.top;
+  const gameRight = gameLeft + content.width;
+  const moreLeft = moreBtn.getBoundingClientRect().left - frame.left;
+  const muteLeft = muteBtn.getBoundingClientRect().left - frame.left;
+  const minLeft = gameLeft + Math.max(inset, safeLeft);
+  const maxRight = Math.min(gameRight - Math.max(inset, safeRight), Math.min(moreLeft, muteLeft) - gap);
+  const maxWidth = Math.max(140, maxRight - minLeft);
   narrationEl.style.width = "max-content";
   narrationEl.style.maxWidth = `${maxWidth}px`;
-  const boxWidth = narrationEl.offsetWidth;
-  const left = areaLeft + safeLeft + Math.max(0, (span - safeLeft - safeRight - boxWidth) / 2);
-  narrationEl.style.left = `${left}px`;
-  narrationEl.style.top = `${top}px`;
+  const boxWidth = Math.min(narrationEl.offsetWidth, maxWidth);
+  let left = gameLeft + (content.width - boxWidth) / 2;
+  left = Math.max(minLeft, Math.min(left, maxRight - boxWidth));
+  narrationEl.style.left = `${Math.round(left)}px`;
+  narrationEl.style.top = `${Math.round(Math.max(gameTop + inset, safeTop))}px`;
 }
 
 function positionSpeechBubble() {
@@ -498,19 +502,26 @@ function clearPendingWalk() {
   pendingWalk = null;
 }
 
+function maraTalkX() {
+  const maraX = maraWorldX();
+  const gap = 118;
+  const left = Math.max(WALK_MIN, maraX - gap);
+  const right = Math.min(WALK_MAX, maraX + gap);
+  return state.playerX >= maraX ? right : left;
+}
+
 function approachX(spot) {
   if (!spot) return state.playerX;
   if (spot.id === "nix") return state.playerX;
+  if (spot.id === "mara") return maraTalkX();
   if (state.scene === "next") {
     if (spot.id === "door") return 140;
     if (spot.id === "clipboard") return 330;
-    if (spot.id === "mara") return 470;
     if (spot.id === "plant") return 640;
     if (spot.id === "cooler") return 720;
     return spot.x + spot.w / 2;
   }
   if (spot.id === "hatch") return state.hatchOpen ? 820 : 700;
-  if (spot.id === "mara") return state.hatchOpen ? 640 : 600;
   if (spot.id === "tag") return 310;
   if (spot.id === "crate") return 200;
   if (spot.id === "lamp") return 468;
