@@ -114,82 +114,71 @@ export function spokenText(text) {
   return String(text || "").replace(/^(Mara|Nix):\s*/, "");
 }
 
+function spokenChoice(label, reply, extra = {}) {
+  const lines = [{ who: "nix", text: label }];
+  for (const text of reply) lines.push({ who: "mara", text });
+  return { label, lines, ...extra };
+}
+
 export function maraChoices(state) {
   if (state.scene === "next") {
     return [
-      {
-        label: "Any luck with lunch?",
-        lines: [
-          { who: "mara", text: "No sandwich." },
-          { who: "mara", text: "There is a cooler, a clipboard, and a plant that looks employed." },
-          { who: "mara", text: "The rest of the night is still undecided." },
-        ],
-      },
-      {
-        label: "Just checking in.",
-        lines: [
-          { who: "nix", text: "Just checking in." },
-          { who: "mara", text: "Noted. The cooler is still empty." },
-        ],
-      },
+      spokenChoice("Any luck with lunch?", [
+        "No sandwich.",
+        "There is a cooler, a clipboard, and a plant that looks employed.",
+        "The rest of the night is still undecided.",
+      ]),
+      spokenChoice("Just checking in.", ["Noted. The cooler is still empty."]),
     ];
   }
   if (state.hatchOpen) {
     return [
-      {
-        label: "You can go in.",
-        leave: true,
-        lines: [
-          { who: "mara", text: "Fine. I am going in." },
-          { who: "mara", text: "The sandwich situation will not solve itself." },
-          { who: "mara", text: "Follow if you want. Or do not. I am not your supervisor." },
+      spokenChoice(
+        "You can go in.",
+        [
+          "Fine. I am going in.",
+          "The sandwich situation will not solve itself.",
+          "Follow if you want. Or do not. I am not your supervisor.",
         ],
-      },
-      {
-        label: "Wait a second.",
-        leave: true,
-        lines: [
-          { who: "nix", text: "Wait a second." },
-          { who: "mara", text: "The hatch is open. I am still going in." },
-        ],
-      },
+        { leave: true },
+      ),
+      spokenChoice("Wait a second.", ["The hatch is open. I am still going in."], { leave: true }),
     ];
   }
   if (state.hasTag) {
     return [
-      {
-        label: "I found a tag.",
-        lines: [
-          { who: "nix", text: "I found a tag." },
-          { who: "mara", text: "Great. Put it on the hatch before it files for unemployment." },
-        ],
-      },
-      {
-        label: "What now?",
-        lines: [{ who: "mara", text: "The hatch. The tag. That is the whole night." }],
-      },
+      spokenChoice("I found a tag.", ["Great. Put it on the hatch before it files for unemployment."]),
+      spokenChoice("What now?", ["The hatch. The tag. That is the whole night."]),
     ];
   }
   return [
-    {
-      label: "What is wrong with the hatch?",
-      lines: [
-        { who: "mara", text: "Hatch is stuck." },
-        { who: "mara", text: "Mag-lock wants a freight tag." },
-        { who: "mara", text: "Check the runoff. Stuff falls. That is physics. Or laziness." },
-      ],
-    },
-    {
-      label: "Need a hand?",
-      lines: [
-        { who: "nix", text: "Need a hand?" },
-        { who: "mara", text: "Find a freight tag. Then we can talk about hands." },
-      ],
-    },
-    {
-      label: "Never mind.",
-      lines: [{ who: "nix", text: "Never mind." }],
-    },
+    spokenChoice("What is wrong with the hatch?", [
+      "Hatch is stuck.",
+      "Mag-lock wants a freight tag.",
+      "Check the runoff. Stuff falls. That is physics. Or laziness.",
+    ]),
+    spokenChoice("Need a hand?", ["Find a freight tag. Then we can talk about hands."]),
+    spokenChoice("Never mind.", ["Suit yourself. The hatch is still stuck."]),
+  ];
+}
+
+export function useTalk(id, state) {
+  if (id !== "mara" || state.maraGone) return null;
+  if (state.scene === "next") {
+    return [
+      { who: "nix", text: "Could this tag help in here?" },
+      { who: "mara", text: "Not in here. The cooler is empty, and I am not a door." },
+    ];
+  }
+  if (state.selectedItem === "tag" || state.hasTag) {
+    return [
+      { who: "nix", text: "I found a freight tag." },
+      { who: "mara", text: "Put it on the hatch. I am not a door." },
+    ];
+  }
+  return [
+    { who: "nix", text: "Can I use this on you?" },
+    { who: "mara", text: "Talking works better. I am not a vending machine." },
   ];
 }
 

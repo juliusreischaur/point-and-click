@@ -35,8 +35,9 @@ npm run preview
 ## How to play
 
 - Tap a character to talk. Tap notes, a puddle, or other scenery to look. Tap the freight tag on the ground to pick it up. Tap the floor to walk. If the target is far away, Nix walks up to it first, then talks, looks, or picks it up. On a computer, hovering highlights the silhouette of the object or character under the mouse. On a phone, press and hold, then slide, to highlight the silhouette under the finger. A click or tap plays a small ring. If the pointer is pressed, held, and dragged, the ring and the action happen when the pointer is released, at that final position.
-- The three-dots menu has Assets and a game speed of 1x or 2x. The default is 1x, and the choice is remembered. Walking and animation run at the same pace on a computer and a phone.
-- Talking to Mara shows short choice bubbles at the bottom. After a choice, the spoken line appears in a bubble pointing at whoever is talking. Inspecting, pickups, and other narration appear in a rectangular box at the top. Tap anywhere to dismiss the box or bubble and continue.
+- The three-dots menu has Assets and a game speed of 1x or 2x. The default is 1x, and the choice is remembered. Walking, animation, rain, and sound all follow that speed, and the pace matches on a computer and a phone.
+- Talking to Mara shows short choice bubbles at the bottom. After a choice, Nix says that line, then Mara answers. Each speech bubble points at the character who is talking. Inspecting, pickups, and other narration appear in a rectangular box at the top. Tap anywhere to dismiss the box or bubble and continue.
+- Highlighting an object or character does not change who stands in front. Using the freight tag on Mara starts a normal conversation. If the tag does nothing useful on something else, a short note appears in the top box.
 - Open the inventory icon to see what you are carrying. The backpack opens as white choice bubbles. Tap the freight tag there. The inventory closes, and the next tap uses the tag, for example on the hatch. If that target is far away, Nix walks there first, then uses the tag. The tag is spent when the hatch opens.
 - The round icon toggles sound. The three-dots menu opens Assets and sets the game speed.
 - Mara can tell you the hatch is jammed. Looking around is enough to find the tag yourself.

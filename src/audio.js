@@ -23,6 +23,7 @@ let held = false;
 let ambientAudible = true;
 let exclusiveSound = "";
 let inspectorMode = false;
+let audioSpeed = 1;
 const effectLog = [];
 const ambientVoices = [];
 const effectVoices = [];
@@ -61,6 +62,7 @@ function loopBuffer(buffer, filterType, freq, q, gainValue) {
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   src.loop = true;
+  src.playbackRate.value = audioSpeed;
   const filter = ctx.createBiquadFilter();
   filter.type = filterType;
   filter.frequency.value = freq;
@@ -119,7 +121,7 @@ function scheduleDrip() {
     const index = dripVoices.indexOf(osc);
     if (index >= 0) dripVoices.splice(index, 1);
   };
-  dripTimer = window.setTimeout(scheduleDrip, 700 + Math.random() * 1600);
+  dripTimer = window.setTimeout(scheduleDrip, (700 + Math.random() * 1600) / audioSpeed);
 }
 
 function ensureGraph() {
@@ -227,6 +229,14 @@ export function startAudio(options = {}) {
   notify();
 }
 
+export function setAudioSpeed(speed) {
+  audioSpeed = speed === 2 ? 2 : 1;
+  for (const voice of ambientVoices) {
+    if (voice.playbackRate) voice.playbackRate.value = audioSpeed;
+  }
+  if (dripTimer) scheduleDrip();
+}
+
 export function setIndoors(on) {
   indoors = on;
   if (rainGain) rainGain.gain.value = indoors ? 0.045 : 0.22;
@@ -263,17 +273,18 @@ function noteEffect(name) {
 }
 
 function tone(freq, dur, type, gainValue, slideTo) {
+  const length = dur / audioSpeed;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, ctx.currentTime);
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + length);
   gain.gain.setValueAtTime(gainValue, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + length);
   osc.connect(gain);
   gain.connect(effectGain || master);
   osc.start();
-  osc.stop(ctx.currentTime + dur + 0.02);
+  osc.stop(ctx.currentTime + length + 0.02);
   effectVoices.push(osc);
   osc.onended = () => {
     const index = effectVoices.indexOf(osc);
@@ -282,16 +293,18 @@ function tone(freq, dur, type, gainValue, slideTo) {
 }
 
 function noiseHit(dur, freq, gainValue) {
-  const buffer = makeNoiseBuffer(dur, "pink");
+  const length = dur / audioSpeed;
+  const buffer = makeNoiseBuffer(length, "pink");
   const src = ctx.createBufferSource();
   src.buffer = buffer;
+  src.playbackRate.value = 1;
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
   filter.frequency.value = freq;
   filter.Q.value = 0.8;
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(gainValue, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + length);
   src.connect(filter);
   filter.connect(gain);
   gain.connect(effectGain || master);
@@ -402,6 +415,7 @@ export function debugAudio() {
     held,
     ambientAudible,
     exclusiveSound,
+    audioSpeed,
     ambientVoices: ambientVoices.length,
     effectVoices: effectVoices.length,
     dripVoices: dripVoices.length,

@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=pc-play";
+import { drawScene } from "./draw.js?v=depth-talk";
 import {
   audioState,
   debugAudio,
@@ -6,12 +6,13 @@ import {
   holdAudio,
   playClick,
   playEffect,
+  setAudioSpeed,
   setIndoors,
   setMuted,
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=pc-play";
+} from "./audio.js?v=depth-talk";
 import {
   backOutside,
   hatchOpenStatus,
@@ -30,8 +31,9 @@ import {
   takeLine,
   talkLine,
   useLine,
+  useTalk,
   walkLine,
-} from "./lines.js?v=pc-play";
+} from "./lines.js?v=depth-talk";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -346,12 +348,11 @@ function canvasToFrame(cx, cy) {
 }
 
 function speakerAnchor(who) {
-  if (who === "mara" && !state.maraGone) {
-    const x =
-      state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
-    return canvasToFrame(x, 248);
+  if (who === "mara") {
+    const x = state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
+    return canvasToFrame(x, 236);
   }
-  return canvasToFrame(state.playerX, state.playerY - 132);
+  return canvasToFrame(state.playerX, state.playerY - 128);
 }
 
 function positionNarration() {
@@ -377,14 +378,24 @@ function positionNarration() {
 function positionSpeechBubble() {
   if (speechBubble.hidden) return;
   const frame = frameEl.getBoundingClientRect();
-  const anchor = speakerAnchor(state.speaker);
-  const width = Math.min(280, Math.max(160, frame.width - 24));
+  const content = canvasContentRect();
+  const speaker = state.speaker === "mara" ? "mara" : "nix";
+  const anchor = speakerAnchor(speaker);
+  const width = Math.min(280, Math.max(160, Math.min(frame.width, content.width) - 24));
   speechBubble.style.width = `${width}px`;
   const height = speechBubble.offsetHeight || 64;
+  const minLeft = content.left - frame.left + 8;
+  const maxLeft = content.left - frame.left + content.width - width - 8;
+  const minTop = content.top - frame.top + 8;
   let left = anchor.x - width / 2;
-  let top = anchor.y - height - 16;
-  left = Math.max(8, Math.min(left, frame.width - width - 8));
-  top = Math.max(8, Math.min(top, frame.height - height - 8));
+  let top = anchor.y - height - 18;
+  let tailUp = false;
+  left = Math.max(minLeft, Math.min(left, Math.max(minLeft, maxLeft)));
+  if (top < minTop) {
+    top = anchor.y + 20;
+    tailUp = true;
+  }
+  speechBubble.classList.toggle("tail-up", tailUp);
   speechBubble.style.left = `${left}px`;
   speechBubble.style.top = `${top}px`;
   const tail = Math.max(18, Math.min(anchor.x - left, width - 18));
@@ -544,7 +555,12 @@ function useOn(spot) {
     return;
   }
 
-  playEffect("use");
+  const talk = useTalk(spot.id, state);
+  playEffect(talk ? "talk" : "use");
+  if (talk) {
+    startConversation(talk);
+    return;
+  }
   say(useLine(spot.id, state), "narrator");
 }
 
@@ -656,6 +672,7 @@ function setGameSpeed(next) {
   } catch {
     // The chosen speed still applies for this page view.
   }
+  setAudioSpeed(gameSpeed);
   syncSpeedButtons();
 }
 
@@ -1083,7 +1100,12 @@ window.__firstSceneState = () => ({
   phone: isPhone(),
   portrait: isPortrait(),
   gameSpeed,
+  frameScale: state.frameScale,
+  rainY: state.rain[0] ? state.rain[0].y : null,
   hoverId: state.hover ? state.hover.id : null,
+  bubbleSpeaker: state.speaker,
+  bubbleLeft: speechBubble.hidden ? null : speechBubble.style.left,
+  bubbleTail: speechBubble.hidden ? null : speechBubble.style.getPropertyValue("--tail-x"),
   clickMark: Boolean(state.clickMark),
 });
 
@@ -1107,6 +1129,7 @@ document.addEventListener(
 onAudioChange(syncMute);
 syncInventory();
 syncMute();
+setAudioSpeed(gameSpeed);
 syncSpeedButtons();
 setAction(`${opening} ${soundHint}`);
 syncPhoneLayout();

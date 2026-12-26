@@ -35,16 +35,15 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   }
   drawBackdrop(ctx, W, H, FLOOR_Y);
   drawWallBits(ctx, W);
-  drawSign(ctx, state);
-  drawLamp(ctx, state);
-  drawCrate(ctx);
-  drawHatch(ctx, state);
-  drawMara(ctx, state);
-  drawPuddle(ctx);
-  drawTag(ctx, state);
-  drawNix(ctx, state);
+  drawLayer(ctx, state, "sign", () => drawSign(ctx, state));
+  drawLayer(ctx, state, "lamp", () => drawLamp(ctx, state), () => drawLamp(ctx, state, false));
+  drawLayer(ctx, state, "crate", () => drawCrate(ctx));
+  drawLayer(ctx, state, "hatch", () => drawHatch(ctx, state));
+  drawLayer(ctx, state, "mara", () => drawMara(ctx, state));
+  drawLayer(ctx, state, "puddle", () => drawPuddle(ctx));
+  drawLayer(ctx, state, "tag", () => drawTag(ctx, state));
+  drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
   drawRain(ctx, W, H, state);
-  drawHover(ctx, state);
   drawClickMark(ctx, state);
 }
 
@@ -513,40 +512,24 @@ function drawRain(ctx, W, H, state) {
   }
 }
 
-function drawHoveredObject(ctx, state) {
-  const id = state.hover && state.hover.id;
-  if (!id) return;
-  if (state.scene === "next") {
-    if (id === "door") drawBackDoor(ctx);
-    else if (id === "clipboard") drawClipboard(ctx);
-    else if (id === "cooler") drawCooler(ctx, state);
-    else if (id === "plant") drawPlant(ctx);
-    else if (id === "mara") {
-      drawMara(ctx, { ...state, hatchOpen: false, maraX: 548, maraLeaving: false, maraGone: false });
-    } else if (id === "nix") drawNix(ctx, state);
-    return;
-  }
-  if (id === "sign") drawSign(ctx, state);
-  else if (id === "lamp") drawLamp(ctx, state, false);
-  else if (id === "crate") drawCrate(ctx);
-  else if (id === "hatch") drawHatch(ctx, state);
-  else if (id === "mara") drawMara(ctx, state);
-  else if (id === "puddle") drawPuddle(ctx);
-  else if (id === "tag") drawTag(ctx, state);
-  else if (id === "nix") drawNix(ctx, state);
+function hoveredId(state) {
+  if (!state.hover) return null;
+  if (state.hover.id === "tag" && state.tagTaken) return null;
+  return state.hover.id;
 }
 
-function drawHover(ctx, state) {
-  if (!state.hover || (state.hover.id === "tag" && state.tagTaken)) return;
-  ctx.save();
-  ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
-  ctx.shadowBlur = 22;
-  drawHoveredObject(ctx, state);
-  ctx.shadowBlur = 8;
-  ctx.shadowColor = "rgba(255, 244, 196, 1)";
-  drawHoveredObject(ctx, state);
-  ctx.restore();
-  drawHoveredObject(ctx, state);
+function drawLayer(ctx, state, id, drawFn, glowFn = drawFn) {
+  if (hoveredId(state) === id) {
+    ctx.save();
+    ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
+    ctx.shadowBlur = 22;
+    glowFn();
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = "rgba(255, 244, 196, 1)";
+    glowFn();
+    ctx.restore();
+  }
+  drawFn();
 }
 
 function drawClickMark(ctx, state) {
@@ -615,14 +598,15 @@ function drawNextScene(ctx, W, H, state, FLOOR_Y) {
   ctx.lineTo(W, FLOOR_Y - 18);
   ctx.stroke();
 
-  drawBackDoor(ctx);
-  drawClipboard(ctx);
-  drawCooler(ctx, state);
-  drawPlant(ctx);
-  drawMara(ctx, { ...state, hatchOpen: false, maraX: 548, maraLeaving: false, maraGone: false });
-  drawNix(ctx, state);
+  drawLayer(ctx, state, "door", () => drawBackDoor(ctx));
+  drawLayer(ctx, state, "clipboard", () => drawClipboard(ctx));
+  drawLayer(ctx, state, "cooler", () => drawCooler(ctx, state));
+  drawLayer(ctx, state, "plant", () => drawPlant(ctx));
+  drawLayer(ctx, state, "mara", () =>
+    drawMara(ctx, { ...state, hatchOpen: false, maraX: 548, maraLeaving: false, maraGone: false }),
+  );
+  drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
   drawDoorRain(ctx, state);
-  drawHover(ctx, state);
   drawClickMark(ctx, state);
 }
 
