@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js";
+import { drawScene } from "./draw.js?v=pc-play";
 import {
   audioState,
   debugAudio,
@@ -11,7 +11,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js";
+} from "./audio.js?v=pc-play";
 import {
   backOutside,
   hatchOpenStatus,
@@ -31,7 +31,7 @@ import {
   talkLine,
   useLine,
   walkLine,
-} from "./lines.js";
+} from "./lines.js?v=pc-play";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -51,6 +51,8 @@ const rotateEl = document.getElementById("rotate");
 const assetsLink = document.getElementById("assets");
 const moreBtn = document.getElementById("more");
 const moreMenu = document.getElementById("more-menu");
+const cornerControls = document.getElementById("corner-controls");
+const speedButtons = [...document.querySelectorAll("#speed-row button")];
 const homeGuide = document.getElementById("home-guide");
 const homeGuideText = document.getElementById("home-guide-text");
 const homeGuideSteps = document.getElementById("home-guide-steps");
@@ -90,6 +92,9 @@ let pendingWalk = null;
 let holdSceneChange = false;
 let dialogueQueue = [];
 let afterDialogue = null;
+let lastFrameAt = 0;
+let gameSpeed = readGameSpeed();
+let pointerSession = null;
 
 const state = {
   scene: "first",
@@ -107,6 +112,8 @@ const state = {
   walking: false,
   hover: null,
   hoverBox: null,
+  clickMark: null,
+  frameScale: 1,
   speech: "",
   speaker: null,
   talking: false,
@@ -315,17 +322,26 @@ function hitTest(px, py) {
   return null;
 }
 
-function canvasToFrame(cx, cy) {
+function canvasContentRect() {
   const rect = canvas.getBoundingClientRect();
-  const frame = frameEl.getBoundingClientRect();
   const scale = Math.min(rect.width / W, rect.height / H);
-  const contentW = W * scale;
-  const contentH = H * scale;
-  const offsetX = (rect.width - contentW) / 2;
-  const offsetY = (rect.height - contentH) / 2;
+  const width = W * scale;
+  const height = H * scale;
   return {
-    x: rect.left - frame.left + offsetX + cx * scale,
-    y: rect.top - frame.top + offsetY + cy * scale,
+    left: rect.left + (rect.width - width) / 2,
+    top: rect.top + (rect.height - height) / 2,
+    width,
+    height,
+    scale,
+  };
+}
+
+function canvasToFrame(cx, cy) {
+  const content = canvasContentRect();
+  const frame = frameEl.getBoundingClientRect();
+  return {
+    x: content.left - frame.left + cx * content.scale,
+    y: content.top - frame.top + cy * content.scale,
   };
 }
 
@@ -341,15 +357,20 @@ function speakerAnchor(who) {
 function positionNarration() {
   if (narrationEl.hidden) return;
   const frame = frameEl.getBoundingClientRect();
+  const content = canvasContentRect();
   const landscapePhone = document.documentElement.classList.contains("phone-landscape");
+  const desktop = document.documentElement.classList.contains("desktop-play");
   const inset = 8;
   const safeTop = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0) : inset;
   const safeLeft = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-left")) || 0) : inset;
   const safeRight = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-right")) || 0) : inset;
   const cornerReserve = 44 + 8 + 44 + 20;
-  const width = Math.max(160, frame.width - safeLeft - safeRight - cornerReserve);
-  narrationEl.style.left = `${safeLeft}px`;
-  narrationEl.style.top = `${safeTop}px`;
+  const left = desktop ? content.left - frame.left + safeLeft : safeLeft;
+  const top = desktop ? content.top - frame.top + safeTop : safeTop;
+  const span = desktop ? content.width : frame.width;
+  const width = Math.max(160, span - safeLeft - safeRight - cornerReserve);
+  narrationEl.style.left = `${left}px`;
+  narrationEl.style.top = `${top}px`;
   narrationEl.style.width = `${width}px`;
 }
 
@@ -371,15 +392,10 @@ function positionSpeechBubble() {
 }
 
 function canvasPoint(event) {
-  const rect = canvas.getBoundingClientRect();
-  const scale = Math.min(rect.width / W, rect.height / H);
-  const contentW = W * scale;
-  const contentH = H * scale;
-  const offsetX = (rect.width - contentW) / 2;
-  const offsetY = (rect.height - contentH) / 2;
+  const content = canvasContentRect();
   return {
-    x: (event.clientX - rect.left - offsetX) / scale,
-    y: (event.clientY - rect.top - offsetY) / scale,
+    x: (event.clientX - content.left) / content.scale,
+    y: (event.clientY - content.top) / content.scale,
   };
 }
 
@@ -617,6 +633,71 @@ function phoneNeedsRotate() {
   return isPhone() && isPortrait();
 }
 
+function readGameSpeed() {
+  try {
+    return localStorage.getItem("game-speed") === "2" ? 2 : 1;
+  } catch {
+    return 1;
+  }
+}
+
+function syncSpeedButtons() {
+  for (const button of speedButtons) {
+    const on = Number(button.dataset.speed) === gameSpeed;
+    button.classList.toggle("selected", on);
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+
+function setGameSpeed(next) {
+  gameSpeed = next === 2 ? 2 : 1;
+  try {
+    localStorage.setItem("game-speed", String(gameSpeed));
+  } catch {
+    // The chosen speed still applies for this page view.
+  }
+  syncSpeedButtons();
+}
+
+function clearDesktopPlayfield() {
+  canvas.style.width = "";
+  canvas.style.height = "";
+  canvas.style.left = "";
+  canvas.style.top = "";
+  canvas.style.position = "";
+  inventoryBtn.style.removeProperty("left");
+  inventoryBtn.style.removeProperty("top");
+  cornerControls.style.top = "";
+  cornerControls.style.right = "";
+  choicesEl.style.bottom = "";
+  inventoryView.style.bottom = "";
+}
+
+function fitDesktopPlayfield() {
+  if (!document.documentElement.classList.contains("desktop-play") || frameEl.hidden) {
+    clearDesktopPlayfield();
+    return;
+  }
+  const { w, h } = viewportSize();
+  const scale = Math.min(w / W, h / H);
+  const cw = Math.round(W * scale);
+  const ch = Math.round(H * scale);
+  const left = Math.round((w - cw) / 2);
+  const top = Math.round((h - ch) / 2);
+  canvas.style.position = "absolute";
+  canvas.style.width = `${cw}px`;
+  canvas.style.height = `${ch}px`;
+  canvas.style.left = `${left}px`;
+  canvas.style.top = `${top}px`;
+  inventoryBtn.style.setProperty("left", `${left + cw / 2}px`, "important");
+  inventoryBtn.style.setProperty("top", `${top + ch - 52}px`, "important");
+  cornerControls.style.top = `${top + 8}px`;
+  cornerControls.style.right = `${w - (left + cw) + 8}px`;
+  const stackBottom = `${h - (top + ch) + 58}px`;
+  choicesEl.style.bottom = stackBottom;
+  inventoryView.style.bottom = stackBottom;
+}
+
 function fitPhoneLandscape() {
   const root = document.documentElement;
   if (!document.documentElement.classList.contains("phone-landscape")) {
@@ -627,8 +708,10 @@ function fitPhoneLandscape() {
     root.style.removeProperty("--phone-top");
     root.style.removeProperty("--phone-left");
     root.classList.remove("short-phone");
+    fitDesktopPlayfield();
     return;
   }
+  clearDesktopPlayfield();
   const { w, h, top, left } = viewportSize();
   root.style.setProperty("--phone-w", `${w}px`);
   root.style.setProperty("--phone-h", `${h}px`);
@@ -711,8 +794,10 @@ function syncPhoneLayout() {
   const guideUp = guideIsOpen();
   const rotate = phoneNeedsRotate();
   const landscapePhone = isPhone() && !isPortrait();
+  const desktop = !isPhone();
   document.documentElement.classList.toggle("phone-portrait", rotate && !guideUp);
   document.documentElement.classList.toggle("phone-landscape", landscapePhone && !guideUp);
+  document.documentElement.classList.toggle("desktop-play", desktop && !guideUp);
   rotateEl.hidden = guideUp || !rotate;
   frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
@@ -740,36 +825,66 @@ function unlockAudio() {
   if (statusEl.textContent === soundHint) setAction(opening);
 }
 
-canvas.addEventListener("pointermove", (event) => {
-  const p = canvasPoint(event);
+function hoverBoxFor(spot) {
+  if (!spot) return null;
+  if (spot.id === "nix") return playerBox();
+  if (spot.id === "mara") return liveHotspot("mara");
+  return spot;
+}
+
+function setHoverFromPoint(p) {
   const spot = hitTest(p.x, p.y);
   state.hover = spot;
-  state.hoverBox = spot
-    ? spot.id === "nix"
-      ? playerBox()
-      : spot.id === "mara"
-        ? liveHotspot("mara")
-        : spot
-    : null;
+  state.hoverBox = hoverBoxFor(spot);
   canvas.style.cursor = spot ? "pointer" : "crosshair";
   if (spot) setStatus(hoverLabel(spot));
   else setStatus(lastAction);
-});
+}
 
-canvas.addEventListener("pointerleave", () => {
+function clearHover() {
   state.hover = null;
   state.hoverBox = null;
   canvas.style.cursor = "crosshair";
   setStatus(lastAction);
+}
+
+function clearPointerSession() {
+  if (pointerSession && pointerSession.holdTimer) {
+    window.clearTimeout(pointerSession.holdTimer);
+  }
+  pointerSession = null;
+}
+
+canvas.addEventListener("pointermove", (event) => {
+  const p = canvasPoint(event);
+  if (pointerSession && event.pointerId === pointerSession.id) {
+    const dx = event.clientX - pointerSession.startX;
+    const dy = event.clientY - pointerSession.startY;
+    if (Math.hypot(dx, dy) > 10) pointerSession.dragging = true;
+    pointerSession.x = event.clientX;
+    pointerSession.y = event.clientY;
+    if (event.pointerType === "mouse" || pointerSession.held || pointerSession.dragging) {
+      setHoverFromPoint(p);
+    }
+    return;
+  }
+  if (event.pointerType === "mouse") setHoverFromPoint(p);
+});
+
+canvas.addEventListener("pointerleave", (event) => {
+  if (pointerSession && event.pointerId === pointerSession.id) return;
+  if (event.pointerType === "mouse") clearHover();
 });
 
 let lastCanvasTap = 0;
 
 function onCanvasTap(event) {
   const now = performance.now();
-  if (now - lastCanvasTap < 350) return;
+  if (now - lastCanvasTap < 80) return;
   lastCanvasTap = now;
   if (paused || !gameStarted) return;
+  const p = canvasPoint(event);
+  state.clickMark = { x: p.x, y: p.y, at: now };
   if (!inventoryView.hidden || !moreMenu.hidden) {
     closeInventory();
     closeMoreMenu();
@@ -779,7 +894,6 @@ function onCanvasTap(event) {
   if (advanceDialogue()) return;
   unlockAudio();
   playClick();
-  const p = canvasPoint(event);
   const spot = hitTest(p.x, p.y);
   clearPendingWalk();
   if (state.selectedItem === "tag") {
@@ -808,8 +922,48 @@ function onCanvasTap(event) {
   setAction(nothingThere);
 }
 
-canvas.addEventListener("pointerdown", onCanvasTap);
-canvas.addEventListener("click", onCanvasTap);
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button && event.button !== 0) return;
+  canvas.setPointerCapture(event.pointerId);
+  clearPointerSession();
+  pointerSession = {
+    id: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    x: event.clientX,
+    y: event.clientY,
+    dragging: false,
+    held: false,
+    holdTimer: 0,
+  };
+  if (event.pointerType !== "mouse") {
+    pointerSession.holdTimer = window.setTimeout(() => {
+      if (!pointerSession || pointerSession.id !== event.pointerId) return;
+      pointerSession.held = true;
+      setHoverFromPoint(canvasPoint({ clientX: pointerSession.x, clientY: pointerSession.y }));
+    }, 180);
+  }
+});
+
+canvas.addEventListener("pointerup", (event) => {
+  if (!pointerSession || event.pointerId !== pointerSession.id) return;
+  const release = {
+    clientX: event.clientX,
+    clientY: event.clientY,
+  };
+  const dragged = pointerSession.dragging;
+  clearPointerSession();
+  if (event.pointerType !== "mouse") clearHover();
+  else setHoverFromPoint(canvasPoint(release));
+  onCanvasTap(release);
+  if (dragged && event.pointerType !== "mouse") clearHover();
+});
+
+canvas.addEventListener("pointercancel", (event) => {
+  if (!pointerSession || event.pointerId !== pointerSession.id) return;
+  clearPointerSession();
+  if (event.pointerType !== "mouse") clearHover();
+});
 
 inventoryBtn.addEventListener("click", (event) => {
   event.stopPropagation();
@@ -856,9 +1010,9 @@ document.body.addEventListener(
   { once: false },
 );
 
-function update() {
+function update(frames) {
   if (state.maraLeaving) {
-    state.maraX += 3.2;
+    state.maraX += 3.2 * frames;
     if (state.maraX >= 848) {
       state.maraLeaving = false;
       state.maraGone = true;
@@ -868,10 +1022,10 @@ function update() {
   }
   if (state.walking) {
     const dx = state.targetX - state.playerX;
-    const step = 3.4;
+    const step = 3.4 * frames;
     if (performance.now() >= nextStepAt) {
       playEffect("footstep");
-      nextStepAt = performance.now() + 260;
+      nextStepAt = performance.now() + 260 / gameSpeed;
     }
     if (Math.abs(dx) <= step) {
       finishWalk();
@@ -888,12 +1042,18 @@ function update() {
 }
 
 function loop(now) {
+  const dt = lastFrameAt ? Math.min(0.05, (now - lastFrameAt) / 1000) : 1 / 60;
+  lastFrameAt = now;
   if (!paused && gameStarted) {
-    state.t += 1;
-    update();
+    const frames = dt * 60 * gameSpeed;
+    state.t += frames;
+    state.frameScale = frames;
+    update(frames);
     drawScene(ctx, W, H, state, FLOOR_Y);
     positionSpeechBubble();
     positionNarration();
+  } else if (!paused) {
+    drawScene(ctx, W, H, state, FLOOR_Y);
   }
   requestAnimationFrame(loop);
 }
@@ -922,6 +1082,9 @@ window.__firstSceneState = () => ({
   gameStarted,
   phone: isPhone(),
   portrait: isPortrait(),
+  gameSpeed,
+  hoverId: state.hover ? state.hover.id : null,
+  clickMark: Boolean(state.clickMark),
 });
 
 function keepPlaySteady(event) {
@@ -944,6 +1107,7 @@ document.addEventListener(
 onAudioChange(syncMute);
 syncInventory();
 syncMute();
+syncSpeedButtons();
 setAction(`${opening} ${soundHint}`);
 syncPhoneLayout();
 window.addEventListener("resize", syncPhoneLayout);
@@ -973,6 +1137,17 @@ moreBtn.addEventListener("click", (event) => {
 
 assetsLink.addEventListener("click", () => {
   silenceAudio();
+});
+
+for (const button of speedButtons) {
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setGameSpeed(Number(button.dataset.speed));
+  });
+}
+
+moreMenu.addEventListener("pointerdown", (event) => {
+  event.stopPropagation();
 });
 
 window.addEventListener("pagehide", () => {

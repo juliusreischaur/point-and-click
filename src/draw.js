@@ -45,6 +45,7 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   drawNix(ctx, state);
   drawRain(ctx, W, H, state);
   drawHover(ctx, state);
+  drawClickMark(ctx, state);
 }
 
 function drawBackdrop(ctx, W, H, FLOOR_Y) {
@@ -160,7 +161,7 @@ function drawSign(ctx, state) {
   ctx.fillText("NIGHT FREIGHT", 58, 150);
 }
 
-function drawLamp(ctx, state) {
+function drawLamp(ctx, state, glowOn = true) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 5;
   ctx.beginPath();
@@ -176,6 +177,7 @@ function drawLamp(ctx, state) {
   ctx.closePath();
   strokeFill(ctx, "#e0b14a", 5);
 
+  if (!glowOn) return;
   const flicker = 0.22 + Math.sin(state.t / 7) * 0.05;
   const glow = ctx.createRadialGradient(465, 118, 8, 465, 190, 170);
   glow.addColorStop(0, `rgba(240, 210, 120, ${flicker})`);
@@ -501,8 +503,9 @@ function drawRain(ctx, W, H, state) {
     ctx.moveTo(drop.x, drop.y);
     ctx.lineTo(drop.x - 3, drop.y + drop.s);
     ctx.stroke();
-    drop.y += drop.s * 0.85;
-    drop.x -= 0.8;
+    const scale = state.frameScale ?? 1;
+    drop.y += drop.s * 0.85 * scale;
+    drop.x -= 0.8 * scale;
     if (drop.y > H) {
       drop.y = -12;
       drop.x = Math.random() * W;
@@ -510,15 +513,63 @@ function drawRain(ctx, W, H, state) {
   }
 }
 
+function drawHoveredObject(ctx, state) {
+  const id = state.hover && state.hover.id;
+  if (!id) return;
+  if (state.scene === "next") {
+    if (id === "door") drawBackDoor(ctx);
+    else if (id === "clipboard") drawClipboard(ctx);
+    else if (id === "cooler") drawCooler(ctx, state);
+    else if (id === "plant") drawPlant(ctx);
+    else if (id === "mara") {
+      drawMara(ctx, { ...state, hatchOpen: false, maraX: 548, maraLeaving: false, maraGone: false });
+    } else if (id === "nix") drawNix(ctx, state);
+    return;
+  }
+  if (id === "sign") drawSign(ctx, state);
+  else if (id === "lamp") drawLamp(ctx, state, false);
+  else if (id === "crate") drawCrate(ctx);
+  else if (id === "hatch") drawHatch(ctx, state);
+  else if (id === "mara") drawMara(ctx, state);
+  else if (id === "puddle") drawPuddle(ctx);
+  else if (id === "tag") drawTag(ctx, state);
+  else if (id === "nix") drawNix(ctx, state);
+}
+
 function drawHover(ctx, state) {
-  if (!state.hoverBox) return;
-  const spot = state.hoverBox;
-  if (spot.id === "tag" && state.tagTaken) return;
-  ctx.strokeStyle = "rgba(40, 28, 16, 0.9)";
+  if (!state.hover || (state.hover.id === "tag" && state.tagTaken)) return;
+  ctx.save();
+  ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
+  ctx.shadowBlur = 22;
+  drawHoveredObject(ctx, state);
+  ctx.shadowBlur = 8;
+  ctx.shadowColor = "rgba(255, 244, 196, 1)";
+  drawHoveredObject(ctx, state);
+  ctx.restore();
+  drawHoveredObject(ctx, state);
+}
+
+function drawClickMark(ctx, state) {
+  const mark = state.clickMark;
+  if (!mark) return;
+  const age = (performance.now() - mark.at) / 280;
+  if (age >= 1) {
+    state.clickMark = null;
+    return;
+  }
+  const radius = 8 + age * 22;
+  ctx.save();
+  ctx.globalAlpha = 1 - age;
+  ctx.strokeStyle = "#fff6d8";
   ctx.lineWidth = 3;
-  ctx.setLineDash([8, 6]);
-  ctx.strokeRect(spot.x, spot.y, spot.w, spot.h);
-  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(mark.x, mark.y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255, 246, 216, 0.35)";
+  ctx.beginPath();
+  ctx.arc(mark.x, mark.y, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawNextScene(ctx, W, H, state, FLOOR_Y) {
@@ -572,6 +623,7 @@ function drawNextScene(ctx, W, H, state, FLOOR_Y) {
   drawNix(ctx, state);
   drawDoorRain(ctx, state);
   drawHover(ctx, state);
+  drawClickMark(ctx, state);
 }
 
 function drawBackDoor(ctx) {
@@ -745,9 +797,10 @@ function drawDoorRain(ctx, state) {
     ctx.stroke();
   }
   ctx.restore();
+  const scale = state.frameScale ?? 1;
   for (const drop of state.rain) {
-    drop.y += drop.s * 0.85;
-    drop.x -= 0.8;
+    drop.y += drop.s * 0.85 * scale;
+    drop.x -= 0.8 * scale;
     if (drop.y > 540) {
       drop.y = -12;
       drop.x = Math.random() * 960;

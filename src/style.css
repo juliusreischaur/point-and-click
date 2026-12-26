@@ -127,12 +127,32 @@ body {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 120px;
+  min-width: 148px;
   padding: 8px;
   background: #fff;
   border: 3px solid var(--ink);
   border-radius: 18px;
   z-index: 6;
+  display: grid;
+  gap: 6px;
+}
+
+#speed-label {
+  margin: 4px 2px 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#speed-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+#speed-row button {
+  min-height: 40px;
+  padding: 6px 8px;
 }
 
 #more-menu[hidden] {
@@ -537,14 +557,49 @@ html.phone-landscape.short-phone #speech-bubble {
   font-size: 13px;
 }
 
+html.desktop-play,
+html.desktop-play body {
+  background: #000;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html.desktop-play body {
+  padding: 0;
+  display: block;
+}
+
+html.desktop-play #frame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+}
+
+html.desktop-play #scene {
+  position: absolute;
+  border: 0;
+  background: #000;
+  cursor: crosshair;
+}
+
+html.desktop-play #status {
+  display: none;
+}
+
+html.desktop-play #corner-controls {
+  position: absolute;
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
-  html,
-  body {
+  html:not(.desktop-play),
+  html:not(.desktop-play) body {
     height: 100%;
     overflow: hidden;
   }
 
-  body {
+  html:not(.desktop-play) body {
     padding:
       max(4px, var(--safe-top))
       max(6px, var(--safe-right))
@@ -553,7 +608,7 @@ html.phone-landscape.short-phone #speech-bubble {
     place-items: stretch;
   }
 
-  #frame {
+  html:not(.desktop-play) #frame {
     width: 100%;
     height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 8px);
     display: grid;

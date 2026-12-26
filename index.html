@@ -9,7 +9,7 @@
     <title>The first scene</title>
     <link rel="icon" href="data:," />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./src/style.css?v=narration-box" />
+    <link rel="stylesheet" href="./src/style.css?v=pc-play" />
     <style>
       #inventory-btn {
         position: fixed !important;
@@ -17,6 +17,10 @@
         bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
         transform: translateX(-50%) !important;
         z-index: 5 !important;
+      }
+      html.desktop-play #inventory-btn {
+        position: absolute !important;
+        bottom: auto !important;
       }
     </style>
   </head>
@@ -62,6 +66,11 @@
           </button>
           <div id="more-menu" hidden>
             <a id="assets" href="./inspector.html">Assets</a>
+            <p id="speed-label">Speed</p>
+            <div id="speed-row">
+              <button type="button" id="speed-1" data-speed="1" aria-pressed="true">1x</button>
+              <button type="button" id="speed-2" data-speed="2" aria-pressed="false">2x</button>
+            </div>
           </div>
         </div>
         <button type="button" id="mute" class="on" aria-label="Sound on" aria-pressed="false">
@@ -74,6 +83,6 @@
       </button>
       <p id="status" role="status"></p>
     </div>
-    <script type="module" src="./src/main.js?v=narration-box"></script>
+    <script type="module" src="./src/main.js?v=pc-play"></script>
   </body>
 </html>
