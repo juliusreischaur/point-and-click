@@ -1,7 +1,7 @@
 export const assetCatalog = {
   characters: [
     { id: "nix", name: "Nix", detail: "Fuchs-Kurier. Jacke, Ohren, Schwanz und ein flacher Blick." },
-    { id: "mara", name: "Mara", detail: "Krähe mit Headset. Steckt hinter der Luke, wartet danach drinnen." },
+    { id: "mara", name: "Mara", detail: "Krähe mit Kopfhörer. Steckt hinter der Luke, wartet danach drinnen." },
   ],
   firstScene: [
     { id: "scene-first", name: "Erste Szene", detail: "Nachtfrachthof im Regen." },
