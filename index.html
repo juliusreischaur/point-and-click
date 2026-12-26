@@ -9,7 +9,7 @@
     <title>The first scene</title>
     <link rel="icon" href="data:," />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./src/style.css?v=hatch-walk-through" />
+    <link rel="stylesheet" href="./src/style.css?v=speech-bubbles" />
     <style>
       #inventory-btn {
         position: fixed !important;
@@ -44,12 +44,13 @@
     </aside>
     <div id="frame">
       <canvas id="scene" width="960" height="540" aria-label="The first scene"></canvas>
-      <div id="speech" hidden aria-live="polite"></div>
+      <div id="speech-bubble" hidden aria-live="polite">
+        <p id="speech-text"></p>
+      </div>
+      <div id="choices" hidden role="dialog" aria-label="Dialogue choices"></div>
       <div id="inventory-view" hidden role="dialog" aria-label="Inventory">
-        <p class="inv-label">Inventory</p>
-        <button type="button" id="item-tag" hidden>Freight tag</button>
-        <span id="empty-pockets">Empty</span>
-        <button type="button" id="inventory-close">Close</button>
+        <button type="button" id="item-tag" class="choice-bubble" hidden>Freight tag</button>
+        <span id="empty-pockets" class="choice-bubble">Empty pockets</span>
       </div>
       <div id="corner-controls">
         <div id="more-wrap">
@@ -70,6 +71,6 @@
       </button>
       <p id="status" role="status"></p>
     </div>
-    <script type="module" src="./src/main.js?v=hatch-walk-through"></script>
+    <script type="module" src="./src/main.js?v=speech-bubbles"></script>
   </body>
 </html>

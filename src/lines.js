@@ -110,6 +110,89 @@ export const maraBlocksDoor = "Mara is still in the doorway. Talk to her first."
 export const nextOpening = "Inside. The rain is outside now, which is a promotion for the rain.";
 export const backOutside = "Back in the rain. The night shift did not get shorter.";
 
+export function spokenText(text) {
+  return String(text || "").replace(/^(Mara|Nix):\s*/, "");
+}
+
+export function maraChoices(state) {
+  if (state.scene === "next") {
+    return [
+      {
+        label: "Any luck with lunch?",
+        lines: [
+          { who: "mara", text: "No sandwich." },
+          { who: "mara", text: "There is a cooler, a clipboard, and a plant that looks employed." },
+          { who: "mara", text: "The rest of the night is still undecided." },
+        ],
+      },
+      {
+        label: "Just checking in.",
+        lines: [
+          { who: "nix", text: "Just checking in." },
+          { who: "mara", text: "Noted. The cooler is still empty." },
+        ],
+      },
+    ];
+  }
+  if (state.hatchOpen) {
+    return [
+      {
+        label: "You can go in.",
+        leave: true,
+        lines: [
+          { who: "mara", text: "Fine. I am going in." },
+          { who: "mara", text: "The sandwich situation will not solve itself." },
+          { who: "mara", text: "Follow if you want. Or do not. I am not your supervisor." },
+        ],
+      },
+      {
+        label: "Wait a second.",
+        leave: true,
+        lines: [
+          { who: "nix", text: "Wait a second." },
+          { who: "mara", text: "The hatch is open. I am still going in." },
+        ],
+      },
+    ];
+  }
+  if (state.hasTag) {
+    return [
+      {
+        label: "I found a tag.",
+        lines: [
+          { who: "nix", text: "I found a tag." },
+          { who: "mara", text: "Great. Put it on the hatch before it files for unemployment." },
+        ],
+      },
+      {
+        label: "What now?",
+        lines: [{ who: "mara", text: "The hatch. The tag. That is the whole night." }],
+      },
+    ];
+  }
+  return [
+    {
+      label: "What is wrong with the hatch?",
+      lines: [
+        { who: "mara", text: "Hatch is stuck." },
+        { who: "mara", text: "Mag-lock wants a freight tag." },
+        { who: "mara", text: "Check the runoff. Stuff falls. That is physics. Or laziness." },
+      ],
+    },
+    {
+      label: "Need a hand?",
+      lines: [
+        { who: "nix", text: "Need a hand?" },
+        { who: "mara", text: "Find a freight tag. Then we can talk about hands." },
+      ],
+    },
+    {
+      label: "Never mind.",
+      lines: [{ who: "nix", text: "Never mind." }],
+    },
+  ];
+}
+
 function nextLook(id) {
   const lines = {
     nix: "Still you. Slightly less rained on. Still on the clock.",

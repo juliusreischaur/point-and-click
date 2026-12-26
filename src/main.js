@@ -25,6 +25,8 @@ import {
   tagPutAway,
   tagSelected,
   tagTakenStatus,
+  maraChoices,
+  spokenText,
   takeLine,
   talkLine,
   useLine,
@@ -33,14 +35,15 @@ import {
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
-const speechEl = document.getElementById("speech");
+const speechBubble = document.getElementById("speech-bubble");
+const speechText = document.getElementById("speech-text");
+const choicesEl = document.getElementById("choices");
 const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
 const inventoryBtn = document.getElementById("inventory-btn");
 const inventoryView = document.getElementById("inventory-view");
-const inventoryClose = document.getElementById("inventory-close");
 const frameEl = document.getElementById("frame");
 const rotateEl = document.getElementById("rotate");
 const assetsLink = document.getElementById("assets");
@@ -83,6 +86,8 @@ let gameStarted = false;
 let paused = false;
 let pendingWalk = null;
 let holdSceneChange = false;
+let dialogueQueue = [];
+let afterDialogue = null;
 
 const state = {
   scene: "first",
@@ -101,7 +106,8 @@ const state = {
   hover: null,
   hoverBox: null,
   speech: "",
-  speechUntil: 0,
+  speaker: null,
+  talking: false,
   rain: Array.from({ length: 90 }, () => ({
     x: Math.random() * W,
     y: Math.random() * H,
@@ -119,21 +125,93 @@ function setAction(text) {
   setStatus(text);
 }
 
-function say(text, _kind = "narrator", ms) {
-  const hold = ms ?? Math.max(4200, text.length * 62);
-  state.speech = text;
-  state.speechUntil = performance.now() + hold;
-  speechEl.hidden = false;
-  speechEl.textContent = text;
-  fitSpeech();
+function speakerFor(kind) {
+  if (kind === "mara" || kind === "nix") return kind;
+  return "nix";
 }
 
-function clearSpeechIfDue(now) {
-  if (state.speech && now > state.speechUntil) {
-    state.speech = "";
-    speechEl.hidden = true;
-  }
+function hideSpeech() {
+  state.speech = "";
+  state.speaker = null;
+  state.talking = false;
+  speechBubble.hidden = true;
 }
+
+function hideChoices() {
+  choicesEl.hidden = true;
+  choicesEl.replaceChildren();
+}
+
+function showLine(line) {
+  hideChoices();
+  const who = speakerFor(line.who);
+  state.speech = spokenText(line.text);
+  state.speaker = who;
+  state.talking = who === "nix" || who === "mara";
+  speechText.textContent = state.speech;
+  speechBubble.hidden = false;
+  positionSpeechBubble();
+}
+
+function say(text, kind = "narrator") {
+  dialogueQueue = [];
+  afterDialogue = null;
+  showLine({ who: speakerFor(kind), text });
+}
+
+function startConversation(lines, onDone) {
+  dialogueQueue = lines.slice(1);
+  afterDialogue = onDone || null;
+  if (!lines.length) {
+    finishDialogue();
+    return;
+  }
+  showLine(lines[0]);
+}
+
+function finishDialogue() {
+  hideSpeech();
+  const done = afterDialogue;
+  afterDialogue = null;
+  dialogueQueue = [];
+  if (done) done();
+}
+
+function advanceDialogue() {
+  if (!speechBubble.hidden) {
+    if (dialogueQueue.length) {
+      showLine(dialogueQueue.shift());
+      return true;
+    }
+    finishDialogue();
+    return true;
+  }
+  return false;
+}
+
+function showChoices(options) {
+  hideSpeech();
+  dialogueQueue = [];
+  afterDialogue = null;
+  choicesEl.replaceChildren();
+  for (const option of options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice-bubble";
+    button.textContent = option.label;
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (paused || !gameStarted) return;
+      unlockAudio();
+      playClick();
+      hideChoices();
+      startConversation(option.lines, option.leave ? startMaraLeave : null);
+    });
+    choicesEl.append(button);
+  }
+  choicesEl.hidden = false;
+}
+
 
 function syncInventory() {
   itemBtn.hidden = !state.hasTag;
@@ -225,13 +303,7 @@ function hitTest(px, py) {
   return null;
 }
 
-function cssPx(name) {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const value = parseFloat(raw);
-  return Number.isFinite(value) ? value : 0;
-}
-
-function fitSpeech() {
+function canvasToFrame(cx, cy) {
   const rect = canvas.getBoundingClientRect();
   const frame = frameEl.getBoundingClientRect();
   const scale = Math.min(rect.width / W, rect.height / H);
@@ -239,29 +311,36 @@ function fitSpeech() {
   const contentH = H * scale;
   const offsetX = (rect.width - contentW) / 2;
   const offsetY = (rect.height - contentH) / 2;
-  const inset = 6;
-  const landscapePhone = document.documentElement.classList.contains("phone-landscape");
-  const safeTop = landscapePhone ? cssPx("--safe-top") : 0;
-  const safeRight = landscapePhone ? cssPx("--safe-right") : 0;
-  const cornerReserve = landscapePhone ? 44 + 8 + 44 + 10 : 0;
-  let left = rect.left - frame.left + offsetX + inset;
-  let top = rect.top - frame.top + offsetY + inset;
-  let width = Math.max(0, contentW - inset * 2);
-  if (landscapePhone) {
-    top = Math.max(top, safeTop + 6);
-    const contentRight = rect.left - frame.left + offsetX + contentW - inset;
-    const controlsLeft = frame.width - Math.max(8, safeRight) - cornerReserve;
-    if (contentRight > controlsLeft) {
-      width = Math.max(0, controlsLeft - left);
-    }
+  return {
+    x: rect.left - frame.left + offsetX + cx * scale,
+    y: rect.top - frame.top + offsetY + cy * scale,
+  };
+}
+
+function speakerAnchor(who) {
+  if (who === "mara" && !state.maraGone) {
+    const x =
+      state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
+    return canvasToFrame(x, 248);
   }
-  speechEl.style.left = `${left}px`;
-  speechEl.style.top = `${top}px`;
-  speechEl.style.width = `${width}px`;
-  speechEl.style.right = "auto";
-  speechEl.style.bottom = "auto";
-  speechEl.style.height = "auto";
-  speechEl.style.maxHeight = "none";
+  return canvasToFrame(state.playerX, state.playerY - 132);
+}
+
+function positionSpeechBubble() {
+  if (speechBubble.hidden) return;
+  const frame = frameEl.getBoundingClientRect();
+  const anchor = speakerAnchor(state.speaker);
+  const width = Math.min(280, Math.max(160, frame.width - 24));
+  speechBubble.style.width = `${width}px`;
+  const height = speechBubble.offsetHeight || 64;
+  let left = anchor.x - width / 2;
+  let top = anchor.y - height - 16;
+  left = Math.max(8, Math.min(left, frame.width - width - 8));
+  top = Math.max(8, Math.min(top, frame.height - height - 8));
+  speechBubble.style.left = `${left}px`;
+  speechBubble.style.top = `${top}px`;
+  const tail = Math.max(18, Math.min(anchor.x - left, width - 18));
+  speechBubble.style.setProperty("--tail-x", `${tail}px`);
 }
 
 function canvasPoint(event) {
@@ -366,8 +445,11 @@ function lookAt(spot) {
 
 function talkTo(spot) {
   playEffect("talk");
-  say(talkLine(spot.id, state), spot.id === "mara" ? "mara" : spot.id === "nix" ? "nix" : "narrator");
-  if (state.scene === "first" && spot.id === "mara" && state.hatchOpen) startMaraLeave();
+  if (spot.id === "mara") {
+    showChoices(maraChoices(state));
+    return;
+  }
+  say(talkLine(spot.id, state), spot.id === "nix" ? "nix" : "nix");
 }
 
 function takeSpot(spot) {
@@ -607,7 +689,7 @@ function syncPhoneLayout() {
   rotateEl.hidden = guideUp || !rotate;
   frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
-  fitSpeech();
+  positionSpeechBubble();
 
   if (guideUp || rotate) {
     paused = true;
@@ -665,6 +747,8 @@ function onCanvasTap(event) {
     closeMoreMenu();
     return;
   }
+  if (!choicesEl.hidden) return;
+  if (advanceDialogue()) return;
   unlockAudio();
   playClick();
   const p = canvasPoint(event);
@@ -705,11 +789,6 @@ inventoryBtn.addEventListener("click", (event) => {
   unlockAudio();
   if (inventoryView.hidden) openInventory();
   else closeInventory();
-});
-
-inventoryClose.addEventListener("click", (event) => {
-  event.stopPropagation();
-  closeInventory();
 });
 
 itemBtn.addEventListener("click", (event) => {
@@ -785,7 +864,7 @@ function loop(now) {
     state.t += 1;
     update();
     drawScene(ctx, W, H, state, FLOOR_Y);
-    clearSpeechIfDue(now);
+    positionSpeechBubble();
   }
   requestAnimationFrame(loop);
 }
@@ -805,6 +884,9 @@ window.__firstSceneState = () => ({
   walking: state.walking,
   pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
+  speaker: state.speaker,
+  talking: state.talking,
+  choicesOpen: !choicesEl.hidden,
   paused,
   gameStarted,
   phone: isPhone(),

@@ -266,8 +266,10 @@ function drawHatch(ctx, state) {
 function drawMara(ctx, state) {
   if (state.maraGone) return;
   const x = state.maraX ?? (state.hatchOpen ? 708 : 662);
-  const y = 292;
+  const talking = Boolean(state.talking && state.speaker === "mara");
+  const y = 292 + (talking ? Math.sin(state.t / 4) * 2 : 0);
   const blink = state.t % 140 < 6;
+  const beakOpen = talking && Math.floor(state.t / 5) % 2 === 0;
 
   ctx.save();
   ctx.translate(x, y);
@@ -292,7 +294,7 @@ function drawMara(ctx, state) {
 
   ctx.beginPath();
   ctx.moveTo(-28, 18);
-  ctx.quadraticCurveTo(-46, 40, -30, 62);
+  ctx.quadraticCurveTo(talking ? -52 : -46, talking ? 28 : 40, talking ? -34 : -30, talking ? 50 : 62);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 5;
   ctx.stroke();
@@ -301,10 +303,18 @@ function drawMara(ctx, state) {
 
   ctx.beginPath();
   ctx.moveTo(20, -8);
-  ctx.lineTo(52, -2);
-  ctx.lineTo(20, 8);
+  ctx.lineTo(52, beakOpen ? -8 : -2);
+  ctx.lineTo(20, beakOpen ? -1 : 8);
   ctx.closePath();
   strokeFill(ctx, "#e0a03a", 4);
+  if (beakOpen) {
+    ctx.beginPath();
+    ctx.moveTo(20, 2);
+    ctx.lineTo(48, 8);
+    ctx.lineTo(20, 10);
+    ctx.closePath();
+    strokeFill(ctx, "#c98428", 3);
+  }
 
   if (!blink) {
     ctx.fillStyle = "#f4efe4";
@@ -354,9 +364,12 @@ function drawMara(ctx, state) {
 function drawNix(ctx, state) {
   const x = state.playerX;
   const y = state.playerY;
-  const bob = state.walking ? Math.sin(state.t / 3.2) * 3 : 0;
+  const talking = Boolean(state.talking && state.speaker === "nix");
+  const bob = state.walking ? Math.sin(state.t / 3.2) * 3 : talking ? Math.sin(state.t / 5) * 1.5 : 0;
   const step = state.walking ? Math.sin(state.t / 3.2) * 7 : 0;
   const blink = state.t % 150 < 6;
+  const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
+  const gesture = talking ? Math.sin(state.t / 6) * 8 : 0;
 
   ctx.save();
   ctx.translate(x, y + bob);
@@ -398,13 +411,13 @@ function drawNix(ctx, state) {
 
   ctx.beginPath();
   ctx.moveTo(-20, -48);
-  ctx.quadraticCurveTo(-42, -30, -34, -10);
+  ctx.quadraticCurveTo(-42, -30 + gesture, -34, -10 + gesture);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 6;
   ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(20, -46);
-  ctx.quadraticCurveTo(40, -28, 34, -8);
+  ctx.quadraticCurveTo(40, -28 - gesture, 34, -8 - gesture);
   ctx.stroke();
 
   ctx.beginPath();
@@ -435,6 +448,18 @@ function drawNix(ctx, state) {
   ctx.beginPath();
   ctx.arc(28, -76, 2.6, 0, Math.PI * 2);
   ctx.fill();
+  if (mouthOpen) {
+    ctx.beginPath();
+    ctx.ellipse(22, -70, 4.2, 3.2, 0.15, 0, Math.PI * 2);
+    strokeFill(ctx, "#3a2218", 2);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(16, -70);
+    ctx.lineTo(26, -69);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+  }
 
   if (!blink) {
     ctx.fillStyle = "#f4efe4";
