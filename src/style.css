@@ -345,6 +345,11 @@ body {
   justify-content: center;
 }
 
+#item-tag[hidden],
+#empty-pockets[hidden] {
+  display: none !important;
+}
+
 button {
   font: inherit;
   color: var(--paper);
@@ -369,17 +374,25 @@ button.selected {
   gap: 8px;
 }
 
-#assets {
-  color: var(--ink);
-  text-decoration: none;
-  border: 0;
-  background: transparent;
-  padding: 7px 10px;
+#assets,
+#speed-row button {
+  width: 100%;
   min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 6px 8px;
+  color: var(--paper);
+  background: #2c3830;
+  border: 3px solid var(--ink);
   font-weight: 700;
+}
+
+#assets:hover,
+#assets:focus-visible,
+#speed-row button:hover,
+#speed-row button:focus-visible,
+#speed-row button.selected {
+  background: var(--amber);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 
 #mute.on {
@@ -646,7 +659,8 @@ html.desktop-play #corner-controls {
   }
 
   button,
-  #assets {
+  #assets,
+  #speed-row button {
     padding: 4px 8px;
     min-height: 36px;
     font-size: 13px;

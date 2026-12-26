@@ -161,28 +161,55 @@ function drawSign(ctx, state) {
 }
 
 function drawLamp(ctx, state, glowOn = true) {
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(465, 18);
-  ctx.lineTo(465, 72);
+  ctx.ellipse(465, 408, 22, 8, 0, 0, Math.PI * 2);
+  strokeFill(ctx, "#3d3830", 4);
+
+  ctx.beginPath();
+  ctx.moveTo(465, 404);
+  ctx.lineTo(465, 148);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(465, 400);
+  ctx.lineTo(465, 152);
+  ctx.strokeStyle = "#5c5648";
+  ctx.lineWidth = 5;
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(424, 78);
-  ctx.lineTo(506, 78);
-  ctx.lineTo(492, 112);
-  ctx.lineTo(438, 112);
+  ctx.moveTo(465, 156);
+  ctx.quadraticCurveTo(465, 118, 492, 112);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(465, 156);
+  ctx.quadraticCurveTo(465, 122, 490, 116);
+  ctx.strokeStyle = "#5c5648";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(456, 78);
+  ctx.lineTo(528, 78);
+  ctx.lineTo(516, 112);
+  ctx.lineTo(468, 112);
   ctx.closePath();
   strokeFill(ctx, "#e0b14a", 5);
+  ctx.beginPath();
+  ctx.rect(478, 112, 28, 10);
+  strokeFill(ctx, "#f3e6d0", 3);
 
   if (!glowOn) return;
   const flicker = 0.22 + Math.sin(state.t / 7) * 0.05;
-  const glow = ctx.createRadialGradient(465, 118, 8, 465, 190, 170);
+  const glow = ctx.createRadialGradient(492, 124, 8, 492, 210, 180);
   glow.addColorStop(0, `rgba(240, 210, 120, ${flicker})`);
   glow.addColorStop(1, "rgba(240, 210, 120, 0)");
   ctx.fillStyle = glow;
-  ctx.fillRect(300, 70, 330, 280);
+  ctx.fillRect(310, 70, 340, 300);
 }
 
 function drawCrate(ctx) {
@@ -354,12 +381,6 @@ function drawMara(ctx, state) {
   ctx.strokeRect(-22, -18, 10, 10);
 
   ctx.restore();
-
-  if (!state.maraLeaving) {
-    ctx.fillStyle = "#1a1610";
-    ctx.font = "bold 13px Trebuchet MS, sans-serif";
-    ctx.fillText("MARA", x - 18, state.hatchOpen ? 462 : 448);
-  }
 }
 
 function drawNix(ctx, state) {
@@ -488,10 +509,6 @@ function drawNix(ctx, state) {
   }
 
   ctx.restore();
-
-  ctx.fillStyle = "#1a1610";
-  ctx.font = "bold 13px Trebuchet MS, sans-serif";
-  ctx.fillText("NIX", x - 14, y + 42);
 }
 
 function drawRain(ctx, W, H, state) {
@@ -735,7 +752,9 @@ export function drawInspectable(ctx, W, H, id, state) {
     ctx.translate(W / 2 - 120, H / 2 - 127);
     drawSign(ctx, state);
   } else if (id === "lamp" || id === "lamp-flicker") {
-    ctx.translate(W / 2 - 465, 8);
+    ctx.translate(W / 2, H - 12);
+    ctx.scale(0.48, 0.48);
+    ctx.translate(-465, -408);
     drawLamp(ctx, state);
   } else if (id === "crate") {
     ctx.translate(W / 2 - 203, H / 2 - 339);

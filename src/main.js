@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=walk-door";
+import { drawScene } from "./draw.js?v=assets-btn";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=walk-door";
+} from "./audio.js?v=assets-btn";
 import {
   backOutside,
   hatchOpenStatus,
@@ -33,7 +33,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=walk-door";
+} from "./lines.js?v=assets-btn";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -72,7 +72,7 @@ const firstHotspots = [
   { id: "hatch", name: "freight hatch", x: 742, y: 158, w: 176, h: 246 },
   { id: "tag", name: "freight tag", x: 268, y: 432, w: 96, h: 58 },
   { id: "crate", name: "dented crate", x: 142, y: 300, w: 122, h: 78 },
-  { id: "lamp", name: "buzzing lamp", x: 420, y: 18, w: 90, h: 100 },
+  { id: "lamp", name: "street light", x: 438, y: 72, w: 96, h: 340 },
   { id: "sign", name: "first scene sign", x: 36, y: 86, w: 168, h: 82 },
   { id: "puddle", name: "oil puddle", x: 456, y: 464, w: 148, h: 44 },
 ];
@@ -943,7 +943,6 @@ function onCanvasTap(event) {
   }
   if (!choicesEl.hidden) return;
   if (advanceDialogue()) return;
-  if (!narrationEl.hidden) hideNarration();
   unlockAudio();
   playClick();
   const spot = hitTest(p.x, p.y);
@@ -1193,11 +1192,16 @@ moreBtn.addEventListener("click", (event) => {
   moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
 });
 
-assetsLink.addEventListener("click", () => {
+assetsLink.addEventListener("click", (event) => {
+  event.stopPropagation();
   silenceAudio();
+  window.location.href = "./inspector.html";
 });
 
 for (const button of speedButtons) {
+  button.addEventListener("pointerdown", (event) => {
+    event.stopPropagation();
+  });
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     setGameSpeed(Number(button.dataset.speed));
