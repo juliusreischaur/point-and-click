@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=box-gap-de";
+import { drawScene } from "./draw.js?v=dialogue-face";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=box-gap-de";
+} from "./audio.js?v=dialogue-face";
 import {
   backOutside,
   hatchOpenStatus,
@@ -33,7 +33,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=box-gap-de";
+} from "./lines.js?v=dialogue-face";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -115,6 +115,8 @@ const state = {
   playerY: FLOOR_Y,
   targetX: 372,
   facing: 1,
+  nixRestFacing: 1,
+  nixTalkingTo: false,
   walking: false,
   hover: null,
   hoverBox: null,
@@ -195,19 +197,41 @@ function maraWorldX() {
   return state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
 }
 
+function faceToward(x) {
+  if (Math.abs(x - state.playerX) < 1) return;
+  state.facing = x >= state.playerX ? 1 : -1;
+}
+
+function faceMara() {
+  faceToward(maraWorldX());
+}
+
+function rememberNixFacing() {
+  if (state.nixTalkingTo) return;
+  state.nixRestFacing = state.facing ?? 1;
+  state.nixTalkingTo = true;
+}
+
 function beginMaraTalk() {
   if (state.maraGone) return;
   if (!state.maraTalkingTo) {
     state.maraRestFacing = state.maraFacing ?? 1;
     state.maraTalkingTo = true;
   }
+  rememberNixFacing();
   state.maraFacing = state.playerX <= maraWorldX() ? -1 : 1;
+  faceMara();
 }
 
 function endMaraTalk() {
-  if (!state.maraTalkingTo) return;
-  state.maraFacing = state.maraRestFacing ?? 1;
-  state.maraTalkingTo = false;
+  if (state.maraTalkingTo) {
+    state.maraFacing = state.maraRestFacing ?? 1;
+    state.maraTalkingTo = false;
+  }
+  if (state.nixTalkingTo) {
+    state.facing = state.nixRestFacing ?? state.facing;
+    state.nixTalkingTo = false;
+  }
 }
 
 function showLine(line) {
@@ -452,8 +476,10 @@ function positionSpeechBubble() {
   const content = canvasContentRect();
   const speaker = state.speaker === "mara" ? "mara" : "nix";
   const anchor = speakerAnchor(speaker);
-  const width = Math.min(280, Math.max(160, Math.min(frame.width, content.width) - 24));
-  speechBubble.style.width = `${width}px`;
+  const maxWidth = Math.min(280, Math.min(frame.width, content.width) - 24);
+  speechBubble.style.width = "max-content";
+  speechBubble.style.maxWidth = `${maxWidth}px`;
+  const width = Math.min(speechBubble.offsetWidth || 96, maxWidth);
   const height = speechBubble.offsetHeight || 64;
   const minLeft = content.left - frame.left + 8;
   const maxLeft = content.left - frame.left + content.width - width - 8;
@@ -486,6 +512,13 @@ function walkTo(x) {
   state.walking = Math.abs(state.targetX - state.playerX) > 2;
   if (state.walking) state.facing = state.targetX >= state.playerX ? 1 : -1;
   holdSceneChange = false;
+}
+
+function keepTalkFacing() {
+  if (!dialogueActive() && !state.maraTalkingTo) return;
+  if (state.maraGone) return;
+  state.maraFacing = state.playerX <= maraWorldX() ? -1 : 1;
+  faceMara();
 }
 
 function nearSpot(spot) {
@@ -694,6 +727,7 @@ function handleSpot(spot) {
   if (!spot) return;
   if (!nearSpot(spot)) {
     pendingWalk = { id: spot.id, useItem: state.selectedItem === "tag" };
+    if (spot.id === "mara") rememberNixFacing();
     walkTo(approachX(spot));
     setAction(walkLine(spot.name));
     return;
@@ -707,6 +741,10 @@ function finishWalk() {
   state.walking = false;
   const job = pendingWalk;
   pendingWalk = null;
+  if (job && job.id === "mara") {
+    rememberNixFacing();
+    faceMara();
+  }
   if (!job) return;
   if (job.useItem && state.selectedItem !== "tag") return;
   performSpot(spotById(job.id));
@@ -1158,6 +1196,7 @@ function loop(now) {
     state.t += frames;
     state.frameScale = frames;
     update(frames);
+    keepTalkFacing();
     drawScene(ctx, W, H, state, FLOOR_Y);
     positionSpeechBubble();
     positionNarration();
@@ -1181,6 +1220,8 @@ window.__firstSceneState = () => ({
   maraFacing: state.maraFacing,
   maraTalkingTo: state.maraTalkingTo,
   playerX: state.playerX,
+  facing: state.facing,
+  nixTalkingTo: state.nixTalkingTo,
   walking: state.walking,
   pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
