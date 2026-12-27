@@ -1,6 +1,23 @@
-import { clamp01, ease } from "./art.js?v=fox-miserable";
+import { clamp01, ease, lerp } from "./art.js?v=fox-miserable";
 
 export const LAMP = { x: 560, y: 252 };
+export const LAMP_X = 646;
+export const REACH = { touch: 22, release: 38, end: 58 };
+
+// Fox reaches out to the lamp's base and presses it.
+export function reachPose(state) {
+  const t = state.lampReach;
+  const k = ease(t / REACH.touch) * (1 - ease((t - REACH.release) / (REACH.end - REACH.release)));
+  const press = t >= REACH.touch && t < REACH.release ? Math.sin(((t - REACH.touch) / (REACH.release - REACH.touch)) * Math.PI) : 0;
+  const lean = lerp(0.15, 0.18, k);
+  const facing = state.facing || 1;
+  // World point on the lamp, turned into Fox's leaning body space.
+  const wx = (LAMP.x - facing * 12 - state.playerX) * facing;
+  const wy = 278 + press * 3 - (state.playerY - 70);
+  const c = Math.cos(-lean), s = Math.sin(-lean);
+  const target = [wx * c - wy * s, wx * s + wy * c - 72];
+  return { k, lean, target, head: lerp(0.12, 0.08, k) };
+}
 
 const W = 960, H = 540, PAD = 60;
 const maps = {};

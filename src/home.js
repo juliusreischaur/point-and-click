@@ -2,7 +2,7 @@ import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, 
 import { drawFox, drawFoxHead } from "./fox.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=fox-miserable";
 import { DRESS, dressX, dressPose } from "./dressing.js?v=fox-miserable";
-import { drawMorningLight, LAMP, lampLevel } from "./morning-light.js";
+import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
 import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=fox-miserable";
 export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=fox-miserable";
 
@@ -28,7 +28,7 @@ export const SHOTS = {
 export const HOME_SPOTS = [
   { id: "badge", name: "Dienstausweis", x: 520, y: 438, w: 76, h: 44, approach: 520 },
   { id: "coffee", name: "Kaffeemaschine", x: 474, y: 240, w: 62, h: 48, approach: 448 },
-  { id: "desklamp", name: "Lampe", x: 544, y: 234, w: 34, h: 54, approach: 652 },
+  { id: "desklamp", name: "Lampe", x: 544, y: 234, w: 34, h: 54, approach: LAMP_X },
   { id: "phone", name: "Handy", x: 372, y: 262, w: 50, h: 52, approach: 360 },
   { id: "books", name: "Bücher", x: 462, y: 138, w: 118, h: 88, approach: 560 },
   { id: "mirror", name: "Spiegel", x: 604, y: 128, w: 84, h: 150, approach: 572 },

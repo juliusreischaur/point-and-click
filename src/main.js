@@ -1,6 +1,7 @@
 import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 import { DRESS, SHOE_X } from "./dressing.js?v=fox-miserable";
+import { LAMP, REACH } from "./morning-light.js";
 import {
   audioState,
   debugAudio,
@@ -163,6 +164,7 @@ const state = {
   scratch: null,
   lampOn: false,
   lampOnAt: null,
+  lampReach: null,
   exitOpen: false,
   selectedItem: null,
   heldItem: null,
@@ -478,7 +480,7 @@ function inCutscene() {
 }
 
 function busyAnimating() {
-  return state.drink != null || state.dress != null;
+  return state.drink != null || state.dress != null || state.lampReach != null;
 }
 
 function openInventory() {
@@ -971,12 +973,16 @@ function performHomeSpot(spot) {
     return;
   }
   if (spot.id === "desklamp") {
-    state.lampOn = !state.lampOn;
-    state.lampOnAt = state.t;
-    playEffect("use");
-    const line = state.lampOn ? lampTurnedOn : lampTurnedOff;
-    say(line, "narrator");
-    setAction(line);
+    state.facing = LAMP.x >= state.playerX ? 1 : -1;
+    state.nixFacesPlayer = false;
+    state.nixTurnAt = -100;
+    state.walking = false;
+    state.scratch = null;
+    idleFor = 0;
+    state.lampReach = 0;
+    clearHover();
+    hideSpeech();
+    closeInventory();
     return;
   }
   if (spot.id === "mirror") {
@@ -1576,6 +1582,20 @@ function updateDress(frames) {
   }
 }
 
+function updateLampReach(frames) {
+  const before = state.lampReach;
+  state.lampReach = Math.min(REACH.end, before + frames);
+  if (before < REACH.touch && state.lampReach >= REACH.touch) {
+    state.lampOn = !state.lampOn;
+    state.lampOnAt = state.t;
+    playEffect("use");
+    const line = state.lampOn ? lampTurnedOn : lampTurnedOff;
+    say(line, "narrator");
+    setAction(line);
+  }
+  if (state.lampReach >= REACH.end) state.lampReach = null;
+}
+
 let idleFor = 0;
 let nextScratchAt = 150;
 const IDLE_KINDS = ["belly", "butt", "yawn"];
@@ -1624,6 +1644,10 @@ function update(frames) {
   }
   if (state.dress != null) {
     updateDress(frames);
+    return;
+  }
+  if (state.lampReach != null) {
+    updateLampReach(frames);
     return;
   }
   if (busyAnimating()) {
@@ -1704,6 +1728,7 @@ window.__firstSceneState = () => ({
   dress: state.dress,
   scratch: state.scratch ? { ...state.scratch } : null,
   lampOn: state.lampOn,
+  lampReach: state.lampReach,
   exitOpen: state.exitOpen,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,
