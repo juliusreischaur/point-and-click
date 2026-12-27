@@ -342,7 +342,7 @@ export const phonePutAway = "Handy im Rucksack.";
 export const phonePutLabel = "Handy in den Rucksack legen";
 export const phoneLabel = "Handy";
 export const cupboardDressed = "Fox zieht den abgetragenen blauen Overall und die schwarzen Arbeitsschuhe an. Bereit für die Arbeit. Irgendwie.";
-export const cupboardAgain = "Im Kleiderschrank hängen nur noch leere Bügel. Fox ist schon angezogen.";
+export const cupboardAgain = "Fox ist schon angezogen. Mehr Arbeitskleidung hat der Kleiderschrank nicht.";
 export const homeDoorDressed = "Die Tür ist offen. Fox ist angezogen und kann zum Konzern.";
 
 export function carriesBadge(state) {

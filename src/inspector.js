@@ -39,7 +39,7 @@ function card(item, animate) {
   const wrap = document.createElement("article");
   wrap.className = "card";
   const canvas = document.createElement("canvas");
-  const wide = item.id.startsWith("shot-") || item.id.startsWith("frame-cup-") || item.id === "fox-wake" || item.id === "fox-coffee";
+  const wide = item.id.startsWith("shot-") || item.id.startsWith("frame-cup-") || item.id === "fox-wake" || item.id === "fox-coffee" || item.id === "fox-dress";
   const fullScene = item.id === "scene-home" || item.id === "scene-first" || item.id === "scene-next" || item.id === "scene-third";
   canvas.width = fullScene ? 960 : wide ? 480 : 320;
   canvas.height = fullScene ? 540 : wide ? 270 : 220;

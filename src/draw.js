@@ -1,6 +1,7 @@
 import { drawFox } from "./fox.js?v=fox-miserable";
 import * as home from "./home.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
+import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=fox-miserable";
 
 const MORNING_FRAMES = {
   "frame-belly": { scratch: { kind: "belly", t: 50 } },
@@ -766,6 +767,16 @@ export function drawInspectable(ctx, W, H, id, state) {
     ctx.save();
     ctx.scale(W / 960, H / 540);
     home.drawHome(ctx, 960, 540, shotState, drawLayer, () => drawNix(ctx, shotState));
+    ctx.restore();
+    return;
+  }
+  if (id === "fox-dress") {
+    const t = state.t % (DRESS.end + 60);
+    const done = t >= DRESS.end;
+    const shotState = { ...state, scene: "home", wake: null, facing: 1, lampOn: true, playerX: done ? SHOE_X : DRESS_X, dress: done ? null : t, dressed: done };
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
+    home.drawHome(ctx, 960, 540, shotState, drawLayer, (extra) => drawNix(ctx, { ...shotState, ...extra }));
     ctx.restore();
     return;
   }

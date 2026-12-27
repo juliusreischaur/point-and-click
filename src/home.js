@@ -1,6 +1,7 @@
 import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-miserable";
 import { drawFox, drawFoxHead } from "./fox.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=fox-miserable";
+import { DRESS, dressX, dressPose } from "./dressing.js?v=fox-miserable";
 import { drawMorningLight, LAMP, lampLevel } from "./morning-light.js";
 import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=fox-miserable";
 export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=fox-miserable";
@@ -900,7 +901,12 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
     film(ctx, W, H);
     return;
   }
-  const cam = m != null ? mirrorCamera(m) : cameraFor(w);
+  const d = state.dress;
+  let cam = m != null ? mirrorCamera(m) : cameraFor(w);
+  if (d != null) {
+    const k = ease(d / 24) * (1 - ease((d - (DRESS.end - 24)) / 24));
+    cam = { x: lerp(480, 800, k), y: lerp(270, 290, k), z: lerp(1, 1.7, k), r: 0 };
+  }
   ctx.save();
   applyCamera(ctx, W, H, cam);
   backdrop(!(w != null && w < WAKE.phone))(ctx);
@@ -908,7 +914,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
   drawPaleWindow(ctx, state);
   const exitKey = `exit-${Boolean(state.exitOpen)}-${Boolean(state.badgeTaken)}`;
   layer(ctx, state, "exit", () => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(ctx));
-  layer(ctx, state, "cupboard", () => cached(`cupboard-${Boolean(state.dressed)}`, 790, 90, 170, 370, (g) => drawCupboard(g, state))(ctx));
+  layer(ctx, state, "cupboard", () => (d != null ? drawCupboard(ctx, state) : cached(`cupboard-${Boolean(state.dressed)}`, 790, 90, 170, 370, (g) => drawCupboard(g, state))(ctx)));
   layer(ctx, state, "books", () => cached("books", 455, 133, 140, 100, drawBooks)(ctx));
   layer(ctx, state, "coffee", () => drawCoffee(ctx, state));
   layer(ctx, state, "desklamp", () => cached(`desklamp-${Boolean(state.lampOn)}`, 536, 232, 48, 64, (g) => drawDeskLamp(g, state))(ctx));
@@ -920,7 +926,9 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
   layer(ctx, state, "badge", () => drawBadge(ctx, state));
   if (state.coffeeDrunk) drawCornerCup(ctx);
 
-  if (m != null) {
+  if (d != null) {
+    drawPlayer({ playerX: dressX(d, state.playerX), facing: 1, walking: dressPose(d).walking, scratch: null, nixFacesPlayer: false, nixTurnAt: null });
+  } else if (m != null) {
     drawPlayer({ headTilt: -0.14 });
   } else if (w == null) {
     drawPlayer();

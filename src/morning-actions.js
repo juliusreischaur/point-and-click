@@ -1,9 +1,10 @@
 import { BG_INK, INK, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-miserable";
-import { OVERALL, OVERALL_DARK, drawFox } from "./fox.js?v=fox-miserable";
+import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=fox-miserable";
+import { DRESS_X, SHOE_X, cupboardOpen, drawLooseOverall, overallInCupboard, shoesOnFloor } from "./dressing.js?v=fox-miserable";
 
 export const MIRROR = { turn: 24, close: 64, back: 250, end: 280 };
 
-export const CUPBOARD_SPOT = { id: "cupboard", name: "Kleiderschrank", x: 826, y: 104, w: 130, h: 320, approach: 780 };
+export const CUPBOARD_SPOT = { id: "cupboard", name: "Kleiderschrank", x: 826, y: 104, w: 130, h: 320, approach: DRESS_X };
 
 // The cupboard stands against the right wall. Its front faces into the room.
 const FAR = { x: 834, top: 124, bottom: 336 };
@@ -35,7 +36,6 @@ export function drawCupboard(ctx, state) {
 }
 
 function drawCupboardBody(ctx, state) {
-  const dressed = Boolean(state.dressed);
   const depth = 44;
   shadow(ctx, 890, 400, 70, 14, 0.16);
 
@@ -43,7 +43,9 @@ function drawCupboardBody(ctx, state) {
   quad(ctx, [[NEAR.x, NEAR.top], [NEAR.x + depth, NEAR.top], [NEAR.x + depth, NEAR.bottom], [NEAR.x, NEAR.bottom]], "#b3a48b", 4, 0.2);
   quad(ctx, panel(0, 0, 1, 1), "#d6c7ad", 4);
 
-  if (dressed) {
+  const open = cupboardOpen(state);
+  const inside = overallInCupboard(state);
+  if (open > 0.01) {
     quad(ctx, panel(0.07, 0.04, 0.93, 0.86), "#5d5044", 3, 0.3);
     line(ctx, [wall(0.08, 0.14), wall(0.92, 0.14)], "#c8c0b2", 3);
     for (const u of [0.28, 0.52, 0.76]) {
@@ -54,9 +56,22 @@ function drawCupboardBody(ctx, state) {
     const [sx, sy] = wall(0.76, 0.14);
     shape(ctx, [[sx - 8, sy + 10], [sx + 8, sy + 10], [sx + 9, sy + 74], [sx - 9, sy + 70]], "#8c7a6a", 2.5);
     line(ctx, [wall(0.07, 0.74), wall(0.93, 0.74)], "#8a7a66", 4);
-    // One door swung open toward the viewer.
-    const r0 = wall(0.95, 0.03), r1 = wall(0.95, 0.87);
-    quad(ctx, [r0, [r0[0] - 16, r0[1] + 10], [r1[0] - 16, r1[1] + 12], r1], "#cbbca2");
+    if (inside) {
+      const [ox, oy] = wall(0.4, 0.14);
+      ctx.save();
+      ctx.translate(ox, oy + 8);
+      ctx.scale(0.8, 1.15);
+      withInk(BG_INK, 0.8, () => drawLooseOverall(ctx, 0, 0, 0));
+      ctx.restore();
+    }
+    // Both doors swing out toward the room.
+    for (const [hinge, edge, out] of [[0.05, 0.49, -14], [0.95, 0.51, -20]]) {
+      const h0 = wall(hinge, 0.03), h1 = wall(hinge, 0.87);
+      const e0 = wall(edge, 0.03), e1 = wall(edge, 0.87);
+      const t0 = [lerp(e0[0], h0[0] + out, open), lerp(e0[1], h0[1] + 12, open)];
+      const t1 = [lerp(e1[0], h1[0] + out, open), lerp(e1[1], h1[1] + 14, open)];
+      quad(ctx, [h0, t0, t1, h1], open > 0.5 ? "#cbbca2" : "#e0d3bb", 3, 0.1);
+    }
   } else {
     for (const [u0, u1] of [[0.05, 0.49], [0.51, 0.95]]) {
       quad(ctx, panel(u0, 0.03, u1, 0.87), "#e0d3bb", 3, 0.1);
@@ -66,10 +81,12 @@ function drawCupboardBody(ctx, state) {
       line(ctx, [wall(u, 0.4), wall(u, 0.52)], BG_INK, 5);
       line(ctx, [wall(u, 0.4), wall(u, 0.52)], "#9aa2aa", 3);
     }
-    // A blue sleeve caught in the door.
-    const [px, py] = wall(0.5, 0.6);
-    shape(ctx, [[px - 2, py], [px + 5, py + 2], [px + 8, py + 28], [px + 1, py + 30]], OVERALL, 2.5);
-    line(ctx, [[px + 1.5, py + 25], [px + 7.5, py + 23.5]], OVERALL_DARK, 2);
+    if (inside) {
+      // A blue sleeve caught in the door.
+      const [px, py] = wall(0.5, 0.6);
+      shape(ctx, [[px - 2, py], [px + 5, py + 2], [px + 8, py + 28], [px + 1, py + 30]], OVERALL, 2.5);
+      line(ctx, [[px + 1.5, py + 25], [px + 7.5, py + 23.5]], OVERALL_DARK, 2);
+    }
     // Smart label.
     const [tx, ty] = wall(0.27, 0.13);
     ctx.beginPath();
@@ -81,13 +98,14 @@ function drawCupboardBody(ctx, state) {
   quad(ctx, panel(0.05, 0.89, 0.95, 0.97), "#cdbfa6", 2.5, 0.1);
   line(ctx, [wall(0.4, 0.93), wall(0.6, 0.93)], null, 3);
 
-  if (!dressed) {
-    // Black work shoes waiting beside the cupboard.
-    for (const [x, y] of [[842, 372], [860, 390]]) {
-      shadow(ctx, x + 2, y + 3, 14, 3, 0.2);
-      shape(ctx, [[x + 8, y - 10], [x - 2, y - 10], [x - 3, y - 4], [x - 14, y - 2], [x - 14, y + 3], [x + 9, y + 3]], "#1f1f22", 2.5);
-      line(ctx, [[x - 14, y + 1.5], [x + 9, y + 1.5]], "#4a4a50", 1.6);
-    }
+  // Black work shoes waiting in front of the cupboard.
+  const shoes = shoesOnFloor(state);
+  if (shoes > 0) {
+    shadow(ctx, SHOE_X + 4, 395, 24, 5, 0.18);
+    withInk(INK, 1, () => {
+      drawBoot(ctx, SHOE_X - 8, 388, true);
+      if (shoes > 1) drawBoot(ctx, SHOE_X + 9, 388, false);
+    });
   }
 }
 

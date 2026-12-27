@@ -1,5 +1,6 @@
 import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
+import { DRESS, SHOE_X } from "./dressing.js?v=fox-miserable";
 import {
   audioState,
   debugAudio,
@@ -158,6 +159,7 @@ const state = {
   dressed: false,
   coffeeDrunk: false,
   drink: null,
+  dress: null,
   scratch: null,
   lampOn: false,
   lampOnAt: null,
@@ -476,7 +478,7 @@ function inCutscene() {
 }
 
 function busyAnimating() {
-  return state.drink != null;
+  return state.drink != null || state.dress != null;
 }
 
 function openInventory() {
@@ -996,12 +998,15 @@ function performHomeSpot(spot) {
       say(cupboardAgain, "narrator");
       return;
     }
-    state.dressed = true;
+    state.facing = 1;
+    state.walking = false;
     state.scratch = null;
     idleFor = 0;
-    playEffect("door");
-    say(cupboardDressed, "narrator");
-    setAction(cupboardDressed);
+    state.dress = 0;
+    state.hover = null;
+    state.hoverBox = null;
+    hideSpeech();
+    closeInventory();
     return;
   }
   if (spot.id === "exit") {
@@ -1552,6 +1557,25 @@ function updateDrink(frames) {
   }
 }
 
+function updateDress(frames) {
+  const before = state.dress;
+  state.dress = Math.min(DRESS.end, before + frames);
+  const crossed = (at) => before < at && state.dress >= at;
+  if (crossed(DRESS.reach) || crossed(DRESS.closed)) playEffect("door");
+  if (crossed(DRESS.grab)) playEffect("pickup");
+  if (crossed(DRESS.up + 6)) playEffect("use");
+  if (crossed(DRESS.shoe1) || crossed(DRESS.shoe2)) playEffect("footstep");
+  if (state.dress >= DRESS.end) {
+    state.dress = null;
+    state.dressed = true;
+    state.playerX = SHOE_X;
+    state.targetX = SHOE_X;
+    state.facing = 1;
+    say(cupboardDressed, "narrator");
+    setAction(cupboardDressed);
+  }
+}
+
 let idleFor = 0;
 let nextScratchAt = 150;
 const IDLE_KINDS = ["belly", "butt", "yawn"];
@@ -1596,6 +1620,10 @@ function update(frames) {
   }
   if (inCutscene()) {
     updateWake(frames);
+    return;
+  }
+  if (state.dress != null) {
+    updateDress(frames);
     return;
   }
   if (busyAnimating()) {
@@ -1673,6 +1701,7 @@ window.__firstSceneState = () => ({
   dressed: state.dressed,
   coffeeDrunk: state.coffeeDrunk,
   drink: state.drink,
+  dress: state.dress,
   scratch: state.scratch ? { ...state.scratch } : null,
   lampOn: state.lampOn,
   exitOpen: state.exitOpen,

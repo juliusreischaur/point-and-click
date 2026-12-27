@@ -1,4 +1,5 @@
 import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-miserable";
+import { dressPose, drawLooseOverall, drawOverallPile, drawZipper } from "./dressing.js?v=fox-miserable";
 import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=fox-miserable";
 
 const FUR = "#e2813a";
@@ -39,7 +40,7 @@ function drawTail(ctx, sway) {
   ctx.restore();
 }
 
-function drawWorkLeg(ctx, hipX, footX, lift, back) {
+function drawWorkLeg(ctx, hipX, footX, lift, back, _sleep, shoe = true) {
   const fy = -4 - lift;
   const kx = (hipX + footX) / 2 + 3;
   const ky = -38 - lift / 2;
@@ -57,6 +58,23 @@ function drawWorkLeg(ctx, hipX, footX, lift, back) {
   }
   // Frayed cuff.
   line(ctx, [[footX - 3.6, fy - 12], [footX + 3.6, fy - 12]], "#2a4a74", 1.4);
+  if (!shoe) {
+    ctx.save();
+    ctx.translate(footX, fy);
+    ctx.beginPath();
+    ctx.moveTo(-4, -3);
+    ctx.quadraticCurveTo(4, -4, 12, 0);
+    ctx.quadraticCurveTo(15, 5, 10, 5);
+    ctx.lineTo(-4, 5);
+    ctx.closePath();
+    fillInk(ctx, PAW, 2);
+    ctx.restore();
+    return;
+  }
+  drawBoot(ctx, footX, fy, back);
+}
+
+export function drawBoot(ctx, footX, fy, back) {
   ctx.save();
   ctx.translate(footX, fy);
   const boot = () => {
@@ -711,11 +729,12 @@ export function drawFox(ctx, state, pose, drawItem) {
   const slow = state.scene === "home";
   const phase = state.t / (slow ? 6.6 : 3.8);
   const walk = state.walking ? Math.sin(phase) : 0;
+  const dress = state.dress != null ? dressPose(state.dress) : null;
   const drink = state.drink != null ? drinkPose(state.drink) : null;
-  const idle = !drink && state.scratch ? state.scratch : null;
+  const idle = !drink && !dress && state.scratch ? state.scratch : null;
   const yawn = idle?.kind === "yawn" ? yawnPose(idle.t) : null;
   const scratch = idle && !yawn ? scratchPose(idle.kind, idle.t) : null;
-  const bob = drink ? 0 : state.walking ? -Math.abs(Math.cos(phase)) * (slow ? 1.4 : 2) : Math.sin(state.t / 36) * 0.8;
+  const bob = drink || dress ? 0 : state.walking ? -Math.abs(Math.cos(phase)) * (slow ? 1.4 : 2) : Math.sin(state.t / 36) * 0.8;
   const blink = state.t % 150 < 8;
   const yawning = yawn?.open > 0.15;
   const mood = drink?.drinking ? "drink" : yawning ? "yawn" : state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
@@ -725,7 +744,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   const sleep = !work && Boolean(state.sleepwear ?? state.scene === "home");
   const leg = work ? drawWorkLeg : drawLeg;
   const arm = work ? drawWorkArm : drawArm;
-  if (drink) pose = null;
+  if (drink || dress) pose = null;
 
   if (!state.noShadow) shadow(ctx, state.playerX + 2, state.playerY + 3, 26, 5, 0.2);
 
@@ -756,20 +775,63 @@ export function drawFox(ctx, state, pose, drawItem) {
   const stride = slow ? 8 : 11;
   if (!state.noTail) drawTail(ctx, -0.4 + (state.walking ? walk * 0.06 : Math.sin(state.t / 30) * 0.03) - (scratch && state.scratch.kind === "butt" ? 0.25 * scratch.k : 0));
 
-  leg(ctx, -5, -8 - walk * stride, Math.max(0, -walk) * (slow ? 2.5 : 4), true, sleep);
-  leg(ctx, 6, 9 + walk * stride, Math.max(0, walk) * (slow ? 2.5 : 4), false, sleep);
+  if (dress) {
+    const legs = [[-5, -8 - walk * stride, Math.max(0, -walk) * 2.5, true], [6, 9 + walk * stride, Math.max(0, walk) * 2.5, false]];
+    legs.forEach(([hip, foot, up, back], i) => {
+      const fx = foot + dress.shift[i];
+      const fl = up + dress.lift[i];
+      if (dress.legs[i]) drawWorkLeg(ctx, hip, fx, fl, back, false, dress.shoes[i]);
+      else drawLeg(ctx, hip, fx, fl, back, true);
+    });
+    if (dress.clothes && dress.clothes.drop > 0.6) {
+      const [hx0, hy0] = dress.hand;
+      const c = Math.cos(dress.lean), sn = Math.sin(dress.lean);
+      const ty = hy0 + 72;
+      drawOverallPile(ctx, 4, hx0 * c - ty * sn, hx0 * sn + ty * c - 70);
+    }
+  } else {
+    leg(ctx, -5, -8 - walk * stride, Math.max(0, -walk) * (slow ? 2.5 : 4), true, sleep);
+    leg(ctx, 6, 9 + walk * stride, Math.max(0, walk) * (slow ? 2.5 : 4), false, sleep);
+  }
 
   // Slumped upper body, leaning forward from the hips.
   ctx.save();
   ctx.translate(0, -70);
-  ctx.rotate(drink ? drink.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : 0.15);
+  ctx.rotate(dress ? dress.lean : drink ? drink.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : 0.15);
   ctx.translate(0, 72);
 
   const backScratch = scratch && (pose || state.scratch.kind === "butt");
-  if (state.armsUp) arm(ctx, -6, -120, -22, -92, true, -4, sleep);
+  const dressArm = (sx, sy, [x, y], back) => {
+    const zipping = !back && dress.torso >= 1 && dress.zip < 1;
+    const ex = zipping ? 26 : (sx + x) / 2 + 6;
+    const ey = zipping ? Math.max(-96, y + 12) : (sy + y) / 2 + 6;
+    drawBentArm(ctx, sx, sy, ex, ey, x, y, back ? FUR_DARK : FUR, dress.sleeves ? (back ? OVERALL_DARK : OVERALL) : null);
+  };
+  if (dress) dressArm(-6, -120, dress.back, true);
+  else if (state.armsUp) arm(ctx, -6, -120, -22, -92, true, -4, sleep);
   else if (!backScratch) arm(ctx, -6, -120, -12 - walk * 7, -64 + gesture, true, -2, sleep);
 
-  if (work) drawWorkTorso(ctx);
+  if (dress) {
+    if (dress.torso < 1) drawSleepTorso(ctx);
+    if (dress.torso >= 0) {
+      const top = lerp(-64, -134, dress.torso);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-30, top, 60, 90);
+      ctx.clip();
+      drawWorkTorso(ctx);
+      ctx.restore();
+      if (dress.torso < 1) {
+        ctx.beginPath();
+        ctx.rect(-13, -72, 28, 10);
+        fillInk(ctx, OVERALL, 1.6);
+        ctx.beginPath();
+        ctx.ellipse(1, top, 15, 4, 0, 0, Math.PI * 2);
+        fillInk(ctx, OVERALL_DARK, 1.8);
+      }
+      if (dress.torso >= 1 && dress.zip < 1) drawZipper(ctx, dress.zip);
+    }
+  } else if (work) drawWorkTorso(ctx);
   else if (sleep) drawSleepTorso(ctx);
   else drawTorso(ctx);
 
@@ -822,11 +884,14 @@ export function drawFox(ctx, state, pose, drawItem) {
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
     yawnOpen: yawning ? yawn.open : 1,
-    tilt: drink ? drink.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
+    tilt: dress ? dress.head : drink ? drink.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
   });
   ctx.restore();
 
-  if (drink) {
+  if (dress) {
+    if (dress.clothes && dress.clothes.drop <= 0.6) drawLooseOverall(ctx, dress.clothes.at[0] + 4, dress.clothes.at[1], dress.clothes.drop);
+    dressArm(dress.torso >= 1 && dress.zip < 1 ? 14 : 11, -116, dress.hand, false);
+  } else if (drink) {
     const raised = Math.max(0, Math.min(1, (-64 - hy) / 50));
     const ex = lerp(hx + 2, 30, raised);
     const ey = lerp((hy - 116) / 2, -98, raised);

@@ -68,6 +68,7 @@ export const assetCatalog = {
     { id: "fox-scratch-butt", name: "Am Hintern kratzen", detail: "Fox kratzt sich im Stehen am Hintern." },
     { id: "fox-yawn", name: "Im Stehen gähnen", detail: "Fox gähnt ab und zu, während er im Schlafzimmer herumsteht." },
     { id: "fox-coffee", name: "Fox trinkt Kaffee", detail: "Die ganze Kaffeepause: trinken, schwenken, austrinken und die Tasse in die Ecke werfen." },
+    { id: "fox-dress", name: "Fox zieht sich an", detail: "Fox holt den Overall aus dem Kleiderschrank, zieht ihn an, schließt den Schrank und steigt in die Arbeitsschuhe." },
     { id: "phone-ring", name: "Handy klingelt", detail: "Das Handy vibriert, während der Wecker läuft." },
     { id: "fox-badge-hold", name: "Fox hält den Dienstausweis", detail: "Fox hält den Dienstausweis in der Hand, nach links und nach rechts." },
     { id: "fox-phone-hold", name: "Fox hält das Handy", detail: "Fox hält sein Handy in der Hand, nach links und nach rechts." },
