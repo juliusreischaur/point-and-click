@@ -338,6 +338,8 @@ export const homeDoorCoffee = "Ohne Kaffee schafft Fox es nicht mal bis zur Tür
 export const homeDoorLocked = "Ohne Dienstausweis lässt dich der Konzern nicht rein. Er liegt noch hier im Schlafzimmer.";
 export const homeDoorOpen = "Die Tür ist offen. Als Nächstes zieht Fox sich für die Arbeit an. Danach geht es zum Konzern.";
 export const homeDoorAlready = "Die Tür steht offen. Erst anziehen, dann zur Arbeit.";
+export const lampTurnedOn = "Fox knipst die Lampe an. Jetzt sieht er wenigstens, wie müde er ist.";
+export const lampAlreadyOn = "Die Lampe brennt. Ausschalten wäre auch wieder Arbeit.";
 export const mirrorDone = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, leeren Fuchs in Boxershorts.";
 
 export function carriesBadge(state) {
@@ -354,6 +356,7 @@ function homeLook(id, state) {
     mirror: state.mirrorUsed
       ? "Der smarte Spiegel zeigt IQ ?. Fox zuckt nicht mal."
       : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox sieht sie. Na ja.",
+    desklamp: state.lampOn ? lampAlreadyOn : "Eine kleine Lampe auf der Kommode. Sie ist aus.",
     badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
     exit: state.exitOpen
       ? homeDoorAlready
@@ -379,6 +382,7 @@ function homeTake(id) {
 function homeUse(id, state) {
   if (id === "mirror") return mirrorDone;
   if (id === "coffee") return state.coffeeDrunk ? coffeeAgain : coffeeDrunk;
+  if (id === "desklamp") return state.lampOn ? lampAlreadyOn : lampTurnedOn;
   if (id === "exit") {
     if (state.exitOpen) return homeDoorAlready;
     if (!state.coffeeDrunk) return homeDoorCoffee;

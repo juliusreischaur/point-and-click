@@ -32,6 +32,7 @@ import {
   homeNothing,
   homeOpening,
   homeWalk,
+  lampTurnedOn,
   mirrorDone,
   backOutside,
   hatchOpenStatus,
@@ -150,6 +151,8 @@ const state = {
   coffeeDrunk: false,
   drink: null,
   scratch: null,
+  lampOn: false,
+  lampOnAt: null,
   exitOpen: false,
   selectedItem: null,
   heldItem: null,
@@ -864,6 +867,7 @@ function hoverLabel(spot) {
     if (spot.id === "badge") return "Dienstausweis aufheben";
     if (spot.id === "mirror") return "In den Spiegel schauen";
     if (spot.id === "coffee") return "Kaffee trinken";
+    if (spot.id === "desklamp" && !state.lampOn) return "Lampe anmachen";
     if (spot.id === "exit") return "Zur Arbeit gehen";
   }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
@@ -899,6 +903,14 @@ function performHomeSpot(spot) {
     hideSpeech();
     closeInventory();
     playEffect("use");
+    return;
+  }
+  if (spot.id === "desklamp" && !state.lampOn) {
+    state.lampOn = true;
+    state.lampOnAt = state.t;
+    playEffect("use");
+    say(lampTurnedOn, "narrator");
+    setAction(lampTurnedOn);
     return;
   }
   if (spot.id === "mirror") {
@@ -1552,6 +1564,7 @@ window.__firstSceneState = () => ({
   coffeeDrunk: state.coffeeDrunk,
   drink: state.drink,
   scratch: state.scratch ? { ...state.scratch } : null,
+  lampOn: state.lampOn,
   exitOpen: state.exitOpen,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,

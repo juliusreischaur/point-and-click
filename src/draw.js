@@ -699,6 +699,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     "phone-ring": [394, 284, 2.6, () => home.drawPhone(ctx, { ...state, wake: WAKE.phone + (state.t % 100) })],
     books: [522, 188, 1.6, () => home.drawBooks(ctx)],
     coffee: [500, 262, 2.4, () => home.drawCoffee(ctx, state)],
+    desklamp: [560, 262, 2.6, () => home.drawDeskLamp(ctx, { ...state, lampOn: state.t % 120 >= 60 })],
     mirror: [646, 203, 1.2, () => home.drawMirror(ctx, state)],
     badge: [552, 460, 2, () => home.drawBadge(ctx, { ...state, badgeTaken: false })],
     exit: [778, 216, 0.85, () => home.drawExit(ctx, { ...state, exitOpen: false })],

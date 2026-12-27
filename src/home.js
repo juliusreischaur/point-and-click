@@ -1,6 +1,7 @@
 import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-miserable";
 import { drawFox, drawFoxHead } from "./fox.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=fox-miserable";
+import { drawMorningLight, LAMP } from "./morning-light.js";
 
 export const HOME_START_X = 270;
 
@@ -24,6 +25,7 @@ export const SHOTS = {
 export const HOME_SPOTS = [
   { id: "badge", name: "Dienstausweis", x: 520, y: 438, w: 76, h: 44, approach: 520 },
   { id: "coffee", name: "Kaffeemaschine", x: 474, y: 240, w: 62, h: 48, approach: 448 },
+  { id: "desklamp", name: "Lampe", x: 544, y: 234, w: 34, h: 54, approach: 652 },
   { id: "phone", name: "Handy", x: 372, y: 262, w: 50, h: 52, approach: 360 },
   { id: "books", name: "Bücher", x: 462, y: 138, w: 118, h: 88, approach: 560 },
   { id: "mirror", name: "Spiegel", x: 604, y: 128, w: 84, h: 150, approach: 600 },
@@ -106,15 +108,11 @@ function drawRoomBody(ctx, W, H, state) {
   line(ctx, [[l, t], [r, t]], null, 3.5);
 
   // LED strip along the ceiling edge
-  const glow = state.wake != null && state.wake < WAKE.phone ? 0.25 : 0.8;
-  ctx.save();
-  ctx.globalAlpha = glow;
-  line(ctx, [[l + 8, t + 6], [r - 8, t + 6]], "#ffe2a8", 4);
-  ctx.restore();
+  line(ctx, [[l + 8, t + 6], [r - 8, t + 6]], "#cfcac0", 4);
 
   // Ceiling light
   oval(ctx, 490, 22, 46, 9, "#f4f1ea", 3);
-  oval(ctx, 490, 24, 30, 5, "#fff6dc", 0);
+  oval(ctx, 490, 24, 30, 5, "#d6d2c8", 0);
 
   // Rug
   shape(ctx, [[360, 430], [640, 430], [720, 520], [280, 520]], "#7d8f86", 3.5);
@@ -139,6 +137,10 @@ export function drawWindow(ctx, state) {
   withInk(BG_INK, 0.38, () => drawWindowBody(ctx, state));
 }
 
+function blindFor(state) {
+  return state.wake != null ? lerp(0.55, 0.12, ease((state.wake - WAKE.sit) / 120)) : 0.12;
+}
+
 function drawWindowBody(ctx, state) {
   const x = 196, y = 78, w = 176, h = 112;
   shape(ctx, [[x - 10, y - 10], [x + w + 10, y - 10], [x + w + 10, y + h + 10], [x - 10, y + h + 10]], "#e9e5dc", 4);
@@ -146,25 +148,36 @@ function drawWindowBody(ctx, state) {
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.fillStyle = "#f6cf9e";
+  // Early dawn: the sun is still below the roofs.
+  const sky = ctx.createLinearGradient(0, y, 0, y + h);
+  sky.addColorStop(0, "#3a4468");
+  sky.addColorStop(0.55, "#5a5c84");
+  sky.addColorStop(1, "#a07a84");
+  ctx.fillStyle = sky;
   ctx.fillRect(x, y, w, h);
-  oval(ctx, x + 130, y + 78, 20, 20, "#fff0c0", 0);
+  ctx.fillStyle = "rgba(230, 232, 250, 0.55)";
+  for (const [sx, sy] of [[14, 22], [58, 16], [92, 30], [118, 20], [156, 28], [76, 40]]) ctx.fillRect(x + sx, y + sy, 1.4, 1.4);
   const towers = [[0, 62, 30], [34, 34, 26], [64, 52, 34], [102, 70, 24], [140, 40, 36]];
   for (const [tx, ty, tw] of towers) {
-    ctx.fillStyle = "#8a93a8";
+    ctx.fillStyle = "#2c3248";
     ctx.fillRect(x + tx, y + ty, tw, h - ty);
-    ctx.fillStyle = "#6f7890";
+    ctx.fillStyle = "#22273a";
     ctx.fillRect(x + tx + tw - 8, y + ty, 8, h - ty);
-    ctx.fillStyle = "rgba(255,240,200,0.6)";
-    for (let wy = y + ty + 8; wy < y + h - 4; wy += 10) ctx.fillRect(x + tx + 5, wy, tw - 18, 3);
+    for (let wy = y + ty + 8, i = 0; wy < y + h - 4; wy += 10, i++) {
+      const lit = (tx + i * 7) % 3 === 0;
+      ctx.fillStyle = lit ? "rgba(255, 214, 140, 0.75)" : "rgba(120, 130, 170, 0.25)";
+      ctx.fillRect(x + tx + 5, wy, tw - 18, 3);
+    }
   }
-  line(ctx, [[x + 47, y + 34], [x + 47, y + 18]], "#6f7890", 3);
+  line(ctx, [[x + 47, y + 34], [x + 47, y + 18]], "#22273a", 3);
+  oval(ctx, x + 47, y + 17, 1.6, 1.6, state.t % 80 < 40 ? "#ff6a5a" : "#7a3a40", 0);
   // Small drone outside
   const dx = x + ((state.t * 0.3) % (w + 40)) - 20;
-  oval(ctx, dx, y + 30, 7, 3, "#4a5060", 0);
-  line(ctx, [[dx - 10, y + 26], [dx + 10, y + 26]], "#4a5060", 1.5);
+  oval(ctx, dx, y + 30, 7, 3, "#1c2030", 0);
+  line(ctx, [[dx - 10, y + 26], [dx + 10, y + 26]], "#1c2030", 1.5);
+  oval(ctx, dx + 4, y + 31, 1.3, 1.3, "#8fe0ff", 0);
   // Motorised blind
-  const blind = state.wake != null ? lerp(0.55, 0.12, ease((state.wake - WAKE.sit) / 120)) : 0.12;
+  const blind = blindFor(state);
   ctx.fillStyle = "#d9d4c8";
   ctx.fillRect(x, y, w, h * blind);
   for (let by = y + 6; by < y + h * blind; by += 7) line(ctx, [[x, by], [x + w, by]], "#bdb7aa", 1.5);
@@ -574,6 +587,47 @@ function drawExitBody(ctx, state) {
   line(ctx, [[x + w - 16, y + 106], [x + w - 34, y + 106]], "#9aa2aa", 3);
 }
 
+export function drawDeskLamp(ctx, state) {
+  withInk(BG_INK, 0.5, () => drawDeskLampBody(ctx, state));
+}
+
+function drawDeskLampBody(ctx, state) {
+  const { x, y } = LAMP;
+  const on = Boolean(state.lampOn);
+  shadow(ctx, x + 2, 286, 14, 3, 0.16);
+  // Base and stem
+  oval(ctx, x, 284, 12, 4, "#3c4248", 2.6);
+  oval(ctx, x, 282.5, 9, 2.4, "#5a626a", 0);
+  shape(ctx, [[x - 2, y + 8], [x + 2, y + 8], [x + 2, 282], [x - 2, 282]], "#4a525a", 2.2);
+  // Small smart touch button on the base
+  oval(ctx, x + 5, 283, 1.8, 1.2, on ? "#ffd27a" : "#7fe0d0", 0);
+  // Bulb peeking out under the shade
+  oval(ctx, x, y + 11, 7, 3.4, on ? "#fff6d0" : "#bdb6a8", 2);
+  const shade = () => {
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y - 12);
+    ctx.lineTo(x + 9, y - 12);
+    ctx.quadraticCurveTo(x + 13, y - 1, x + 17, y + 10);
+    ctx.quadraticCurveTo(x, y + 14, x - 17, y + 10);
+    ctx.quadraticCurveTo(x - 13, y - 1, x - 9, y - 12);
+    ctx.closePath();
+  };
+  flat(ctx, shade, on ? "#ffd98a" : "#c9a46a", 3, () => {
+    ctx.fillStyle = on ? "#f2b860" : "#a98450";
+    ctx.fillRect(x + 5, y - 14, 16, 30);
+    if (on) {
+      const g = ctx.createRadialGradient(x - 2, y + 4, 1, x - 2, y + 4, 16);
+      g.addColorStop(0, "rgba(255, 252, 230, 0.95)");
+      g.addColorStop(1, "rgba(255, 252, 230, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 20, y - 14, 40, 30);
+    }
+    for (const dx of [-8, 0, 8]) line(ctx, [[x + dx * 0.6, y - 12], [x + dx, y + 12]], "rgba(110, 70, 30, 0.18)", 1.4);
+    weather(ctx, shade, x - 18, y - 13, 36, 28, 0.6);
+  });
+  oval(ctx, x, y - 12, 9, 2.2, on ? "#fff0c0" : "#8e7048", 2.2);
+}
+
 function drawDecor(ctx, state) {
   withInk(BG_INK, 0.5, () => drawDecorBody(ctx, state));
 }
@@ -600,10 +654,6 @@ function drawDecorBody(ctx, state) {
     fillInk(ctx, "#cdbfa6", 2.5);
     line(ctx, [[508, y + 9], [528, y + 9]], null, 3);
   }
-  // Small desk lamp on the dresser
-  oval(ctx, 556, 284, 10, 3.5, "#3c4248", 2.5);
-  line(ctx, [[556, 282], [556, 266]], null, 4);
-  oval(ctx, 556, 262, 11, 7, "#f6e6c0", 2.8);
 
   // Framed print on the left wall
   ctx.save();
@@ -786,7 +836,14 @@ export function drawPaleWindow(ctx, state) {
   drawWindow(g, state);
   g.globalCompositeOperation = "source-atop";
   g.fillStyle = PALE;
-  g.fillRect(164, 60, 240, 160);
+  // Pale the frame and blind, but keep the view outside dark.
+  const blindBottom = 78 + 112 * blindFor(state);
+  g.beginPath();
+  g.rect(164, 60, 240, 160);
+  g.rect(196, blindBottom, 176, 190 - blindBottom);
+  g.fill("evenodd");
+  g.fillStyle = "rgba(150, 156, 190, 0.12)";
+  g.fillRect(196, blindBottom, 176, 190 - blindBottom);
   ctx.drawImage(windowLayer, 164, 60, 240, 160);
 }
 
@@ -834,6 +891,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   layer(ctx, state, "exit", () => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(ctx));
   layer(ctx, state, "books", () => cached("books", 455, 133, 140, 100, drawBooks)(ctx));
   layer(ctx, state, "coffee", () => drawCoffee(ctx, state));
+  layer(ctx, state, "desklamp", () => cached(`desklamp-${Boolean(state.lampOn)}`, 536, 232, 48, 64, (g) => drawDeskLamp(g, state))(ctx));
   layer(ctx, state, "mirror", () => cached(`mirror-${Boolean(state.mirrorUsed)}`, 600, 124, 92, 158, (g) => drawMirror(g, state))(ctx));
   layer(ctx, state, "bed", () => (w != null ? drawBed(ctx, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(ctx)));
   stand(w == null || w > WAKE.phone)(ctx);
@@ -861,14 +919,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
 
   cached("foreground", 0, 450, 960, 90, drawForeground)(ctx);
 
-  // Morning dimness that lifts as Fox wakes.
-  if (w != null) {
-    const dim = lerp(0.32, 0, ease((w - WAKE.phone) / (WAKE.out - WAKE.phone)));
-    if (dim > 0) {
-      ctx.fillStyle = `rgba(30, 36, 70, ${dim})`;
-      ctx.fillRect(-50, -50, W + 100, H + 100);
-    }
-  }
+  drawMorningLight(ctx, state, phoneRinging(state));
   ctx.restore();
   film(ctx, W, H);
 
