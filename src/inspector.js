@@ -39,7 +39,7 @@ function card(item, animate) {
   const wrap = document.createElement("article");
   wrap.className = "card";
   const canvas = document.createElement("canvas");
-  const fullScene = item.id === "scene-first" || item.id === "scene-next" || item.id === "scene-third";
+  const fullScene = item.id === "scene-home" || item.id === "scene-first" || item.id === "scene-next" || item.id === "scene-third";
   canvas.width = fullScene ? 960 : 320;
   canvas.height = fullScene ? 540 : 220;
   canvas.setAttribute("aria-label", item.name);
@@ -118,6 +118,7 @@ function loop() {
 }
 
 fillGroup("characters", false);
+fillGroup("homeScene", false);
 fillGroup("firstScene", false);
 fillGroup("nextScene", false);
 fillGroup("thirdScene", false);
@@ -128,6 +129,7 @@ requestAnimationFrame(loop);
 
 window.__assetInspector = () => ({
   characters: assetCatalog.characters.map((item) => item.id),
+  homeScene: assetCatalog.homeScene.map((item) => item.id),
   firstScene: assetCatalog.firstScene.map((item) => item.id),
   nextScene: assetCatalog.nextScene.map((item) => item.id),
   thirdScene: assetCatalog.thirdScene.map((item) => item.id),

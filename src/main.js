@@ -1,4 +1,4 @@
-import { drawScene } from "./draw.js?v=edge-hold";
+import { drawScene, WAKE } from "./draw.js?v=fox-home";
 import {
   audioState,
   debugAudio,
@@ -12,9 +12,26 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=edge-hold";
+} from "./audio.js?v=fox-home";
 import {
   backFromThird,
+  badgeLabel,
+  badgePutAway,
+  badgePutLabel,
+  badgeSelected,
+  badgeTaken,
+  badgeTakenStatus,
+  carriesBadge,
+  homeDoorAlready,
+  homeDoorLocked,
+  homeDoorOpen,
+  homeNothing,
+  homeOpening,
+  homeWalk,
+  mirrorDone,
+  wakeAlarm,
+  wakeSleep,
+  wakeUp,
   backOutside,
   hatchOpenStatus,
   lookLine,
@@ -37,7 +54,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=edge-hold";
+} from "./lines.js?v=fox-home";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -71,8 +88,20 @@ const FLOOR_Y = 392;
 const WALK_MIN = 78;
 const WALK_MAX = 860;
 
+const HOME_START_X = 250;
+
+const homeHotspots = [
+  { id: "badge", name: "Dienstausweis", x: 516, y: 430, w: 72, h: 44, approach: 520 },
+  { id: "alarm", name: "Wecker", x: 362, y: 246, w: 52, h: 58, approach: 360 },
+  { id: "books", name: "Bücher", x: 470, y: 168, w: 120, h: 94, approach: 470 },
+  { id: "mirror", name: "Spiegel", x: 630, y: 150, w: 90, h: 150, approach: 610 },
+  { id: "exit", name: "Tür", x: 780, y: 140, w: 140, h: 246, approach: 760 },
+  { id: "bed", name: "Bett", x: 30, y: 236, w: 298, h: 150, approach: 250 },
+  { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
+];
+
 const firstHotspots = [
-  { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
+  { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
   { id: "mara", name: "Mara", x: 612, y: 228, w: 108, h: 168 },
   { id: "hatch", name: "Frachtluke", x: 742, y: 158, w: 176, h: 246 },
   { id: "tag", name: "Frachtanhänger", x: 268, y: 432, w: 96, h: 58 },
@@ -87,7 +116,7 @@ const thirdHotspots = [
   { id: "bin", name: "Tonne", x: 422, y: 276, w: 124, h: 102 },
   { id: "pipe", name: "Rohr", x: 688, y: 168, w: 80, h: 122 },
   { id: "drain", name: "Abfluss", x: 586, y: 468, w: 108, h: 36 },
-  { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
+  { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
 const nextHotspots = [
@@ -96,10 +125,12 @@ const nextHotspots = [
   { id: "mara", name: "Mara", x: 494, y: 228, w: 108, h: 168 },
   { id: "plant", name: "Pflanze", x: 656, y: 318, w: 68, h: 92 },
   { id: "cooler", name: "Kühlbox", x: 748, y: 236, w: 150, h: 168 },
-  { id: "nix", name: "Nix", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
+  { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
-let lastAction = opening;
+const startOutside = new URLSearchParams(window.location.search).get("start") === "draussen";
+const startLine = startOutside ? opening : homeOpening;
+let lastAction = startLine;
 let nextStepAt = 0;
 let gameStarted = false;
 let paused = false;
@@ -113,7 +144,12 @@ let pointerSession = null;
 let narrationTimer = 0;
 
 const state = {
-  scene: "first",
+  scene: startOutside ? "first" : "home",
+  wake: startOutside ? null : 0,
+  hasBadge: false,
+  badgeTaken: false,
+  mirrorUsed: false,
+  exitOpen: false,
   selectedItem: null,
   heldItem: null,
   hasTag: false,
@@ -127,9 +163,9 @@ const state = {
   maraFacing: 1,
   maraRestFacing: 1,
   maraTalkingTo: false,
-  playerX: 372,
+  playerX: startOutside ? 372 : HOME_START_X,
   playerY: FLOOR_Y,
-  targetX: 372,
+  targetX: startOutside ? 372 : HOME_START_X,
   facing: 1,
   nixRestFacing: 1,
   nixTalkingTo: false,
@@ -220,6 +256,7 @@ function maraPresent() {
 }
 
 function sceneHotspots() {
+  if (state.scene === "home") return homeHotspots;
   if (state.scene === "next") return nextHotspots;
   if (state.scene === "third") return thirdHotspots;
   return firstHotspots;
@@ -360,30 +397,42 @@ function clearHeldTag() {
   state.tagPickup = null;
 }
 
-function holdTag({ pull = false, pickup = false } = {}) {
-  state.heldItem = "tag";
-  state.selectedItem = "tag";
-  state.hasTag = false;
+function holdingBadge() {
+  return state.heldItem === "badge" || state.selectedItem === "badge";
+}
+
+function holdTag({ pull = false, pickup = false, item = "tag" } = {}) {
+  state.heldItem = item;
+  state.selectedItem = item;
+  if (item === "badge") state.hasBadge = false;
+  else state.hasTag = false;
   state.tagPull = pull ? 0 : 1;
   state.tagPickup = pickup ? 0 : null;
 }
 
 function syncInventory() {
-  const holding = holdingTag();
-  itemBtn.hidden = !state.hasTag || holding;
+  const badge = state.hasBadge || holdingBadge();
+  const holding = holdingTag() || holdingBadge();
+  const stored = state.hasTag || state.hasBadge;
+  itemBtn.hidden = !stored || holding;
   putTagBtn.hidden = !holding;
-  emptyPockets.hidden = state.hasTag || holding;
+  emptyPockets.hidden = stored || holding;
   itemBtn.classList.toggle("selected", holding);
   inventoryBtn.classList.toggle("selected", holding);
-  putTagBtn.textContent = tagPutLabel;
+  itemBtn.textContent = badge ? badgeLabel : "Frachtanhänger";
+  putTagBtn.textContent = badge ? badgePutLabel : tagPutLabel;
 }
 
 function closeInventory() {
   inventoryView.hidden = true;
 }
 
+function inCutscene() {
+  return state.wake != null;
+}
+
 function openInventory() {
-  if (dialogueActive()) return;
+  if (dialogueActive() || inCutscene()) return;
   closeMoreMenu();
   inventoryView.hidden = false;
   syncInventory();
@@ -420,6 +469,17 @@ function liveHotspot(id) {
 
 function hitTest(px, py) {
   const pb = playerBox();
+  if (state.scene === "home") {
+    const inside = (spot, pad = 6) =>
+      px >= spot.x - pad && px <= spot.x + spot.w + pad && py >= spot.y - pad && py <= spot.y + spot.h + pad;
+    const fox = { id: "nix", name: "Fox", x: state.playerX - 30, y: state.playerY - 124, w: 64, h: 136 };
+    if (inside(fox, 0)) return { id: "nix", name: "Fox", ...pb, visible: true };
+    for (const spot of homeHotspots) {
+      if (spot.id === "nix" || (spot.id === "badge" && state.badgeTaken)) continue;
+      if (inside(spot)) return { ...spot, visible: true };
+    }
+    return inside(pb) ? { id: "nix", name: "Fox", ...pb, visible: true } : null;
+  }
   const ordered =
     state.scene === "next"
       ? [
@@ -428,7 +488,7 @@ function hitTest(px, py) {
           { ...liveHotspot("mara"), visible: true },
           { ...liveHotspot("plant"), visible: true },
           { ...liveHotspot("cooler"), visible: true },
-          { id: "nix", name: "Nix", ...pb, visible: true },
+          { id: "nix", name: "Fox", ...pb, visible: true },
         ]
       : state.scene === "third"
         ? [
@@ -436,7 +496,7 @@ function hitTest(px, py) {
             { ...liveHotspot("bin"), visible: true },
             { ...liveHotspot("pipe"), visible: true },
             { ...liveHotspot("drain"), visible: true },
-            { id: "nix", name: "Nix", ...pb, visible: true },
+            { id: "nix", name: "Fox", ...pb, visible: true },
           ]
       : [
           { ...liveHotspot("tag"), visible: !state.tagTaken },
@@ -453,7 +513,7 @@ function hitTest(px, py) {
           { ...liveHotspot("lamp"), visible: true },
           { ...liveHotspot("sign"), visible: true },
           { ...liveHotspot("puddle"), visible: true },
-          { id: "nix", name: "Nix", ...pb, visible: true },
+          { id: "nix", name: "Fox", ...pb, visible: true },
         ];
   for (const spot of ordered) {
     if (!spot.visible) continue;
@@ -585,7 +645,7 @@ function nearSpot(spot) {
 }
 
 function spotById(id) {
-  if (id === "nix") return { id: "nix", name: "Nix", ...playerBox() };
+  if (id === "nix") return { id: "nix", name: "Fox", ...playerBox() };
   return liveHotspot(id);
 }
 
@@ -605,6 +665,7 @@ function approachX(spot) {
   if (!spot) return state.playerX;
   if (spot.id === "nix") return state.playerX;
   if (spot.id === "mara") return maraTalkX();
+  if (state.scene === "home") return spot.approach ?? spot.x + spot.w / 2;
   if (state.scene === "next") {
     if (spot.id === "door") return 140;
     if (spot.id === "clipboard") return 330;
@@ -724,6 +785,16 @@ function talkTo(spot) {
 }
 
 function takeSpot(spot) {
+  if (spot.id === "badge" && !state.badgeTaken) {
+    state.badgeTaken = true;
+    holdTag({ pickup: true, item: "badge" });
+    state.hoverBox = null;
+    syncInventory();
+    playEffect("pickup");
+    say(badgeTaken, "narrator");
+    setAction(badgeTakenStatus);
+    return;
+  }
   if (spot.id === "tag" && !state.tagTaken) {
     state.tagTaken = true;
     holdTag({ pickup: true });
@@ -784,6 +855,11 @@ function useOn(spot) {
 
 function hoverLabel(spot) {
   if (!spot) return lastAction;
+  if (state.scene === "home") {
+    if (spot.id === "badge") return "Dienstausweis aufheben";
+    if (spot.id === "mirror") return "In den Spiegel schauen";
+    if (spot.id === "exit") return "Zur Arbeit gehen";
+  }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
   if (state.scene === "next" && spot.id === "door") return "Nach draußen gehen";
   if (holdingTag() && spot.id === "hatch" && !state.hatchOpen) return "Frachtanhänger bei der Luke benutzen";
@@ -792,8 +868,48 @@ function hoverLabel(spot) {
   return `${spot.name} ansehen`;
 }
 
+function performHomeSpot(spot) {
+  if (spot.id === "nix") {
+    talkTo(spot);
+    return;
+  }
+  faceToward(spot.x + spot.w / 2);
+  if (spot.id === "badge") {
+    takeSpot(spot);
+    return;
+  }
+  if (spot.id === "mirror") {
+    state.mirrorUsed = true;
+    playEffect("use");
+    say(mirrorDone, "narrator");
+    return;
+  }
+  if (spot.id === "exit") {
+    if (state.exitOpen) {
+      playEffect("look");
+      say(homeDoorAlready, "narrator");
+      return;
+    }
+    if (!carriesBadge(state)) {
+      playEffect("use");
+      say(homeDoorLocked, "narrator");
+      return;
+    }
+    state.exitOpen = true;
+    playEffect("door");
+    say(homeDoorOpen, "narrator");
+    setAction(homeDoorOpen);
+    return;
+  }
+  lookAt(spot);
+}
+
 function performSpot(spot) {
   if (!spot) return;
+  if (state.scene === "home") {
+    performHomeSpot(spot);
+    return;
+  }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) {
     enterNextScene();
     return;
@@ -898,7 +1014,7 @@ function setGameSpeed(next) {
   }
   setAudioSpeed(gameSpeed);
   syncSpeedButtons();
-  if (!narrationEl.hidden) scheduleNarrationHide(narrationText.textContent);
+  if (!narrationEl.hidden && !inCutscene()) scheduleNarrationHide(narrationText.textContent);
 }
 
 function clearDesktopPlayfield() {
@@ -1064,7 +1180,7 @@ function unlockAudio() {
   if (paused || !gameStarted) return;
   startAudio();
   if (!audioState.started) return;
-  if (statusEl.textContent === soundHint) setAction(opening);
+  if (statusEl.textContent === soundHint) setAction(startLine);
 }
 
 function hoverBoxFor(spot) {
@@ -1075,6 +1191,7 @@ function hoverBoxFor(spot) {
 }
 
 function setHoverFromPoint(p) {
+  if (inCutscene()) return;
   const spot = hitTest(p.x, p.y);
   state.hover = spot;
   state.hoverBox = hoverBoxFor(spot);
@@ -1125,6 +1242,11 @@ function onCanvasTap(event) {
   if (now - lastCanvasTap < 80) return;
   lastCanvasTap = now;
   if (paused || !gameStarted) return;
+  if (inCutscene()) {
+    closeMoreMenu();
+    unlockAudio();
+    return;
+  }
   const p = canvasPoint(event);
   state.clickMark = { x: p.x, y: p.y, at: now };
   if (!inventoryView.hidden || !moreMenu.hidden) {
@@ -1154,10 +1276,10 @@ function onCanvasTap(event) {
       return;
     }
     walkTo(p.x);
-    setAction(walkLine());
+    setAction(state.scene === "home" ? homeWalk : walkLine());
     return;
   }
-  setAction(state.scene === "third" ? thirdNothing : nothingThere);
+  setAction(state.scene === "home" ? homeNothing : state.scene === "third" ? thirdNothing : nothingThere);
 }
 
 canvas.addEventListener("pointerdown", (event) => {
@@ -1205,7 +1327,7 @@ canvas.addEventListener("pointercancel", (event) => {
 
 inventoryBtn.addEventListener("click", (event) => {
   event.stopPropagation();
-  if (paused || !gameStarted || dialogueActive()) return;
+  if (paused || !gameStarted || dialogueActive() || inCutscene()) return;
   unlockAudio();
   if (inventoryView.hidden) openInventory();
   else closeInventory();
@@ -1215,25 +1337,29 @@ itemBtn.addEventListener("click", (event) => {
   event.stopPropagation();
   if (paused || !gameStarted) return;
   unlockAudio();
-  if (!state.hasTag || holdingTag()) return;
-  holdTag({ pull: true });
+  if (holdingTag() || holdingBadge()) return;
+  const item = state.hasBadge ? "badge" : state.hasTag ? "tag" : null;
+  if (!item) return;
+  holdTag({ pull: true, item });
   closeInventory();
   syncInventory();
   playEffect("pickup");
-  setAction(tagSelected);
+  setAction(item === "badge" ? badgeSelected : tagSelected);
 });
 
 putTagBtn.addEventListener("click", (event) => {
   event.stopPropagation();
   if (paused || !gameStarted) return;
   unlockAudio();
-  if (!holdingTag()) return;
+  const badge = holdingBadge();
+  if (!badge && !holdingTag()) return;
   clearHeldTag();
-  state.hasTag = true;
+  if (badge) state.hasBadge = true;
+  else state.hasTag = true;
   closeInventory();
   syncInventory();
   playEffect("pickup");
-  setAction(tagPutAway);
+  setAction(badge ? badgePutAway : tagPutAway);
 });
 
 muteBtn.addEventListener("pointerdown", (event) => {
@@ -1247,7 +1373,7 @@ muteBtn.addEventListener("click", (event) => {
     startAudio();
     setMuted(false);
     syncMute();
-    if (statusEl.textContent.includes(soundHint)) setAction(opening);
+    if (statusEl.textContent.includes(soundHint)) setAction(startLine);
     return;
   }
   toggleMute();
@@ -1262,7 +1388,40 @@ document.body.addEventListener(
   { once: false },
 );
 
+function showCaption(text) {
+  clearNarrationTimer();
+  state.speech = text;
+  narrationText.textContent = text;
+  narrationEl.hidden = false;
+  positionNarration();
+}
+
+function updateWake(frames) {
+  const before = state.wake;
+  state.wake = Math.min(WAKE.end, state.wake + frames);
+  const now = state.wake;
+  const crossed = (at) => before < at && now >= at;
+  if (before === 0) showCaption(wakeSleep);
+  if (crossed(WAKE.alarm)) showCaption(wakeAlarm);
+  if (crossed(WAKE.sit)) showCaption(wakeUp);
+  if (now >= WAKE.alarm && now < WAKE.sit && Math.floor(before / 24) !== Math.floor(now / 24)) {
+    playEffect("alarm");
+  }
+  if (crossed(WAKE.fadeOut)) hideNarration();
+  if (now >= WAKE.end) {
+    state.wake = null;
+    inventoryBtn.hidden = false;
+    canvas.style.cursor = "crosshair";
+    say(homeOpening, "narrator");
+    setAction(homeOpening);
+  }
+}
+
 function update(frames) {
+  if (inCutscene()) {
+    updateWake(frames);
+    return;
+  }
   if (state.maraLeaving) {
     state.maraX += 3.2 * frames;
     if (state.maraX >= 848) {
@@ -1324,6 +1483,11 @@ function loop(now) {
 window.__firstSceneAudio = debugAudio;
 window.__firstSceneState = () => ({
   scene: state.scene,
+  wake: state.wake,
+  hasBadge: state.hasBadge,
+  badgeTaken: state.badgeTaken,
+  mirrorUsed: state.mirrorUsed,
+  exitOpen: state.exitOpen,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,
   inventoryOpen: !inventoryView.hidden,
@@ -1384,7 +1548,13 @@ syncInventory();
 syncMute();
 setAudioSpeed(gameSpeed);
 syncSpeedButtons();
-setAction(`${opening} ${soundHint}`);
+setAction(`${startLine} ${soundHint}`);
+if (startOutside) {
+  canvas.setAttribute("aria-label", "Die erste Szene");
+} else {
+  setIndoors(true);
+  inventoryBtn.hidden = true;
+}
 syncPhoneLayout();
 window.addEventListener("resize", syncPhoneLayout);
 window.addEventListener("orientationchange", syncPhoneLayout);

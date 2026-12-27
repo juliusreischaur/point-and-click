@@ -29,6 +29,10 @@ function wash(ctx, color, blobs) {
 }
 
 export function drawScene(ctx, W, H, state, FLOOR_Y) {
+  if (state.scene === "home") {
+    drawHomeScene(ctx, W, H, state, FLOOR_Y);
+    return;
+  }
   if (state.scene === "next") {
     drawNextScene(ctx, W, H, state, FLOOR_Y);
     return;
@@ -405,8 +409,41 @@ function drawHeldTag(ctx, x, y, rot = -0.2) {
   ctx.restore();
 }
 
+function drawBadgeShape(ctx, scale = 1) {
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.roundRect(-15, -11, 30, 22, 3);
+  strokeFill(ctx, "#eef2f4", 3);
+  ctx.fillStyle = "#3a6ea8";
+  ctx.fillRect(-15, -11, 30, 7);
+  ctx.fillStyle = "#e08a42";
+  ctx.fillRect(-11, -1, 8, 9);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(1, 1);
+  ctx.lineTo(11, 1);
+  ctx.moveTo(1, 6);
+  ctx.lineTo(8, 6);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHeldItem(ctx, state, x, y, rot) {
+  if ((state.heldItem || state.selectedItem) !== "badge") {
+    drawHeldTag(ctx, x, y, rot);
+    return;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  drawBadgeShape(ctx, 1.15);
+  ctx.restore();
+}
+
 function holdPose(state) {
-  const holding = state.heldItem === "tag" || state.selectedItem === "tag";
+  const holding = Boolean(state.heldItem || state.selectedItem);
   if (!holding) return null;
   const pickup = state.tagPickup;
   const pull = state.tagPull;
@@ -444,8 +481,8 @@ function drawNix(ctx, state) {
   const talking = Boolean(state.talking && state.speaker === "nix");
   const bob = state.walking ? Math.sin(state.t / 3.2) * 3 : talking ? Math.sin(state.t / 5) * 1.5 : 0;
   const step = state.walking ? Math.sin(state.t / 3.2) * 7 : 0;
-  const blink = state.t % 150 < 6;
-  const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
+  const blink = state.eyesClosed || state.t % 150 < 6;
+  const mouthOpen = state.yawn || (talking && Math.floor(state.t / 5) % 2 === 0);
   const gesture = talking ? Math.sin(state.t / 6) * 8 : 0;
   const pose = holdPose(state);
 
@@ -503,7 +540,7 @@ function drawNix(ctx, state) {
     ctx.quadraticCurveTo(40, -28 - gesture, 34, -8 - gesture);
   }
   ctx.stroke();
-  if (pose && pose.tag) drawHeldTag(ctx, pose.handX + 10, pose.handY - 2, pose.rot);
+  if (pose && pose.tag) drawHeldItem(ctx, state, pose.handX + 10, pose.handY - 2, pose.rot);
 
   ctx.beginPath();
   ctx.moveTo(-16, -96);
@@ -535,7 +572,7 @@ function drawNix(ctx, state) {
   ctx.fill();
   if (mouthOpen) {
     ctx.beginPath();
-    ctx.ellipse(22, -70, 4.2, 3.2, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(22, -70, state.yawn ? 5.5 : 4.2, state.yawn ? 5.5 : 3.2, 0.15, 0, Math.PI * 2);
     strokeFill(ctx, "#3a2218", 2);
   } else {
     ctx.beginPath();
@@ -595,6 +632,7 @@ function drawRain(ctx, W, H, state) {
 function hoveredId(state) {
   if (!state.hover) return null;
   if (state.hover.id === "tag" && state.tagTaken) return null;
+  if (state.hover.id === "badge" && state.badgeTaken) return null;
   return state.hover.id;
 }
 
@@ -773,6 +811,57 @@ export function drawInspectable(ctx, W, H, id, state) {
   }
   if (id === "scene-third") {
     drawScene(ctx, 960, 540, { ...state, scene: "third" }, 392);
+    return;
+  }
+  if (id === "scene-home") {
+    drawScene(ctx, 960, 540, { ...state, scene: "home", playerX: 250, wake: null }, 392);
+    return;
+  }
+  if (id === "fox-wake") {
+    ctx.save();
+    ctx.scale(W / 480, W / 480);
+    ctx.translate(0, -110);
+    drawScene(ctx, 960, 540, { ...state, scene: "home", playerX: 250, wake: state.t % WAKE.end }, 392);
+    ctx.restore();
+    return;
+  }
+  const homeArt = {
+    bed: [180, 310, 0.9, () => drawBed(ctx, { ...state, wake: null })],
+    alarm: [388, 278, 1.6, () => drawAlarm(ctx, { ...state, wake: null })],
+    "alarm-ring": [388, 278, 1.6, () => drawAlarm(ctx, { ...state, wake: WAKE.alarm + (state.t % 100) })],
+    books: [530, 215, 1.4, () => drawBooks(ctx)],
+    mirror: [675, 225, 1.1, () => drawMirror(ctx)],
+    badge: [552, 452, 1.8, () => drawBadge(ctx, { ...state, badgeTaken: false })],
+    exit: [850, 263, 0.75, () => drawExit(ctx, { ...state, exitOpen: false })],
+    "exit-open": [850, 263, 0.75, () => drawExit(ctx, { ...state, exitOpen: state.t % 120 >= 60 })],
+    window: [195, 135, 1.2, () => drawHomeWindow(ctx)],
+  }[id];
+  if (homeArt) {
+    const [cx, cy, scale, draw] = homeArt;
+    ctx.fillStyle = "#8fa3a0";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#9a7a58";
+    ctx.fillRect(0, H - 40, W, 40);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+    draw();
+    ctx.restore();
+    return;
+  }
+  if (id === "fox-badge-hold") {
+    previewBackdrop(ctx, W, H, true);
+    drawNix(ctx, {
+      ...state,
+      playerX: W / 2,
+      playerY: H - 58,
+      facing: state.t % 120 >= 60 ? -1 : 1,
+      heldItem: "badge",
+      selectedItem: "badge",
+      tagPull: 1,
+      tagPickup: null,
+    });
     return;
   }
   if (id === "rain") {
@@ -1092,4 +1181,361 @@ function drawDoorRain(ctx, state) {
       drop.x = Math.random() * 960;
     }
   }
+}
+
+export const WAKE = {
+  alarm: 180,
+  sit: 400,
+  fadeOut: 640,
+  stand: 670,
+  end: 700,
+};
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function drawHomeBackdrop(ctx, W, H, FLOOR_Y) {
+  ctx.fillStyle = "#8fa3a0";
+  ctx.fillRect(0, 0, W, H);
+  wash(ctx, "#9fb3ae", [
+    [160, 90, 180, 60],
+    [560, 60, 200, 50],
+    [820, 140, 140, 50],
+  ]);
+  wash(ctx, "#7c918e", [
+    [300, 250, 160, 50],
+    [700, 280, 150, 40],
+  ]);
+  ctx.strokeStyle = "rgba(60, 80, 78, 0.25)";
+  ctx.lineWidth = 6;
+  for (let x = 30; x < W; x += 80) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, FLOOR_Y - 18);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#9a7a58";
+  ctx.fillRect(0, FLOOR_Y - 18, W, H - FLOOR_Y + 18);
+  wash(ctx, "#a88866", [
+    [220, 450, 170, 34],
+    [640, 480, 200, 30],
+  ]);
+  ctx.strokeStyle = "rgba(70, 50, 32, 0.4)";
+  ctx.lineWidth = 2;
+  for (let y = FLOOR_Y + 14; y < H; y += 34) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.rect(-4, FLOOR_Y - 30, W + 8, 14);
+  strokeFill(ctx, "#d8ccb0", 3);
+
+  ellipse(ctx, 470, 478, 150, 26, "#7a5a78", 4);
+  ctx.strokeStyle = "#c9a0b8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(470, 478, 120, 16, 0, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function drawHomeWindow(ctx) {
+  ctx.beginPath();
+  ctx.rect(110, 70, 170, 120);
+  strokeFill(ctx, "#e6dcc4", 5);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(122, 82, 146, 96);
+  ctx.clip();
+  ctx.fillStyle = "#f0c48a";
+  ctx.fillRect(122, 82, 146, 96);
+  ctx.fillStyle = "#f6dc9a";
+  ctx.beginPath();
+  ctx.arc(230, 150, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#6f7f96";
+  ctx.fillRect(122, 140, 34, 40);
+  ctx.fillRect(160, 112, 30, 70);
+  ctx.fillRect(196, 150, 26, 30);
+  ctx.fillRect(244, 128, 30, 52);
+  ctx.fillStyle = "#c8d4e0";
+  for (let y = 120; y < 170; y += 12) ctx.fillRect(168, y, 14, 4);
+  ctx.restore();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(122, 82, 146, 96);
+  ctx.beginPath();
+  ctx.moveTo(195, 82);
+  ctx.lineTo(195, 178);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.rect(100, 188, 190, 12);
+  strokeFill(ctx, "#c8b898", 3);
+}
+
+function drawBedBack(ctx) {
+  ctx.beginPath();
+  ctx.roundRect(30, 236, 26, 150, 6);
+  strokeFill(ctx, "#8a5a3a", 5);
+  ctx.beginPath();
+  ctx.roundRect(306, 300, 22, 86, 5);
+  strokeFill(ctx, "#8a5a3a", 5);
+  ctx.beginPath();
+  ctx.rect(50, 318, 262, 46);
+  strokeFill(ctx, "#a06a44", 5);
+  ctx.beginPath();
+  ctx.roundRect(52, 298, 258, 26, 8);
+  strokeFill(ctx, "#e8e0cc", 4);
+  ctx.beginPath();
+  ctx.ellipse(96, 292, 36, 14, -0.08, 0, Math.PI * 2);
+  strokeFill(ctx, "#f4efe4", 4);
+}
+
+function drawBlanket(ctx, lift = 0) {
+  ctx.beginPath();
+  ctx.moveTo(128, 300 - lift);
+  ctx.quadraticCurveTo(200, 284 - lift * 1.4, 312, 298);
+  ctx.lineTo(312, 340);
+  ctx.lineTo(124, 340);
+  ctx.closePath();
+  strokeFill(ctx, "#4f6f9a", 4);
+  ctx.strokeStyle = "#8aa4c4";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(140, 322);
+  ctx.lineTo(300, 322);
+  ctx.stroke();
+}
+
+function drawBed(ctx, state) {
+  const wake = state.wake;
+  drawBedBack(ctx);
+  if (wake == null || wake >= WAKE.stand) {
+    drawBlanket(ctx, 0);
+    return;
+  }
+  const sit = clamp01((wake - WAKE.sit) / 70);
+  const eased = sit * sit * (3 - 2 * sit);
+  const breathe = sit === 0 ? Math.sin(wake / 14) * 1.5 : 0;
+  const angle = -0.95 * (1 - eased);
+  const fx = 176 + eased * 6;
+  const fy = 330 - eased * 18 + breathe;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(40, 120, 280, 200);
+  ctx.clip();
+  ctx.translate(fx, fy);
+  ctx.rotate(angle);
+  drawNix(ctx, {
+    ...state,
+    playerX: 0,
+    playerY: 0,
+    facing: 1,
+    walking: false,
+    heldItem: null,
+    selectedItem: null,
+    talking: false,
+    eyesClosed: wake < WAKE.alarm + 50,
+    yawn: wake > WAKE.sit + 80 && wake < WAKE.sit + 140,
+  });
+  ctx.restore();
+  drawBlanket(ctx, 10 + eased * 6 + breathe);
+  if (wake < WAKE.alarm) {
+    ctx.fillStyle = "#f4efe4";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      const phase = ((wake + i * 30) % 90) / 90;
+      const zx = 120 + i * 14 + phase * 20;
+      const zy = 250 - phase * 50;
+      ctx.font = `bold ${14 + i * 4}px Trebuchet MS, sans-serif`;
+      ctx.globalAlpha = 1 - phase * 0.7;
+      ctx.strokeText("Z", zx, zy);
+      ctx.fillText("Z", zx, zy);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawNightstand(ctx) {
+  ctx.beginPath();
+  ctx.rect(346, 312, 84, 74);
+  strokeFill(ctx, "#a06a44", 5);
+  ctx.beginPath();
+  ctx.rect(340, 304, 96, 12);
+  strokeFill(ctx, "#8a5a3a", 4);
+  ctx.beginPath();
+  ctx.rect(358, 328, 60, 24);
+  strokeFill(ctx, "#b07a52", 3);
+  ellipse(ctx, 388, 340, 4, 4, "#e0b14a", 2);
+}
+
+function drawAlarm(ctx, state) {
+  const wake = state.wake;
+  const ringing = wake != null && wake >= WAKE.alarm && wake < WAKE.sit;
+  const shake = ringing ? Math.sin(wake * 1.7) * 3 : 0;
+  ctx.save();
+  ctx.translate(388 + shake, 278);
+  if (ringing) ctx.rotate(Math.sin(wake * 1.3) * 0.08);
+  ellipse(ctx, -16, -22, 9, 8, "#e0b14a", 3);
+  ellipse(ctx, 16, -22, 9, 8, "#e0b14a", 3);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-12, 18);
+  ctx.lineTo(-16, 26);
+  ctx.moveTo(12, 18);
+  ctx.lineTo(16, 26);
+  ctx.stroke();
+  ellipse(ctx, 0, 0, 22, 22, "#c43a32", 4);
+  ellipse(ctx, 0, 0, 15, 15, "#f4efe4", 2.5);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -10);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(7, 4);
+  ctx.stroke();
+  if (ringing) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-32, -20);
+    ctx.lineTo(-40, -28);
+    ctx.moveTo(-34, -4);
+    ctx.lineTo(-44, -4);
+    ctx.moveTo(32, -20);
+    ctx.lineTo(40, -28);
+    ctx.moveTo(34, -4);
+    ctx.lineTo(44, -4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBooks(ctx) {
+  ctx.beginPath();
+  ctx.rect(470, 236, 120, 12);
+  strokeFill(ctx, "#8a5a3a", 4);
+  const books = [
+    [480, 180, 18, 56, "#8a3030"],
+    [500, 170, 22, 66, "#3e6a58"],
+    [524, 188, 16, 48, "#c49a3a"],
+    [542, 176, 20, 60, "#4a4a7a"],
+  ];
+  for (const [x, y, w, h, c] of books) {
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    strokeFill(ctx, c, 3);
+    ctx.fillStyle = "#e6d38a";
+    ctx.fillRect(x + 4, y + 10, w - 8, 4);
+  }
+  ctx.save();
+  ctx.translate(566, 236);
+  ctx.rotate(0.28);
+  ctx.beginPath();
+  ctx.rect(0, -46, 14, 46);
+  strokeFill(ctx, "#6a8a4a", 3);
+  ctx.restore();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(486, 248);
+  ctx.lineTo(486, 262);
+  ctx.lineTo(500, 248);
+  ctx.moveTo(574, 248);
+  ctx.lineTo(574, 262);
+  ctx.lineTo(560, 248);
+  ctx.stroke();
+}
+
+function drawMirror(ctx) {
+  ctx.beginPath();
+  ctx.roundRect(630, 150, 90, 150, 40);
+  strokeFill(ctx, "#c49a4a", 5);
+  ctx.beginPath();
+  ctx.roundRect(642, 162, 66, 126, 30);
+  strokeFill(ctx, "#bcd4dc", 3);
+  ctx.strokeStyle = "#f4fbfc";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(656, 200);
+  ctx.lineTo(676, 178);
+  ctx.moveTo(660, 222);
+  ctx.lineTo(690, 190);
+  ctx.stroke();
+}
+
+function drawBadge(ctx, state) {
+  if (state.badgeTaken) return;
+  ctx.save();
+  ctx.translate(560, 452);
+  ctx.rotate(-0.2);
+  ctx.strokeStyle = "#3a6ea8";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-20, -6);
+  ctx.quadraticCurveTo(-44, -20, -40, 4);
+  ctx.quadraticCurveTo(-36, 16, -20, 4);
+  ctx.stroke();
+  drawBadgeShape(ctx, 1.5);
+  ctx.restore();
+}
+
+function drawExit(ctx, state) {
+  ctx.beginPath();
+  ctx.rect(780, 140, 140, 246);
+  strokeFill(ctx, "#6a4a32", 6);
+  if (state.exitOpen) {
+    ctx.fillStyle = "#d9c49a";
+    ctx.fillRect(794, 154, 112, 230);
+    ctx.fillStyle = "#c4ae84";
+    ctx.fillRect(794, 330, 112, 54);
+    ctx.beginPath();
+    ctx.moveTo(794, 154);
+    ctx.lineTo(830, 172);
+    ctx.lineTo(830, 400);
+    ctx.lineTo(794, 384);
+    ctx.closePath();
+    strokeFill(ctx, "#8a6040", 4);
+    return;
+  }
+  ctx.beginPath();
+  ctx.rect(794, 154, 112, 230);
+  strokeFill(ctx, "#8a6040", 4);
+  ctx.beginPath();
+  ctx.rect(810, 172, 80, 80);
+  strokeFill(ctx, "#7a5438", 3);
+  ctx.beginPath();
+  ctx.rect(810, 280, 80, 86);
+  strokeFill(ctx, "#7a5438", 3);
+  ellipse(ctx, 892, 266, 7, 7, "#e0b14a", 3);
+}
+
+function drawHomeScene(ctx, W, H, state, FLOOR_Y) {
+  drawHomeBackdrop(ctx, W, H, FLOOR_Y);
+  drawHomeWindow(ctx);
+  drawLayer(ctx, state, "exit", () => drawExit(ctx, state));
+  drawLayer(ctx, state, "books", () => drawBooks(ctx));
+  drawLayer(ctx, state, "mirror", () => drawMirror(ctx));
+  drawNightstand(ctx);
+  drawLayer(ctx, state, "alarm", () => drawAlarm(ctx, state));
+  drawLayer(ctx, state, "bed", () => drawBed(ctx, state));
+  drawLayer(ctx, state, "badge", () => drawBadge(ctx, state));
+  const wake = state.wake;
+  if (wake == null || wake >= WAKE.stand) {
+    drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
+  }
+  if (wake != null && wake > WAKE.fadeOut) {
+    const dark = wake < WAKE.stand
+      ? clamp01((wake - WAKE.fadeOut) / (WAKE.stand - WAKE.fadeOut))
+      : 1 - clamp01((wake - WAKE.stand) / (WAKE.end - WAKE.stand));
+    ctx.fillStyle = `rgba(0, 0, 0, ${dark})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  drawClickMark(ctx, state);
 }

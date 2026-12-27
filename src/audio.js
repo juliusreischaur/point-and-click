@@ -387,6 +387,11 @@ export function playEffect(name) {
     noiseHit(0.18, 320, 0.08);
     return;
   }
+  if (name === "alarm") {
+    tone(1320, 0.07, "square", 0.025);
+    tone(1760, 0.09, "square", 0.018);
+    return;
+  }
   if (name === "use") {
     tone(260, 0.09, "square", 0.035, 160);
     noiseHit(0.07, 500, 0.05);

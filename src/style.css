@@ -700,3 +700,7 @@ html.desktop-play #corner-controls {
   min-width: 44px;
   min-height: 44px;
 }
+
+#inventory-btn[hidden] {
+  display: none;
+}

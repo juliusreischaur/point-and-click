@@ -9,6 +9,7 @@ export function holdingTag(state) {
 }
 
 export function lookLine(id, state) {
+  if (state.scene === "home") return homeLook(id, state);
   if (state.scene === "third") return thirdLook(id);
   if (state.scene === "next") return nextLook(id);
   const lines = {
@@ -30,6 +31,7 @@ export function lookLine(id, state) {
 }
 
 export function talkLine(id, state) {
+  if (state.scene === "home") return homeTalk(id, state);
   if (state.scene === "third") return thirdTalk(id);
   if (state.scene === "next") return nextTalk(id);
   if (id === "mara") {
@@ -42,7 +44,7 @@ export function talkLine(id, state) {
     return "Mara: Die Luke klemmt. Das Magnetschloss will einen Frachtanhänger. Schau im Abfluss. Zeug fällt runter. Das ist Physik. Oder Faulheit.";
   }
   if (id === "nix") {
-    return "Nix: Wenn jemand fragt, ich bin in Pause. Ich bin in Pause, seit der Regen angefangen hat.";
+    return "Fox: Wenn jemand fragt, ich bin in Pause. Ich bin in Pause, seit der Regen angefangen hat.";
   }
   const refusals = {
     hatch: "Die Luke redet nicht. Sie sitzt einfach da, verschlossen, wie eine sehr engagierte Tür.",
@@ -57,6 +59,7 @@ export function talkLine(id, state) {
 }
 
 export function takeLine(id, state) {
+  if (state.scene === "home") return homeTake(id);
   if (state.scene === "third") return thirdTake(id);
   if (state.scene === "next") return nextTake(id);
   if (id === "tag" && !state.tagTaken) return "Du hebst den Anhänger auf. Er ist feucht, wie alles andere in deinem Leben.";
@@ -75,6 +78,7 @@ export function takeLine(id, state) {
 }
 
 export function useLine(id, state) {
+  if (state.scene === "home") return homeUse(id, state);
   if (state.scene === "third") return thirdUse(id, state);
   if (state.scene === "next") return nextUse(id);
   if (id === "hatch") {
@@ -132,7 +136,7 @@ export const backFromThird = "Zurück. Die Luke steht noch, und die Nacht auch."
 export const thirdNothing = "Nichts da. Nur Regen, und die Wand macht weiter.";
 
 export function spokenText(text) {
-  return String(text || "").replace(/^(Mara|Nix):\s*/, "");
+  return String(text || "").replace(/^(Mara|Fox):\s*/, "");
 }
 
 function spokenChoice(label, reply, extra = {}) {
@@ -226,7 +230,7 @@ function nextTalk(id) {
   if (id === "mara") {
     return "Mara: Kein Sandwich. Da ist eine Kühlbox, ein Klemmbrett und eine Pflanze, die angestellt wirkt. Der Rest der Nacht ist noch unentschieden.";
   }
-  if (id === "nix") return "Nix: Drinnen ist es wärmer. Das ist das Netteste, was ich dazu sagen kann.";
+  if (id === "nix") return "Fox: Drinnen ist es wärmer. Das ist das Netteste, was ich dazu sagen kann.";
   const refusals = {
     door: "Die Tür plaudert nicht. Sie steht einfach offen und macht Türarbeit.",
     cooler: "Die Kühlbox brummt. Sie hat das schon gehört.",
@@ -273,7 +277,7 @@ function thirdLook(id) {
 }
 
 function thirdTalk(id) {
-  if (id === "nix") return "Nix: Weiter draußen ist es nicht trockener. Das überrascht niemanden.";
+  if (id === "nix") return "Fox: Weiter draußen ist es nicht trockener. Das überrascht niemanden.";
   const refusals = {
     passage: "Der Durchgang plaudert nicht. Er steht offen und macht Durchgangsarbeit.",
     pallets: "Die Paletten antworten nicht. Holz ist so.",
@@ -317,4 +321,64 @@ function thirdUse(id, state) {
     pipe: "Du klopfst ans Rohr. Es tropft weiter, unbeeindruckt.",
   };
   return fails[id] || "Das klappt nicht. Der Regen macht weiter, natürlich.";
+}
+
+export const wakeSleep = "Früher Morgen. Fox schläft wie jemand, der alles im Griff hat.";
+export const wakeAlarm = "Der Wecker klingelt. Fox hatte ihn auf eine kluge Uhrzeit gestellt. Auf jetzt.";
+export const wakeUp = "Fox ist Hausmeister in einem großen Konzern. Er wäre gern als kluger Fuchs bekannt.";
+export const homeOpening = "Mach dich für die Arbeit fertig. Nimm deinen Dienstausweis und geh dann durch die Tür.";
+export const homeNothing = "Nichts da. Nur Wand, und die hat keine Fragen.";
+export const homeWalk = "Du gehst durch dein Schlafzimmer.";
+export const badgeTaken = "Du hebst deinen Dienstausweis auf. Darauf steht HAUSMEISTER. Fox hätte lieber STRATEGE gelesen.";
+export const badgeTakenStatus = "Dienstausweis in der Hand.";
+export const badgeSelected = "Dienstausweis in der Hand. Du kannst ihn behalten oder in den Rucksack legen.";
+export const badgePutAway = "Dienstausweis im Rucksack.";
+export const badgePutLabel = "Dienstausweis in den Rucksack legen";
+export const badgeLabel = "Dienstausweis";
+export const homeDoorLocked = "Ohne Dienstausweis lässt dich der Konzern nicht rein. Er liegt noch hier im Schlafzimmer.";
+export const homeDoorOpen = "Die Tür ist offen. Fox ist bereit für die Arbeit. Der Weg zum Konzern geht hier weiter.";
+export const homeDoorAlready = "Die Tür steht offen. Dahinter wartet der Weg zur Arbeit.";
+export const mirrorDone = "Fox übt vor dem Spiegel einen klugen Blick. Der Spiegel antwortet mit einem müden Fuchs.";
+
+export function carriesBadge(state) {
+  return Boolean(state.hasBadge || state.heldItem === "badge" || state.selectedItem === "badge");
+}
+
+function homeLook(id, state) {
+  const lines = {
+    nix: "Das ist Fox. Hausmeister. Möchte als kluger Fuchs gelten. Bisher klappt vor allem der Teil mit dem Fuchs.",
+    bed: "Dein Bett. Hier hat Fox schon viele geniale Pläne geschmiedet. Aufgeschrieben hat er keinen.",
+    alarm: "Der Wecker. Fox stellt ihn jeden Abend auf eine strategische Zeit. Morgens wirkt die Strategie weniger durchdacht.",
+    books: "Ein Stapel sehr dicker Bücher. Fox besitzt sie, damit Besucher beeindruckt sind. Gelesen hat er die Rückseiten.",
+    mirror: state.mirrorUsed
+      ? "Der Spiegel. Der kluge Blick von vorhin ist schon wieder weg."
+      : "Ein Spiegel. Hier übt Fox jeden Morgen, klug auszusehen.",
+    badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
+    exit: state.exitOpen
+      ? homeDoorAlready
+      : "Die Tür nach draußen. Dahinter geht es zur Arbeit.",
+  };
+  return lines[id] || "Es ist ein Ding in deinem Schlafzimmer.";
+}
+
+function homeTalk(id, state) {
+  if (id === "nix") {
+    if (state.exitOpen) return "Fox: Ich bin bereit. Heute merkt endlich jemand, wie klug ich bin.";
+    return "Fox: Heute sage ich bei der Arbeit etwas Kluges. Ich habe es mir aufgeschrieben. Irgendwo.";
+  }
+  return "Keine Antwort.";
+}
+
+function homeTake(id) {
+  if (id === "badge") return badgeTaken;
+  return "Das bleibt, wo es ist.";
+}
+
+function homeUse(id, state) {
+  if (id === "mirror") return mirrorDone;
+  if (id === "exit") {
+    if (state.exitOpen) return homeDoorAlready;
+    return carriesBadge(state) ? homeDoorOpen : homeDoorLocked;
+  }
+  return homeLook(id, state);
 }
