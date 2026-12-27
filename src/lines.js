@@ -331,7 +331,7 @@ export const homeDoorLocked = "Ohne Dienstausweis lässt dich der Konzern nicht 
 export const homeDoorOpen = "Die Tür ist offen. Als Nächstes zieht Fox sich für die Arbeit an. Danach geht es zum Konzern.";
 export const homeDoorAlready = "Die Tür steht offen. Erst anziehen, dann zur Arbeit.";
 export const lampTurnedOn = "Fox knipst die Lampe an. Jetzt sieht er wenigstens, wie müde er ist.";
-export const lampAlreadyOn = "Die Lampe brennt. Ausschalten wäre auch wieder Arbeit.";
+export const lampTurnedOff = "Fox macht die Lampe wieder aus. So sieht er wenigstens nichts mehr.";
 export const mirrorDone = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, leeren Fuchs in Boxershorts.";
 
 export const mirrorDressed = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, leeren Fuchs im Overall.";
@@ -360,7 +360,7 @@ function homeLook(id, state) {
     mirror: state.mirrorUsed
       ? "Der smarte Spiegel zeigt IQ ?. Fox zuckt nicht mal."
       : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox sieht sie. Na ja.",
-    desklamp: state.lampOn ? lampAlreadyOn : "Eine kleine Lampe auf der Kommode. Sie ist aus.",
+    desklamp: state.lampOn ? "Eine kleine Lampe auf der Kommode. Sie ist an." : "Eine kleine Lampe auf der Kommode. Sie ist aus.",
     badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
     exit: state.exitOpen
       ? (state.dressed ? homeDoorDressed : homeDoorAlready)
@@ -389,7 +389,7 @@ function homeUse(id, state) {
   if (id === "mirror") return state.dressed ? mirrorDressed : mirrorDone;
   if (id === "cupboard") return state.dressed ? cupboardAgain : cupboardDressed;
   if (id === "coffee") return state.coffeeDrunk ? coffeeAgain : coffeeDrunk;
-  if (id === "desklamp") return state.lampOn ? lampAlreadyOn : lampTurnedOn;
+  if (id === "desklamp") return state.lampOn ? lampTurnedOff : lampTurnedOn;
   if (id === "exit") {
     if (state.exitOpen) return state.dressed ? homeDoorDressed : homeDoorAlready;
     if (!state.coffeeDrunk) return homeDoorCoffee;

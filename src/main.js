@@ -30,6 +30,7 @@ import {
   homeDoorOpen,
   homeNothing,
   homeWalk,
+  lampTurnedOff,
   lampTurnedOn,
   mirrorDone,
   mirrorDressed,
@@ -929,7 +930,7 @@ function hoverLabel(spot) {
     if (spot.id === "phone") return "Handy nehmen";
     if (spot.id === "cupboard" && !state.dressed) return "Für die Arbeit anziehen";
     if (spot.id === "coffee") return "Kaffee trinken";
-    if (spot.id === "desklamp" && !state.lampOn) return "Lampe anmachen";
+    if (spot.id === "desklamp") return state.lampOn ? "Lampe ausmachen" : "Lampe anmachen";
     if (spot.id === "exit") return "Zur Arbeit gehen";
   }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
@@ -967,12 +968,13 @@ function performHomeSpot(spot) {
     playEffect("use");
     return;
   }
-  if (spot.id === "desklamp" && !state.lampOn) {
-    state.lampOn = true;
+  if (spot.id === "desklamp") {
+    state.lampOn = !state.lampOn;
     state.lampOnAt = state.t;
     playEffect("use");
-    say(lampTurnedOn, "narrator");
-    setAction(lampTurnedOn);
+    const line = state.lampOn ? lampTurnedOn : lampTurnedOff;
+    say(line, "narrator");
+    setAction(line);
     return;
   }
   if (spot.id === "mirror") {

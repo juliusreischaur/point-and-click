@@ -2,7 +2,7 @@
 
 A browser point-and-click adventure with animal characters and art drawn in the game. The story is only a thin hook and can change later.
 
-You are **Fox**, a fox who works as a janitor at a large corporation and would like to be seen as a smart fox. The game is set in 2030 and opens with a short cutscene of Fox waking up to his phone alarm in his bedroom. He gets up tired and indifferent in boxer shorts. It is 6:30 and still dark, so turn on the lamp on the dresser. Drink coffee from the machine, look around, check the mirror, pick up the smartphone and the work badge, get dressed for work at the clothes cupboard, and open the door toward work.
+You are **Fox**, a fox who works as a janitor at a large corporation and would like to be seen as a smart fox. The game is set in 2030 and opens with a short cutscene of Fox waking up to his phone alarm in his bedroom. He gets up tired and indifferent in boxer shorts. It is 6:30 and still dark, so turn on the lamp on the dresser. Tap it again to turn it off. Drink coffee from the machine, look around, check the mirror, pick up the smartphone and the work badge, get dressed for work at the clothes cupboard, and open the door toward work.
 
 The earlier outdoor and indoor scenes are still in the game. Open [https://juliusreischaur.github.io/point-and-click/?start=draussen](https://juliusreischaur.github.io/point-and-click/?start=draussen) to play them. There, a crow named **Mara** is stuck behind a jammed freight hatch, and a freight tag on the wet concrete can change that.
 

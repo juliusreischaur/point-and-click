@@ -57,9 +57,10 @@ function litMap() {
 }
 
 export function lampLevel(state) {
-  if (!state.lampOn) return 0;
-  if (state.lampOnAt == null) return 1;
-  return ease(clamp01((state.t - state.lampOnAt) / 14));
+  const target = state.lampOn ? 1 : 0;
+  if (state.lampOnAt == null) return target;
+  const k = ease(clamp01((state.t - state.lampOnAt) / 14));
+  return target ? k : 1 - k;
 }
 
 function ringingMap() {
