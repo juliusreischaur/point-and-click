@@ -1,4 +1,4 @@
-import { INK, curve, fillInk, flat, ink, line, noodle, oval, shadow, shape } from "./art.js?v=fox-clean";
+import { INK, curve, fillInk, flat, ink, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-film";
 
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";
@@ -29,6 +29,7 @@ function drawTail(ctx, sway) {
     ctx.lineTo(-70, -10);
     ctx.fill();
     curve(ctx, [-40, -4], [-33, 14], [-42, 40], INK, 1.6);
+    softShade(ctx, path, -20, -10, -30, 36, 0.18);
   });
   ctx.restore();
 }
@@ -82,6 +83,7 @@ function drawTorso(ctx) {
     ctx.beginPath();
     ctx.rect(2, -79.5, 6, 7);
     fillInk(ctx, "#e0c878", 1.2);
+    softShade(ctx, body, 12, -120, -14, -70, 0.2);
   });
   shape(ctx, [[-10, -74], [-3, -74], [-4, -60], [-7, -62], [-9, -59]], "#e4dcc4", 1.6);
 }
@@ -210,6 +212,7 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
     ctx.lineTo(56, 30);
     ctx.lineTo(-30, 30);
     ctx.fill();
+    softShade(ctx, skull, 20, -20, -10, 22, 0.16);
   });
 
   ctx.beginPath();

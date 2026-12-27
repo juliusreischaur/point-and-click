@@ -1,5 +1,5 @@
-import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-clean";
-import { drawFox, drawFoxHead } from "./fox.js?v=fox-clean";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-film";
+import { drawFox, drawFoxHead } from "./fox.js?v=fox-film";
 
 export const HOME_START_X = 270;
 
@@ -41,7 +41,7 @@ const WEAR = (() => {
 })();
 
 function drawRoom(ctx, W, H, state) {
-  withInk(BG_INK, 0.5, () => drawRoomBody(ctx, W, H, state));
+  withInk(BG_INK, 0.36, () => drawRoomBody(ctx, W, H, state));
 }
 
 function drawRoomBody(ctx, W, H, state) {
@@ -74,8 +74,25 @@ function drawRoomBody(ctx, W, H, state) {
     const jy = 340 + ((i * 37 + 400) % 5) * 38;
     line(ctx, [[at(bx, jy), jy], [at(bx + 40, jy), jy]], "#b3926a", 1.4);
   }
+  const rnd = seeded(99);
+  for (let i = 0; i < 140; i++) {
+    const bx = vx - 700 + rnd() * 1400;
+    const y0 = b + rnd() * (H - b);
+    const y1 = Math.min(H, y0 + 8 + rnd() * 30);
+    line(ctx, [[at(bx, y0), y0], [at(bx + 1, y1), y1]], "rgba(110,80,50,0.18)", 1.1);
+  }
   for (const [x, y, rx, ry] of WEAR) oval(ctx, x, y, rx, ry, "rgba(140,100,60,0.16)", 0);
   ctx.restore();
+
+  weather(ctx, () => poly(ctx, [[0, 0], [W, 0], [W, H], [0, H]]), 0, 0, W, H, 1);
+  softShade(ctx, () => poly(ctx, [[l, t], [r, t], [r, b], [l, b]]), l, t, l, b, 0.08);
+  softShade(ctx, () => poly(ctx, [[0, 0], [l, t], [l, b], [0, 430]]), l, 200, 0, 200, 0.12);
+  softShade(ctx, () => poly(ctx, [[W, 0], [r, t], [r, b], [W, 430]]), r, 200, W, 200, 0.12);
+  softShade(ctx, () => poly(ctx, floor), 480, H, 480, b, 0.14);
+  // Scuffs on the walls
+  for (const [x, y, len] of [[452, 120, 18], [600, 96, 12], [700, 290, 14], [110, 250, 16], [880, 220, 20]]) {
+    curve(ctx, [x, y], [x + len / 2, y - 3], [x + len, y + 2], "rgba(90,70,50,0.18)", 2);
+  }
 
   // Skirting
   shape(ctx, [[l, b - 10], [r, b - 10], [r, b], [l, b]], "#ece7dc", 2.5);
@@ -100,11 +117,24 @@ function drawRoomBody(ctx, W, H, state) {
   // Rug
   shape(ctx, [[360, 430], [640, 430], [720, 520], [280, 520]], "#7d8f86", 3.5);
   shape(ctx, [[372, 440], [628, 440], [690, 510], [310, 510]], "#93a59b", 0);
-  line(ctx, [[340, 475], [660, 475]], "#6c7e75", 3);
+  const rug = () => poly(ctx, [[360, 430], [640, 430], [720, 520], [280, 520]]);
+  ctx.save();
+  rug();
+  ctx.clip();
+  for (let row = 0; row < 6; row++) {
+    const y = 446 + row * 12;
+    const k = 1 + row * 0.08;
+    for (let col = -9; col <= 9; col++) {
+      const x = 500 + (col + (row % 2) * 0.5) * 24 * k;
+      line(ctx, [[x - 3 * k, y], [x, y - 3 * k], [x + 3 * k, y]], "rgba(70,90,80,0.28)", 1.4);
+    }
+  }
+  ctx.restore();
+  weather(ctx, rug, 280, 430, 440, 90, 0.8);
 }
 
 export function drawWindow(ctx, state) {
-  withInk(BG_INK, 0.5, () => drawWindowBody(ctx, state));
+  withInk(BG_INK, 0.38, () => drawWindowBody(ctx, state));
 }
 
 function drawWindowBody(ctx, state) {
@@ -160,7 +190,11 @@ function drawBedBody(ctx, state) {
   shadow(ctx, 200, 378, 170, 16, 0.16);
 
   // Headboard
-  shape(ctx, [[78, 214], [122, 192], [122, 300], [78, 330]], "#6d7a80", 4);
+  const hb = () => poly(ctx, [[78, 214], [122, 192], [122, 300], [78, 330]]);
+  flat(ctx, hb, "#6d7a80", 4, () => {
+    softShade(ctx, hb, 120, 200, 80, 320, 0.18);
+    weather(ctx, hb, 78, 190, 50, 140, 0.8);
+  });
   shape(ctx, [[60, 214], [78, 214], [78, 376], [60, 376]], "#56636a", 4);
   shape(ctx, [[60, 214], [104, 192], [122, 192], [78, 214]], "#87949a", 3.5);
   shape(ctx, [[78, 330], [80, 330], [80, 370], [78, 370]], "#56636a", 0);
@@ -169,9 +203,17 @@ function drawBedBody(ctx, state) {
   // Mattress top and front
   shape(ctx, [[80, 312], [124, 282], [340, 282], [322, 312]], "#f1ede4", 4);
   shape(ctx, [[322, 312], [340, 282], [340, 318], [322, 350]], "#c9c3b6", 4);
-  shape(ctx, [[80, 312], [322, 312], [322, 346], [80, 346]], "#e2ddd2", 4);
+  const mt = () => poly(ctx, [[80, 312], [322, 312], [322, 346], [80, 346]]);
+  flat(ctx, mt, "#e2ddd2", 4, () => {
+    softShade(ctx, mt, 80, 312, 80, 346, 0.14);
+    weather(ctx, mt, 80, 312, 242, 34, 0.8);
+  });
   // Frame
-  shape(ctx, [[76, 344], [326, 344], [326, 364], [76, 364]], "#b9a184", 4);
+  const bf = () => poly(ctx, [[76, 344], [326, 344], [326, 364], [76, 364]]);
+  flat(ctx, bf, "#b9a184", 4, () => {
+    woodGrain(ctx, bf, 76, 344, 250, 20, 5);
+    softShade(ctx, bf, 76, 344, 76, 364, 0.14);
+  });
   shape(ctx, [[326, 344], [344, 314], [344, 334], [326, 364]], "#9a8368", 4);
   shape(ctx, [[86, 364], [94, 364], [94, 378], [86, 378]], "#9a8368", 3);
   shape(ctx, [[308, 364], [316, 364], [316, 378], [308, 378]], "#9a8368", 3);
@@ -259,6 +301,8 @@ function drawDuvet(ctx, w) {
     ctx.fillStyle = "#b97054";
     ctx.fillRect(start - 10, 314, 220, 50);
     line(ctx, [[start, 314], [326, 314], [342, 284]], "#9a5a42", 1.5);
+    softShade(ctx, duvet, 200, 280, 320, 345, 0.16);
+    weather(ctx, duvet, start - 10, 250, 220, 100, 0.8);
   });
   // Folded sheet edge
   shape(ctx, [[start, 312], [start + 30, 286 - lift * 0.5], [start + 44, 288 - lift * 0.5], [start + 16, 314], [start + 14, 338], [start - 2, 338]], "#f1ede4", 3);
@@ -272,7 +316,7 @@ function drawSnore(ctx, w) {
     const phase = ((w + i * 30) % 90) / 90;
     ctx.globalAlpha = 1 - phase * 0.8;
     ctx.font = `bold ${13 + i * 4}px Trebuchet MS, sans-serif`;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3 * LINE;
     ctx.strokeStyle = INK;
     ctx.fillStyle = "#fbf6ea";
     const x = 176 + i * 12 + phase * 18;
@@ -353,7 +397,7 @@ function drawPhoneBody(ctx, state) {
   if (ringing) {
     const pulse = (t % 20) / 20;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.4 * LINE;
     for (const side of [-1, 1]) {
       for (let i = 0; i < 2; i++) {
         const r = 18 + i * 7 + pulse * 3;
@@ -402,9 +446,8 @@ export function drawMirror(ctx, state) {
 }
 
 function drawMirrorBody(ctx, state) {
-  ctx.beginPath();
-  ctx.roundRect(606, 130, 80, 146, 18);
-  fillInk(ctx, "#3c4248", 4);
+  const frame = () => { ctx.beginPath(); ctx.roundRect(606, 130, 80, 146, 18); };
+  flat(ctx, frame, "#3c4248", 4, () => weather(ctx, frame, 606, 130, 80, 146, 1));
   const glass = () => {
     ctx.beginPath();
     ctx.roundRect(614, 138, 64, 130, 12);
@@ -449,13 +492,13 @@ export function drawBadge(ctx, state) {
   ctx.scale(1, 0.72);
   ctx.rotate(-0.25);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.5;
+  ctx.lineWidth = 4.5 * LINE;
   ctx.beginPath();
   ctx.moveTo(-20, -6);
   ctx.bezierCurveTo(-50, -24, -52, 18, -20, 6);
   ctx.stroke();
   ctx.strokeStyle = "#3a6ea8";
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.2 * LINE;
   ctx.stroke();
   drawBadgeShape(ctx, 1.6);
   ctx.restore();
@@ -480,9 +523,11 @@ function drawExitBody(ctx, state) {
     shape(ctx, [[x + 34, y + 18], [x + 40, y + 16], [x + 40, y + h + 18], [x + 34, y + h + 22]], "#b8b0a2", 3);
     return;
   }
-  ctx.beginPath();
-  ctx.rect(x, y, w, h);
-  fillInk(ctx, "#e4ded2", 4);
+  const door = () => { ctx.beginPath(); ctx.rect(x, y, w, h); };
+  flat(ctx, door, "#e4ded2", 4, () => {
+    softShade(ctx, door, x, y, x + w, y + h, 0.14);
+    weather(ctx, door, x, y, w, h, 0.7);
+  });
   line(ctx, [[x + 14, y + 16], [x + 14, y + h - 14]], "rgba(0,0,0,0.12)", 3);
   // Handle and smart lock
   ctx.beginPath();
@@ -512,6 +557,7 @@ function drawDecorBody(ctx, state) {
   // Low dresser under the shelf
   shadow(ctx, 520, 350, 70, 9, 0.16);
   box(ctx, 462, 292, 112, 54, 8, -12, ["#d9cbb4", "#ece2d0", "#b8a88e"], 4);
+  woodGrain(ctx, () => poly(ctx, [[462, 292], [574, 292], [574, 346], [462, 346]]), 462, 292, 112, 54, 8);
   for (const y of [300, 322]) {
     ctx.beginPath();
     ctx.rect(470, y, 96, 18);
@@ -557,7 +603,7 @@ function drawDecorBody(ctx, state) {
 }
 
 function drawClutter(ctx) {
-  withInk(BG_INK, 0.5, () => drawClutterBody(ctx));
+  withInk(BG_INK, 0.55, () => drawClutterBody(ctx));
 }
 
 function drawClutterBody(ctx) {
@@ -593,6 +639,32 @@ function drawClutterBody(ctx) {
   oval(ctx, 384, 410, 11, 5, "#8a6a8a", 2.5, 0.1);
   // Paper on the floor
   shape(ctx, [[640, 410], [664, 406], [670, 418], [644, 422]], "#fbfaf6", 2);
+}
+
+function drawForeground(ctx) {
+  withInk(INK, 0.7, () => {
+    // Laundry basket in the near left foreground.
+    const basket = () => poly(ctx, [[-16, 478], [92, 486], [82, 560], [-16, 560]]);
+    flat(ctx, basket, "#c2a27c", 2.4, () => {
+      for (let x = -10; x < 96; x += 10) line(ctx, [[x, 478], [x - 6, 560]], "rgba(90,60,35,0.25)", 1.4);
+      for (let y = 492; y < 560; y += 10) line(ctx, [[-16, y], [96, y + 6]], "rgba(90,60,35,0.2)", 1.2);
+      softShade(ctx, basket, 0, 480, 90, 540, 0.2);
+    });
+    const rim = () => { ctx.beginPath(); ctx.ellipse(38, 482, 56, 10, 0.07, 0, Math.PI * 2); };
+    flat(ctx, rim, "#d4b892", 2.4);
+    ctx.beginPath();
+    ctx.moveTo(4, 482);
+    ctx.quadraticCurveTo(20, 462, 44, 470);
+    ctx.quadraticCurveTo(66, 466, 74, 484);
+    ctx.quadraticCurveTo(40, 492, 4, 482);
+    ctx.closePath();
+    fillInk(ctx, "#8c9cb0", 2.2);
+    // Corner of a low wooden table in the near right foreground.
+    const top = () => poly(ctx, [[872, 506], [980, 498], [980, 524], [862, 534]]);
+    const side = () => poly(ctx, [[862, 534], [980, 524], [980, 560], [862, 560]]);
+    flat(ctx, side, "#8e6a4c", 2.4, () => softShade(ctx, side, 860, 525, 860, 545, 0.2));
+    flat(ctx, top, "#b48c66", 2.4, () => woodGrain(ctx, top, 860, 496, 120, 40, 21, "rgba(80,50,30,0.25)"));
+  });
 }
 
 function cameraFor(w) {
@@ -631,20 +703,98 @@ function applyCamera(ctx, W, H, cam) {
   ctx.translate(-cx, -cy);
 }
 
+const PALE = "rgba(246, 243, 236, 0.45)";
+const PALE_FURNITURE = "rgba(246, 240, 230, 0.3)";
+const layers = new Map();
+
+function cached(key, x, y, w, h, draw, pale = null) {
+  let c = layers.get(key);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = w * 2;
+    c.height = h * 2;
+    const g = c.getContext("2d");
+    g.setTransform(2, 0, 0, 2, -x * 2, -y * 2);
+    draw(g);
+    if (pale) {
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = pale;
+      g.fillRect(x, y, w, h);
+    }
+    layers.set(key, c);
+  }
+  return (ctx) => ctx.drawImage(c, x, y, w, h);
+}
+
+function backdrop(lit) {
+  return cached(`room-${lit}`, 0, 0, 960, 540, (g) => {
+    cached(`wall-${lit}`, 0, 0, 960, 540, (w) => drawRoom(w, 960, 540, { wake: lit ? null : 0, t: 0 }), PALE)(g);
+    cached("decor", 0, 0, 960, 540, (d) => {
+      drawDecor(d, { t: 0 });
+      drawClutter(d);
+    }, PALE_FURNITURE)(g);
+  });
+}
+
+function stand(on) {
+  return cached(`stand-${on}`, 330, 270, 150, 120, (g) => drawNightstand(g, { wake: on ? null : 0 }), PALE_FURNITURE);
+}
+
+let windowLayer = null;
+
+export function drawPaleWindow(ctx, state) {
+  if (!windowLayer) {
+    windowLayer = document.createElement("canvas");
+    windowLayer.width = 480;
+    windowLayer.height = 320;
+  }
+  const g = windowLayer.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, 480, 320);
+  g.setTransform(2, 0, 0, 2, -164 * 2, -60 * 2);
+  drawWindow(g, state);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = PALE;
+  g.fillRect(164, 60, 240, 160);
+  ctx.drawImage(windowLayer, 164, 60, 240, 160);
+}
+
+let filmLayer = null;
+function film(ctx, W, H) {
+  if (!filmLayer) {
+    filmLayer = document.createElement("canvas");
+    filmLayer.width = W * 2;
+    filmLayer.height = H * 2;
+    const g = filmLayer.getContext("2d");
+    g.scale(2, 2);
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+    v.addColorStop(0, "rgba(40, 30, 20, 0)");
+    v.addColorStop(1, "rgba(40, 30, 20, 0.16)");
+    g.fillStyle = v;
+    g.fillRect(0, 0, W, H);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 0.04;
+    g.fillStyle = grain(g);
+    g.fillRect(0, 0, W * 2, H * 2);
+  }
+  ctx.drawImage(filmLayer, 0, 0, W, H);
+}
+
 export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   const w = state.wake;
   const cam = cameraFor(w);
   ctx.save();
   applyCamera(ctx, W, H, cam);
-  drawRoom(ctx, W, H, state);
-  drawWindow(ctx, state);
-  layer(ctx, state, "exit", () => drawExit(ctx, state));
-  layer(ctx, state, "books", () => drawBooks(ctx));
-  layer(ctx, state, "mirror", () => drawMirror(ctx, state));
-  drawDecor(ctx, state);
-  drawClutter(ctx);
-  layer(ctx, state, "bed", () => drawBed(ctx, state));
-  drawNightstand(ctx, state);
+  backdrop(!(w != null && w < WAKE.phone))(ctx);
+  oval(ctx, 840, 438, 4, 2, state.t % 90 < 45 ? "#bfeee6" : "#9cc4be", 0);
+  drawPaleWindow(ctx, state);
+  const exitKey = `exit-${Boolean(state.exitOpen)}-${Boolean(state.badgeTaken)}`;
+  layer(ctx, state, "exit", () => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(ctx));
+  layer(ctx, state, "books", () => cached("books", 455, 165, 140, 100, drawBooks)(ctx));
+  layer(ctx, state, "mirror", () => cached(`mirror-${Boolean(state.mirrorUsed)}`, 600, 124, 92, 158, (g) => drawMirror(g, state))(ctx));
+  layer(ctx, state, "bed", () => (w != null ? drawBed(ctx, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(ctx)));
+  stand(w == null || w > WAKE.phone)(ctx);
   layer(ctx, state, "phone", () => drawPhone(ctx, state));
   layer(ctx, state, "badge", () => drawBadge(ctx, state));
 
@@ -665,6 +815,8 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
     }, null, () => {});
   }
 
+  cached("foreground", 0, 450, 960, 90, drawForeground)(ctx);
+
   // Morning dimness that lifts as Fox wakes.
   if (w != null) {
     const dim = lerp(0.32, 0, ease((w - WAKE.phone) / (WAKE.out - WAKE.phone)));
@@ -674,6 +826,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
     }
   }
   ctx.restore();
+  film(ctx, W, H);
 
   if (w != null) {
     const bars = w > WAKE.stand ? 1 - ease((w - WAKE.stand) / (WAKE.end - WAKE.stand)) : ease(w / 30);
@@ -687,4 +840,8 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
       ctx.fillRect(0, 0, W, H);
     }
   }
+}
+
+export function drawPaleNightstand(ctx, state) {
+  stand(state.wake == null || state.wake > WAKE.phone)(ctx);
 }

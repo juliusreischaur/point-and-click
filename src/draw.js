@@ -1,5 +1,5 @@
-import { drawFox } from "./fox.js?v=fox-clean";
-import * as home from "./home.js?v=fox-clean";
+import { drawFox } from "./fox.js?v=fox-film";
+import * as home from "./home.js?v=fox-film";
 
 export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
@@ -405,7 +405,7 @@ function drawHeldTag(ctx, x, y, rot = -0.2) {
   ctx.rotate(rot);
   ctx.beginPath();
   ctx.rect(-18, -10, 36, 20);
-  strokeFill(ctx, "#e6d38a", 2);
+  strokeFill(ctx, "#e6d38a", 1.3);
   ctx.fillStyle = "#8a3030";
   ctx.fillRect(-18, -10, 36, 6);
   ctx.strokeStyle = INK;
@@ -684,14 +684,14 @@ export function drawInspectable(ctx, W, H, id, state) {
   }
   const homeArt = {
     bed: [200, 290, 0.85, () => home.drawBed(ctx, { ...state, wake: null })],
-    phone: [400, 320, 1.5, () => { home.drawNightstand(ctx, state); home.drawPhone(ctx, { ...state, wake: null }); }],
+    phone: [400, 320, 1.5, () => { home.drawPaleNightstand(ctx, { ...state, wake: null }); home.drawPhone(ctx, { ...state, wake: null }); }],
     "phone-ring": [394, 284, 2.6, () => home.drawPhone(ctx, { ...state, wake: WAKE.phone + (state.t % 100) })],
     books: [522, 218, 1.6, () => home.drawBooks(ctx)],
     mirror: [646, 203, 1.2, () => home.drawMirror(ctx, state)],
     badge: [552, 460, 2, () => home.drawBadge(ctx, { ...state, badgeTaken: false })],
     exit: [778, 216, 0.85, () => home.drawExit(ctx, { ...state, exitOpen: false })],
     "exit-open": [778, 222, 0.8, () => home.drawExit(ctx, { ...state, exitOpen: state.t % 120 >= 60 })],
-    window: [284, 136, 1.15, () => home.drawWindow(ctx, { ...state, wake: null })],
+    window: [284, 136, 1.15, () => home.drawPaleWindow(ctx, { ...state, wake: null })],
   }[id];
   if (homeArt) {
     const [cx, cy, scale, draw] = homeArt;

@@ -1,4 +1,4 @@
-import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-clean";
+import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-film";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-clean";
+} from "./audio.js?v=fox-film";
 import {
   backFromThird,
   badgeLabel,
@@ -54,7 +54,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-clean";
+} from "./lines.js?v=fox-film";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
