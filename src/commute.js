@@ -62,8 +62,8 @@ export const DRIVE_SOUNDS = [
 export const LOT_START_X = 470;
 
 const SCREEN = { x: 430, y: 262, w: 330, h: 236 };
-export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 452, y: 404, w: 286, h: 72 };
-export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 452, y: 404, w: 286, h: 72 };
+export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 477, y: 411, w: 236, h: 60 };
+export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 477, y: 411, w: 236, h: 60 };
 
 const LOT_CAR = { x: 250, y: 362, scale: 0.95 };
 
@@ -684,47 +684,124 @@ function drawDashboard(ctx) {
       rr(ctx, vx, 380, 60, 22, 8, "#2e3034", 2.5);
       for (let i = 1; i < 3; i++) line(ctx, [[vx + 6, 380 + i * 7], [vx + 54, 380 + i * 7]], "#55585e", 2);
     }
-    // Glove box.
+    // Glove box, jammed open with papers.
     rr(ctx, 790, 430, 150, 80, 10, "#45484e", 2.5);
-    line(ctx, [[850, 446], [880, 446]], "#2e3034", 4);
+    shape(ctx, [[796, 432], [934, 432], [930, 446], [800, 446]], "#25272b", 0);
+    shape(ctx, [[806, 428], [850, 420], [856, 446], [810, 448]], "#e8e2d2", 1.8);
+    shape(ctx, [[846, 424], [900, 430], [896, 450], [842, 446]], "#d8c8a0", 1.8);
+    shape(ctx, [[890, 426], [926, 422], [924, 446], [892, 448]], "#b8c8d0", 1.8);
+    line(ctx, [[850, 462], [880, 462]], "#2e3034", 4);
     // Small driver display.
     rr(ctx, 140, 318, 150, 34, 9, "#22252a", 3);
     text(ctx, "0 km/h", 188, 335, 13, "#cfe8e4", "center");
     text(ctx, "P", 258, 335, 15, "#7fe0d0", "center");
-    // Steering wheel.
-    const rim = () => { ctx.beginPath(); ctx.ellipse(215, 480, 128, 112, 0, 0, Math.PI * 2); };
-    ctx.save();
-    rim();
-    ctx.strokeStyle = BG_INK;
-    ctx.lineWidth = 25;
-    ctx.stroke();
-    rim();
-    ctx.strokeStyle = "#33363c";
-    ctx.lineWidth = 21;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(215, 474, 128, 112, 0, Math.PI * 1.2, Math.PI * 1.8);
-    ctx.strokeStyle = "rgba(255,255,255,0.1)";
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.restore();
-    shape(ctx, [[92, 470], [338, 470], [336, 496], [94, 496]], "#33363c", 3);
-    oval(ctx, 215, 486, 52, 38, "#3a3d44", 3.5);
-    oval(ctx, 215, 482, 10, 7, "#7fe0d0", 2);
-    // A receipt on the dash.
-    shape(ctx, [[360, 330], [400, 326], [404, 340], [364, 344]], "#efece4", 1.8);
+    drawCockpitMess(ctx);
     // Screen mount.
     shape(ctx, [[570, 490], [620, 490], [640, H], [550, H]], "#2a2c30", 3);
   });
 }
 
+function stain(ctx, x, y, rx, ry, color = "rgba(92,62,40,0.45)") {
+  oval(ctx, x, y, rx, ry, color, 0);
+  oval(ctx, x + rx * 0.6, y + ry * 0.3, rx * 0.5, ry * 0.6, color, 0);
+  oval(ctx, x - rx * 0.7, y + ry * 0.5, rx * 0.3, ry * 0.4, color, 0);
+  oval(ctx, x + rx * 1.2, y - ry * 0.4, rx * 0.12, ry * 0.25, color, 0);
+}
+
+function coffeeCup(ctx, x, y, s = 1, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(s, s);
+  shape(ctx, [[-17, -48], [17, -48], [12, 0], [-12, 0]], "#ebe5d8", 2.6);
+  shape(ctx, [[-15.5, -34], [15.5, -34], [14, -16], [-14, -16]], "#a8805c", 2);
+  oval(ctx, 4, -8, 5, 3, "rgba(110,70,40,0.45)", 0);
+  rr(ctx, -20, -56, 40, 9, 3, "#f4f0e8", 2.4);
+  rr(ctx, -14, -60, 28, 5, 2, "#e2dcd0", 2);
+  ctx.restore();
+}
+
+function paperBall(ctx, x, y, r, color = "#e6e0d0") {
+  const pts = [];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const k = r * (0.78 + ((i * 7) % 4) * 0.09);
+    pts.push([x + Math.cos(a) * k, y + Math.sin(a) * k * 0.85]);
+  }
+  shape(ctx, pts, color, 2.2);
+  line(ctx, [[x - r * 0.5, y - r * 0.2], [x - r * 0.1, y + r * 0.1], [x + r * 0.3, y - r * 0.3]], "rgba(70,60,50,0.4)", 1.8);
+  line(ctx, [[x - r * 0.1, y + r * 0.1], [x + r * 0.1, y + r * 0.5]], "rgba(70,60,50,0.4)", 1.8);
+}
+
+function wrapper(ctx, x, y, w, h, color, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  shape(ctx, [[-w / 2, -h / 2], [-w / 4, -h / 2 + 2], [0, -h / 2 - 1], [w / 4, -h / 2 + 2], [w / 2, -h / 2], [w / 2 - 3, 0], [w / 2, h / 2], [0, h / 2 - 2], [-w / 2, h / 2], [-w / 2 + 3, 0]], color, 2);
+  line(ctx, [[-w / 4, 0], [w / 4, -1]], "rgba(255,240,210,0.6)", 3);
+  ctx.restore();
+}
+
+function drawCockpitMess(ctx) {
+  // Open storage shelf where a steering wheel would be.
+  rr(ctx, 110, 380, 250, 26, 8, "#2e3034", 2.5);
+  for (let i = 1; i < 3; i++) line(ctx, [[118, 380 + i * 8.5], [352, 380 + i * 8.5]], "#55585e", 2);
+  shape(ctx, [[90, 440], [380, 440], [400, H], [70, H]], "#3a3d43", 2.8);
+  shape(ctx, [[100, 448], [370, 448], [376, 470], [94, 470]], "#2c2e33", 0);
+  // Stains and crumbs on the dash.
+  stain(ctx, 70, 340, 30, 7);
+  stain(ctx, 360, 330, 26, 6);
+  stain(ctx, 820, 336, 34, 7);
+  stain(ctx, 60, 420, 22, 14, "rgba(92,62,40,0.35)");
+  stain(ctx, 880, 490, 30, 10, "rgba(92,62,40,0.35)");
+  curve(ctx, [340, 334], [344, 360], [340, 376], "rgba(92,62,40,0.4)", 4);
+  for (const [x, y] of [[120, 340], [300, 336], [312, 344], [390, 420], [800, 414], [920, 420], [50, 380]]) oval(ctx, x, y, 2.5, 1.8, "#c8a070", 0);
+  // Scratch and tape on the dash.
+  line(ctx, [[400, 470], [412, 490], [406, 510]], "rgba(200,200,200,0.25)", 2);
+  shape(ctx, [[20, 370], [70, 364], [72, 376], [22, 382]], "#a8acb0", 1.8);
+  // Papers and receipts on top of the dash.
+  shape(ctx, [[300, 318], [380, 312], [392, 330], [306, 336]], "#efece4", 2);
+  shape(ctx, [[316, 322], [400, 324], [398, 342], [312, 340]], "#e2d6b8", 2);
+  for (let i = 0; i < 2; i++) line(ctx, [[326, 328 + i * 5], [380, 329 + i * 5]], "rgba(80,70,60,0.35)", 1.6);
+  wrapper(ctx, 80, 330, 44, 14, "#c85a4a", -0.2);
+  paperBall(ctx, 118, 326, 11);
+  // Coffee cup on the dash.
+  coffeeCup(ctx, 46, 336, 0.8, -0.08);
+  // Right side of the dash.
+  shape(ctx, [[790, 318], [860, 320], [866, 338], [786, 336]], "#d8d0bc", 2);
+  coffeeCup(ctx, 900, 340, 0.75, 1.45);
+  wrapper(ctx, 830, 326, 36, 12, "#e0b040", 0.25);
+  paperBall(ctx, 940, 330, 10, "#9ab0c0");
+  // Trash piled in the shelf.
+  shape(ctx, [[120, 470], [200, 456], [214, 500], [126, 510]], "#c8a878", 2.4);
+  line(ctx, [[130, 480], [200, 470]], "rgba(90,60,40,0.4)", 2);
+  coffeeCup(ctx, 250, 520, 1.05, 0.12);
+  shape(ctx, [[290, 470], [350, 476], [344, 530], [284, 524]], "#e8e2d2", 2.4);
+  oval(ctx, 318, 498, 12, 8, "#c85a4a", 1.8);
+  paperBall(ctx, 190, 520, 18, "#e6e0d0");
+  paperBall(ctx, 370, 500, 14, "#b8c8a0");
+  wrapper(ctx, 230, 470, 46, 14, "#4a8ab8", -0.35);
+  wrapper(ctx, 300, 456, 40, 12, "#e0b040", 0.2);
+  // Can lying on its side.
+  ctx.save();
+  ctx.translate(150, 500);
+  ctx.rotate(-0.4);
+  rr(ctx, -22, -10, 44, 20, 5, "#6a9a6a", 2.4);
+  oval(ctx, 22, 0, 4, 10, "#c8ccd0", 2);
+  ctx.restore();
+  // A receipt stuck in the vent.
+  shape(ctx, [[300, 384], [330, 382], [334, 420], [306, 424]], "#f2eee6", 1.8);
+  line(ctx, [[310, 396], [326, 395]], "rgba(80,70,60,0.35)", 1.6);
+  line(ctx, [[311, 404], [324, 403]], "rgba(80,70,60,0.35)", 1.6);
+}
+
 function drawFoxPaw(ctx, t) {
   const b = Math.sin(t / 40) * 1.5;
   withInk(INK, 1, () => {
-    noodle(ctx, [20, 580], [60, 520 + b], [84, 478 + b], OVERALL, 34, 3);
-    noodle(ctx, [76, 492 + b], [80, 485 + b], [84, 478 + b], OVERALL_DARK, 36, 0);
-    oval(ctx, 90, 466 + b, 20, 22, "#4a3a32", 3, 0.2);
-    oval(ctx, 106, 470 + b, 8, 6, "#4a3a32", 2.5);
+    noodle(ctx, [-10, 580], [30, 540 + b], [70, 520 + b], OVERALL, 34, 3);
+    noodle(ctx, [56, 527 + b], [63, 523 + b], [70, 520 + b], OVERALL_DARK, 36, 0);
+    oval(ctx, 88, 512 + b, 22, 17, "#4a3a32", 3, -0.3);
+    oval(ctx, 100, 524 + b, 8, 6, "#4a3a32", 2.5);
   });
 }
 
@@ -761,34 +838,38 @@ export function drawScreenButton(ctx, b, label, icon, t, glowing = true) {
     ctx.shadowColor = `rgba(127,240,220,${0.6 + 0.4 * pulse})`;
     ctx.shadowBlur = (14 + 12 * pulse) * (ctx.getTransform().a || 1);
     ctx.beginPath();
-    ctx.roundRect(b.x, b.y, b.w, b.h, 14);
+    ctx.roundRect(b.x, b.y, b.w, b.h, 12);
     ctx.fillStyle = "#5fd8c4";
     ctx.fill();
     ctx.restore();
   }
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(b.x, b.y, b.w, b.h, 14);
+  ctx.roundRect(b.x, b.y, b.w, b.h, 12);
   ctx.fillStyle = vgrad(ctx, b.y, b.y + b.h, [[0, lerpColor("#7fe8d6", "#a8f4e6", pulse)], [1, "#4cc4b0"]]);
   ctx.fill();
   ctx.strokeStyle = "#e6fffa";
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
-  const ix = b.x + 40, iy = b.y + b.h / 2;
+  const ix = b.x + 34, iy = b.y + b.h / 2;
+  ctx.save();
+  ctx.translate(ix, iy);
+  ctx.scale(0.82, 0.82);
   ctx.fillStyle = "#1d3a38";
   if (icon === "work") {
     ctx.beginPath();
-    ctx.roundRect(ix - 15, iy - 8, 30, 20, 4);
+    ctx.roundRect(-15, -8, 30, 20, 4);
     ctx.fill();
     ctx.strokeStyle = "#1d3a38";
     ctx.lineWidth = 3;
-    ctx.strokeRect(ix - 6, iy - 14, 12, 6);
+    ctx.strokeRect(-6, -14, 12, 6);
   } else {
-    poly(ctx, [[ix - 9, iy - 13], [ix + 13, iy], [ix - 9, iy + 13]]);
+    poly(ctx, [[-9, -13], [13, 0], [-9, 13]]);
     ctx.fill();
   }
-  text(ctx, label, b.x + b.w / 2 + 16, iy + 1, 26, "#16302e", "center");
+  ctx.restore();
+  text(ctx, label, b.x + b.w / 2 + 14, iy + 1, 22, "#16302e", "center");
 }
 
 export function drawCenterScreen(ctx, state, layer = null) {
@@ -818,6 +899,12 @@ export function drawCenterScreen(ctx, state, layer = null) {
 export function drawCarInterior(ctx, state, layer = null) {
   cached("windscreen", drawWindscreenView, W, 340, "rgba(220,224,232,0.15)")(ctx);
   cached("dashboard", drawDashboard)(ctx);
+  // Smudges on the windscreen.
+  ctx.save();
+  for (const [x, y, rx, ry] of [[150, 270, 60, 14], [820, 260, 50, 12], [300, 120, 18, 10], [700, 90, 12, 8]]) oval(ctx, x, y, rx, ry, "rgba(200,190,170,0.12)", 0);
+  line(ctx, [[860, 120], [840, 150], [850, 176], [830, 200]], "rgba(230,236,245,0.3)", 1.6);
+  line(ctx, [[840, 150], [816, 146]], "rgba(230,236,245,0.3)", 1.4);
+  ctx.restore();
   // Faint reflection on the glass.
   ctx.save();
   ctx.fillStyle = "rgba(220,230,255,0.05)";

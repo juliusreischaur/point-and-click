@@ -1,7 +1,57 @@
-import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-miserable";
+import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-miserable";
 import { drawFoxHead, OVERALL } from "./fox.js?v=fox-miserable";
 
-export const FOX_CAR = { body: "#6f9a8e", light: "#8db3a7", dark: "#567d73", worn: true };
+export const FOX_CAR = { body: "#7d9a90", light: "#9aafa6", dark: "#647d75", worn: true };
+
+const DIRT = "rgba(96,78,58,0.42)";
+const DIRT_DARK = "rgba(74,60,46,0.5)";
+const RUST = "rgba(140,84,52,0.6)";
+const SCUFF = "rgba(236,232,220,0.55)";
+const CREASE = "rgba(40,50,48,0.5)";
+
+function dent(ctx, x, y, rx, ry) {
+  oval(ctx, x, y, rx, ry, "rgba(40,52,50,0.28)", 0, -0.2);
+  oval(ctx, x + rx * 0.25, y + ry * 0.3, rx * 0.6, ry * 0.5, "rgba(220,230,224,0.22)", 0, -0.2);
+  curve(ctx, [x - rx, y], [x - rx * 0.3, y - ry * 1.3], [x + rx * 0.7, y - ry * 0.6], CREASE, 2.6);
+}
+
+function grime(ctx, x0, x1, y0, y1, seed) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, "rgba(96,78,58,0)");
+  g.addColorStop(1, "rgba(96,78,58,0.6)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const rnd = seeded(seed);
+  for (let i = 0; i < 46; i++) {
+    const x = lerp(x0, x1, rnd());
+    const y = lerp(y0, y1, Math.sqrt(rnd()));
+    const r = 1 + rnd() * 3.2;
+    oval(ctx, x, y, r * 1.4, r, rnd() > 0.5 ? DIRT : DIRT_DARK, 0);
+  }
+}
+
+function scuffs(ctx, x, y, len, n = 3) {
+  for (let i = 0; i < n; i++) {
+    const o = i * 3.5;
+    curve(ctx, [x + i * 3, y + o], [x + len / 2, y + o - 2], [x + len - i * 4, y + o + 1], i % 2 ? CREASE : SCUFF, 2.2);
+  }
+}
+
+function trashCup(ctx, x, y, s = 1, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(s, s);
+  shape(ctx, [[-6, -14], [6, -14], [4.5, 0], [-4.5, 0]], "#e6e0d2", 2);
+  shape(ctx, [[-5.5, -10], [5.5, -10], [5, -5], [-5, -5]], "#a07a58", 0);
+  shape(ctx, [[-7, -17], [7, -17], [7, -14], [-7, -14]], "#f2eee6", 1.8);
+  ctx.restore();
+}
+
+function crumpled(ctx, x, y, r, color) {
+  shape(ctx, [[x - r, y], [x - r * 0.5, y - r * 0.8], [x + r * 0.3, y - r], [x + r, y - r * 0.2], [x + r * 0.6, y + r * 0.6], [x - r * 0.4, y + r * 0.7]], color, 1.8);
+  line(ctx, [[x - r * 0.4, y - r * 0.3], [x + r * 0.1, y + r * 0.1], [x + r * 0.5, y - r * 0.2]], "rgba(60,50,40,0.35)", 1.4);
+}
 
 const GLASS = "#3d4a5c";
 
@@ -10,9 +60,9 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.roundRect(x, y, w, h, r);
 }
 
-function wheel(ctx, x, spin) {
+function wheel(ctx, x, spin, worn = false) {
   oval(ctx, x, -30, 30, 30, "#24262a", 3);
-  oval(ctx, x, -30, 19, 19, "#b9bec4", 2.2);
+  oval(ctx, x, -30, 19, 19, worn ? "#9c9a94" : "#b9bec4", 2.2);
   ctx.save();
   ctx.translate(x, -30);
   ctx.rotate(spin);
@@ -22,6 +72,11 @@ function wheel(ctx, x, spin) {
   }
   ctx.restore();
   oval(ctx, x, -30, 5, 5, "#d6dadf", 1.6);
+  if (worn) {
+    oval(ctx, x - 8, -24, 7, 4, DIRT, 0, 0.4);
+    oval(ctx, x + 9, -38, 5, 3, DIRT, 0, -0.3);
+    curve(ctx, [x - 16, -36], [x - 14, -44], [x - 6, -47], SCUFF, 2.2);
+  }
 }
 
 function cabinPath(ctx) {
@@ -86,7 +141,7 @@ function drawSeatedFox(ctx, t) {
   ctx.restore();
 }
 
-function openDoor(ctx, open, { body, dark }) {
+function openDoor(ctx, open, { body, dark, worn }) {
   // Hinged at the front, swinging out toward the viewer.
   const hinge = 96;
   const free = lerp(-19, 140, open);
@@ -99,7 +154,15 @@ function openDoor(ctx, open, { body, dark }) {
   const quad = (pts) => pts.map(([x, y]) => map(x, y));
   shape(ctx, quad([[-19, -151], [28, -151], [62, -132], [96, -98], [92, -32], [-19, -32]]), open > 0.5 ? dark : body, 3.5);
   shape(ctx, quad([[-14, -100], [-14, -146], [26, -146], [58, -128], [88, -100]]), "rgba(110,128,150,0.75)", 2.4);
-  if (open > 0.5) shape(ctx, quad([[-8, -90], [80, -90], [78, -42], [-8, -42]]), "#4a5058", 2);
+  if (open > 0.5) {
+    shape(ctx, quad([[-8, -90], [80, -90], [78, -42], [-8, -42]]), "#4a5058", 2);
+    if (worn) {
+      shape(ctx, quad([[4, -66], [70, -66], [68, -48], [6, -48]]), "#353a42", 1.8);
+      shape(ctx, quad([[14, -76], [30, -74], [28, -60], [14, -60]]), "#d8d0bc", 1.6);
+      shape(ctx, quad([[40, -80], [52, -80], [52, -60], [40, -60]]), "#b85a4a", 1.6);
+      shape(ctx, quad([[0, -86], [30, -84], [24, -76], [4, -78]]), "rgba(90,64,44,0.45)", 0);
+    }
+  }
 }
 
 export function drawCarDoor(ctx, x, y, { scale = 1, facing = 1, colors = FOX_CAR, door = 0, tilt = 0 } = {}) {
@@ -148,8 +211,26 @@ export function drawCar(ctx, x, y, opts = {}) {
       ctx.fillRect(-32, -171, 28, 2.5);
     }
 
-    flat(ctx, () => cabinPath(ctx), body, 3.5, () => softShade(ctx, () => cabinPath(ctx), -100, -156, 60, -96, 0.12));
+    flat(ctx, () => cabinPath(ctx), body, 3.5, () => {
+      softShade(ctx, () => cabinPath(ctx), -100, -156, 60, -96, 0.12);
+      if (colors.worn) {
+        oval(ctx, -40, -152, 40, 5, "rgba(230,230,220,0.25)", 0);
+        oval(ctx, -118, -104, 8, 4, RUST, 0);
+      }
+    });
     flat(ctx, () => rearWindow(ctx), GLASS, 2.6, () => {
+      if (colors.worn) {
+        // Clutter piled on the back seat.
+        shape(ctx, [[-104, -98], [-100, -118], [-74, -122], [-70, -98]], "#b8946c", 2);
+        shape(ctx, [[-72, -98], [-68, -112], [-40, -110], [-36, -98]], "#7a8a9a", 2);
+        crumpled(ctx, -58, -114, 7, "#e0d8c4");
+        crumpled(ctx, -86, -122, 5, "#c86a5a");
+        trashCup(ctx, -34, -100, 0.9, 0.3);
+        ctx.fillStyle = "rgba(60,74,92,0.35)";
+        ctx.fillRect(-120, -150, 100, 60);
+        ctx.fillStyle = "rgba(120,104,84,0.25)";
+        ctx.fillRect(-120, -108, 100, 10);
+      }
       line(ctx, [[-90, -100], [-60, -146]], "rgba(200,220,240,0.22)", 10);
     });
 
@@ -160,9 +241,25 @@ export function drawCar(ctx, x, y, opts = {}) {
       softShade(ctx, () => bodyPath(ctx), -100, -100, 80, -24, 0.14);
       weather(ctx, () => bodyPath(ctx), -176, -104, 352, 82, colors.worn ? 1 : 0.4);
       if (colors.worn) {
-        curve(ctx, [-140, -62], [-128, -56], [-118, -60], "rgba(40,50,48,0.35)", 2.4);
-        curve(ctx, [120, -50], [132, -54], [142, -50], "rgba(40,50,48,0.3)", 2);
-        oval(ctx, -60, -40, 14, 3, "rgba(120,100,80,0.3)", 0);
+        // Faded, mismatched paint.
+        oval(ctx, -60, -78, 46, 12, "rgba(225,228,218,0.2)", 0);
+        oval(ctx, 40, -70, 36, 14, "rgba(225,228,218,0.16)", 0);
+        shape(ctx, [[104, -96], [150, -90], [160, -60], [112, -62]], "rgba(150,150,146,0.55)", 0);
+        line(ctx, [[104, -96], [112, -62], [160, -60]], "rgba(60,60,60,0.25)", 2);
+        dent(ctx, -58, -64, 16, 9);
+        dent(ctx, 30, -58, 12, 7);
+        dent(ctx, -150, -60, 9, 6);
+        scuffs(ctx, -90, -50, 40);
+        scuffs(ctx, 0, -74, 34, 2);
+        scuffs(ctx, 120, -70, 30);
+        curve(ctx, [-140, -62], [-128, -56], [-118, -60], CREASE, 2.6);
+        curve(ctx, [120, -50], [132, -54], [142, -50], CREASE, 2.4);
+        for (const [x, y, r] of [[-80, -36, 7], [-150, -40, 6], [70, -38, 6], [150, -42, 5], [-30, -40, 4]]) {
+          oval(ctx, x, y, r * 1.5, r * 0.7, RUST, 0);
+          oval(ctx, x + 2, y + 1, r * 0.7, r * 0.35, "rgba(100,58,36,0.6)", 0);
+        }
+        grime(ctx, -180, 180, -70, -22, 7);
+        for (const [x, len] of [[-70, 18], [-40, 12], [20, 16], [60, 10]]) line(ctx, [[x, -98], [x + 1, -98 + len]], "rgba(96,78,58,0.3)", 3);
       }
     });
 
@@ -175,6 +272,12 @@ export function drawCar(ctx, x, y, opts = {}) {
     shape(ctx, [[140, -84], [166, -76], [168, -70], [138, -78]], lights ? "#fff6d8" : "#dfe6ea", 2);
     shape(ctx, [[-170, -80], [-150, -84], [-150, -76], [-171, -72]], lights ? "#ff5a4a" : "#b84a42", 2);
     line(ctx, [[-150, -30], [150, -30]], "#2e3238", 5);
+    if (colors.worn) {
+      // Duct tape holding the rear bumper.
+      shape(ctx, [[-170, -50], [-146, -56], [-144, -48], [-168, -42]], "#a8acb0", 1.8);
+      shape(ctx, [[-168, -42], [-150, -54], [-146, -50], [-164, -38]], "#9a9ea2", 1.6);
+      line(ctx, [[150, -80], [156, -74], [152, -70]], CREASE, 1.8);
+    }
 
     // Front door.
     if (door > 0.01) {
@@ -185,6 +288,14 @@ export function drawCar(ctx, x, y, opts = {}) {
         fillInk(ctx, "#555b64", 2);
         roundRect(ctx, -10, -66, 52, 14, 6);
         fillInk(ctx, "#555b64", 2);
+        if (colors.worn) {
+          oval(ctx, 18, -60, 9, 3, "rgba(90,64,44,0.5)", 0);
+          shape(ctx, [[62, -84], [96, -84], [94, -34], [66, -34]], "#3a3f46", 2);
+          trashCup(ctx, 72, -84, 0.8, -0.1);
+          trashCup(ctx, 60, -36, 1, 1.3);
+          crumpled(ctx, 44, -40, 6, "#e0d8c4");
+          crumpled(ctx, 76, -42, 5, "#d0a040");
+        }
         if (driver) withInk(INK, 1.3, () => drawSeatedFox(ctx, t));
       });
       if (!opts.deferDoor) openDoor(ctx, door, colors);
@@ -194,13 +305,18 @@ export function drawCar(ctx, x, y, opts = {}) {
         ctx.fillStyle = "#2a303a";
         ctx.fill();
         if (driver) withInk(INK, 1.3, () => drawSeatedFox(ctx, t));
+        if (colors.worn) {
+          shape(ctx, [[50, -98], [56, -108], [92, -108], [92, -98]], "#2a2e34", 0);
+          trashCup(ctx, 62, -106, 0.8, 0.15);
+          crumpled(ctx, 74, -108, 4.5, "#e0d8c4");
+        }
         ctx.fillStyle = "rgba(60,74,92,0.28)";
         ctx.fillRect(-20, -150, 120, 60);
         line(ctx, [[10, -100], [40, -146]], "rgba(200,220,240,0.2)", 10);
       });
       line(ctx, [[98, -98], [92, -32]], null, 2.4);
       line(ctx, [[-6, -88], [8, -88]], "#2e3238", 4);
-      oval(ctx, 84, -104, 9, 5, body, 2.2);
+      oval(ctx, 84, -104, 9, 5, colors.worn ? "#8e9092" : body, 2.2, colors.worn ? 0.25 : 0);
     }
 
     for (const wx of [-108, 108]) {
@@ -208,7 +324,7 @@ export function drawCar(ctx, x, y, opts = {}) {
       ctx.arc(wx, -30, 36, Math.PI, 0);
       ctx.fillStyle = "#1e2024";
       ctx.fill();
-      wheel(ctx, wx, spin);
+      wheel(ctx, wx, spin, colors.worn);
     }
   });
   if (lights) {
@@ -264,6 +380,13 @@ export function drawCarRear(ctx, x, y, scale, colors, opts = {}) {
       ctx.closePath();
     };
     flat(ctx, glass, GLASS, 2.6, () => {
+      if (colors.worn) {
+        shape(ctx, [[-70, -102], [-66, -116], [-10, -112], [10, -118], [70, -114], [72, -102]], "#4a4e56", 0);
+        crumpled(ctx, 30, -116, 8, "#e0d8c4");
+        crumpled(ctx, 50, -114, 6, "#c86a5a");
+        trashCup(ctx, 8, -112, 1, -0.4);
+        shape(ctx, [[-68, -104], [-64, -124], [-50, -126], [-48, -104]], "#b8946c", 1.8);
+      }
       if (driver) {
         withInk(INK, 1.2, () => {
           ctx.save();
@@ -279,6 +402,11 @@ export function drawCarRear(ctx, x, y, scale, colors, opts = {}) {
         ctx.fillRect(-80, -160, 160, 60);
       }
       line(ctx, [[10, -104], [40, -154]], "rgba(200,220,240,0.2)", 10);
+      if (colors.worn) {
+        ctx.fillStyle = "rgba(120,104,84,0.3)";
+        ctx.fillRect(-80, -112, 160, 10);
+        line(ctx, [[-60, -140], [-48, -132], [-52, -124]], "rgba(220,230,240,0.4)", 1.6);
+      }
     });
     const shell = () => roundRect(ctx, -100, -104, 200, 84, 22);
     flat(ctx, shell, body, 3.5, () => {
@@ -287,6 +415,16 @@ export function drawCarRear(ctx, x, y, scale, colors, opts = {}) {
       ctx.fillStyle = dark;
       ctx.fillRect(-100, -46, 200, 30);
       weather(ctx, shell, -100, -104, 200, 84, colors.worn ? 1 : 0.4);
+      if (colors.worn) {
+        oval(ctx, -50, -66, 34, 10, "rgba(225,228,218,0.2)", 0);
+        shape(ctx, [[40, -76], [100, -76], [100, -46], [46, -48]], "rgba(150,150,146,0.5)", 0);
+        dent(ctx, -56, -62, 14, 8);
+        dent(ctx, 66, -60, 10, 6);
+        scuffs(ctx, -80, -50, 36);
+        scuffs(ctx, 36, -70, 40, 2);
+        for (const [x, y, r] of [[-84, -40, 6], [-30, -36, 5], [40, -38, 6], [86, -44, 5]]) oval(ctx, x, y, r * 1.5, r * 0.7, RUST, 0);
+        grime(ctx, -100, 100, -64, -20, 19);
+      }
     });
     roundRect(ctx, -88, -86, 176, 8, 4);
     fillInk(ctx, "#ff5a4a", 1.8);
@@ -294,7 +432,12 @@ export function drawCarRear(ctx, x, y, scale, colors, opts = {}) {
     fillInk(ctx, "#e8e8e2", 1.8);
     ctx.fillStyle = "#3a6ea8";
     ctx.fillRect(-23, -65, 6, 12);
-    if (colors.worn) curve(ctx, [40, -56], [52, -50], [64, -54], "rgba(40,50,48,0.35)", 2.4);
+    if (colors.worn) {
+      curve(ctx, [40, -56], [52, -50], [64, -54], CREASE, 2.6);
+      oval(ctx, 6, -56, 12, 3, DIRT, 0);
+      shape(ctx, [[-98, -40], [-70, -46], [-68, -38], [-96, -32]], "#a8acb0", 1.8);
+      line(ctx, [[60, -86], [66, -82], [62, -78]], CREASE, 1.8);
+    }
     for (const s of [-1, 1]) oval(ctx, s * 96, -108, 10, 6, body, 2.2);
   });
   ctx.restore();
