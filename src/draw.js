@@ -2,6 +2,8 @@ import { drawFox } from "./fox.js?v=fox-miserable";
 import * as home from "./home.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=fox-miserable";
+import * as commute from "./commute.js";
+import { FOX_CAR, drawCar, drawCarRear } from "./car.js";
 
 const MORNING_FRAMES = {
   "frame-belly": { scratch: { kind: "belly", t: 50 } },
@@ -50,6 +52,37 @@ function wash(ctx, color, blobs) {
 }
 
 export function drawScene(ctx, W, H, state, FLOOR_Y) {
+  const c = state.commute;
+  if (c?.kind === "leave") {
+    if (c.t < commute.LEAVE.hall) {
+      const k = Math.min(1, c.t / commute.LEAVE.hall);
+      home.drawHome(ctx, W, H, { ...state, nearby: null, hover: null }, drawLayer, () => {
+        ctx.save();
+        ctx.globalAlpha = 1 - Math.max(0, (k - 0.6) / 0.4);
+        drawNix(ctx, { ...state, playerX: state.playerX + (790 - state.playerX) * k, playerY: 392 - 60 * k, facing: 1, walking: true });
+        ctx.restore();
+      }, drawHeldItem);
+      ctx.fillStyle = `rgba(0,0,0,${Math.max(0, (c.t - (commute.LEAVE.hall - 10)) / 10)})`;
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
+    commute.drawLeave(ctx, state, c.t);
+    return;
+  }
+  if (c?.kind === "drive") {
+    commute.drawDrive(ctx, state, c.t);
+    return;
+  }
+  if (state.scene === "car") {
+    commute.drawCarScene(ctx, state, drawLayer);
+    drawClickMark(ctx, state);
+    return;
+  }
+  if (state.scene === "lot") {
+    commute.drawLot(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
+    drawClickMark(ctx, state);
+    return;
+  }
   if (state.scene === "home") {
     home.drawHome(ctx, W, H, state, drawLayer, (extra) => drawLayer(ctx, state, "nix", (c = ctx) => drawNix(c, extra ? { ...state, ...extra } : state)), drawHeldItem);
     drawClickMark(ctx, state);
@@ -779,6 +812,44 @@ export function drawInspectable(ctx, W, H, id, state) {
   }
   if (id === "scene-home") {
     drawScene(ctx, 960, 540, { ...state, scene: "home", playerX: HOME_START_X, wake: null }, 392);
+    return;
+  }
+  const trip = { ...state, dressed: true, wake: null, nearby: null, hover: null };
+  const commuteShot = commute.COMMUTE_SHOTS[id];
+  const commuteLoop = {
+    "commute-leave": ["leave", commute.LEAVE.hall + (state.t % (commute.LEAVE.end - commute.LEAVE.hall))],
+    "commute-drive": ["drive", state.t % commute.DRIVE.end],
+  }[id];
+  const tripShot = commuteShot || commuteLoop;
+  if (tripShot || id === "scene-car" || id === "scene-lot" || id === "car-screen") {
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
+    if (tripShot) commute.drawCommuteShot(ctx, trip, tripShot[0], tripShot[1]);
+    else if (id === "scene-lot") drawScene(ctx, 960, 540, { ...trip, scene: "lot", playerX: commute.LOT_START_X }, 392);
+    else drawScene(ctx, 960, 540, { ...trip, scene: "car", routeChosen: id === "car-screen" && state.t % 240 >= 120 }, 392);
+    ctx.restore();
+    return;
+  }
+  const commuteArt = {
+    car: [0, -90, 0.8, () => drawCar(ctx, 0, 0, { t: state.t })],
+    "car-rear": [0, -90, 0.95, () => drawCarRear(ctx, 0, 0, 1, FOX_CAR, { driver: true, t: state.t })],
+    "car-door": [0, -90, 0.8, () => drawCar(ctx, 0, 0, { t: state.t, driver: true, lights: true, door: Math.sin((state.t % 120) / 120 * Math.PI) })],
+    elevator: [0, -10, 0.7, () => commute.drawElevator(ctx, -75, -105, 150, 210, 0.35, "-1")],
+    entrance: [795, 205, 0.9, () => commute.drawEntrance(ctx, state)],
+    charger: [595, 285, 1.3, () => commute.drawCharger(ctx, state)],
+  }[id];
+  if (commuteArt) {
+    const [cx, cy, scale, draw] = commuteArt;
+    ctx.fillStyle = "#d8d8e0";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#a8a8b0";
+    ctx.fillRect(0, H - 40, W, 40);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+    draw();
+    ctx.restore();
     return;
   }
   const shot = home.SHOTS[id];

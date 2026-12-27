@@ -727,7 +727,7 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
 
 export function drawFox(ctx, state, pose, drawItem) {
   const talking = Boolean(state.talking && state.speaker === "nix");
-  const slow = state.scene === "home";
+  const slow = state.scene === "home" || state.scene === "lot";
   const phase = state.t / (slow ? 6.6 : 3.8);
   const walk = state.walking ? Math.sin(phase) : 0;
   const dress = state.dress != null ? dressPose(state.dress) : null;

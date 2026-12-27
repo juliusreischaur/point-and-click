@@ -393,6 +393,22 @@ export function playEffect(name) {
     tone(1760, 0.1, "sine", 0.02);
     return;
   }
+  if (name === "elevator") {
+    tone(1046, 0.5, "sine", 0.06);
+    tone(784, 0.7, "sine", 0.04);
+    return;
+  }
+  if (name === "chime") {
+    tone(660, 0.14, "sine", 0.05);
+    tone(990, 0.22, "sine", 0.035);
+    return;
+  }
+  if (name === "motor") {
+    tone(90, 1.6, "sine", 0.08, 180);
+    tone(240, 1.4, "triangle", 0.02, 420);
+    noiseHit(1.2, 300, 0.06);
+    return;
+  }
   if (name === "use") {
     tone(260, 0.09, "square", 0.035, 160);
     noiseHit(0.07, 500, 0.05);

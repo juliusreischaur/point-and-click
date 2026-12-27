@@ -8,6 +8,7 @@ export function holdingTag(state) {
 
 export function lookLine(id, state) {
   if (state.scene === "home") return homeLook(id, state);
+  if (state.scene === "lot") return lotLook(id);
   if (state.scene === "third") return thirdLook(id);
   if (state.scene === "next") return nextLook(id);
   const lines = {
@@ -30,6 +31,7 @@ export function lookLine(id, state) {
 
 export function talkLine(id, state) {
   if (state.scene === "home") return homeTalk(id, state);
+  if (state.scene === "lot") return id === "nix" ? "Fox: Da wären wir. Ein neuer Tag voller strategischer Wischmopp-Einsätze." : "Keine Antwort.";
   if (state.scene === "third") return thirdTalk(id);
   if (state.scene === "next") return nextTalk(id);
   if (id === "mara") {
@@ -318,6 +320,7 @@ function thirdUse(id, state) {
 
 export const homeNothing = "Nichts da. Fox schaut trotzdem kurz hin.";
 export const homeWalk = "Du schlurfst durch dein Schlafzimmer.";
+export const lotWalk = "Du schlurfst über den Parkplatz.";
 export const badgeTaken = "Du hebst deinen Dienstausweis auf. Darauf steht HAUSMEISTER. Fox hätte lieber STRATEGE gelesen.";
 export const badgeTakenStatus = "Dienstausweis in der Hand.";
 export const badgeSelected = "Dienstausweis in der Hand. Du kannst ihn behalten oder in den Rucksack legen.";
@@ -343,7 +346,6 @@ export const phonePutLabel = "Handy in den Rucksack legen";
 export const phoneLabel = "Handy";
 export const cupboardDressed = "Fox zieht den abgetragenen blauen Overall und die schwarzen Arbeitsschuhe an. Bereit für die Arbeit. Irgendwie.";
 export const cupboardAgain = "Fox ist schon angezogen. Mehr Arbeitskleidung hat der Kleiderschrank nicht.";
-export const homeDoorDressed = "Die Tür ist offen. Fox ist angezogen und kann zum Konzern.";
 
 export function carriesBadge(state) {
   return Boolean(state.hasBadge || state.heldItem === "badge" || state.selectedItem === "badge");
@@ -362,9 +364,7 @@ function homeLook(id, state) {
       : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox sieht sie. Na ja.",
     desklamp: state.lampOn ? "Eine kleine Lampe auf der Kommode. Sie ist an." : "Eine kleine Lampe auf der Kommode. Sie ist aus.",
     badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
-    exit: state.exitOpen
-      ? (state.dressed ? homeDoorDressed : homeDoorAlready)
-      : "Die Tür mit dem smarten Schloss. Dahinter geht es zur Arbeit.",
+    exit: state.exitOpen ? homeDoorAlready : "Die Tür mit dem smarten Schloss. Dahinter geht es zur Arbeit.",
   };
   return lines[id] || "Es ist ein Ding in deinem Schlafzimmer.";
 }
@@ -391,9 +391,19 @@ function homeUse(id, state) {
   if (id === "coffee") return state.coffeeDrunk ? coffeeAgain : coffeeDrunk;
   if (id === "desklamp") return state.lampOn ? lampTurnedOff : lampTurnedOn;
   if (id === "exit") {
-    if (state.exitOpen) return state.dressed ? homeDoorDressed : homeDoorAlready;
+    if (state.exitOpen) return homeDoorAlready;
     if (!state.coffeeDrunk) return homeDoorCoffee;
-    return carriesBadge(state) ? (state.dressed ? homeDoorDressed : homeDoorOpen) : homeDoorLocked;
+    return carriesBadge(state) ? homeDoorOpen : homeDoorLocked;
   }
   return homeLook(id, state);
+}
+
+function lotLook(id) {
+  const lines = {
+    nix: "Das ist Fox. Angekommen. Begeistert ist er nicht.",
+    car: "Fox' Auto hat sich selbst eingeparkt. Es fährt besser als er und weiß das auch.",
+    charger: "Eine Ladesäule. Sie lädt schneller auf als Fox.",
+    entrance: "Der Eingang zum Konzern. Drinnen warten sehr viele Flure auf Fox.",
+  };
+  return lines[id] || "Es ist ein Ding auf dem Parkplatz.";
 }

@@ -1,0 +1,1249 @@
+import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-miserable";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=fox-miserable";
+import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js";
+
+const W = 960, H = 540;
+const FONT = "Trebuchet MS, sans-serif";
+
+export const LEAVE = {
+  hall: 50,
+  hallOpen: 120,
+  hallIn: 150,
+  hallShut: 190,
+  lift: 230,
+  liftDown: 250,
+  liftStop: 380,
+  garage: 410,
+  garageOpen: 425,
+  garageOut: 455,
+  carOpen: 560,
+  carIn: 590,
+  carShut: 630,
+  end: 680,
+};
+
+export const DRIVE = {
+  ramp: 150,
+  traffic: 300,
+  lot: 620,
+  parked: 760,
+  doorOpen: 775,
+  stepOut: 800,
+  doorShut: 850,
+  end: 900,
+};
+
+export const LEAVE_SOUNDS = [
+  ...[10, 36, 64, 92, 120, 470, 498, 526, 554].map((at) => [at, "footstep"]),
+  [LEAVE.hallOpen, "elevator"],
+  [LEAVE.hallShut, "door"],
+  [LEAVE.liftDown, "motor"],
+  [LEAVE.liftStop, "elevator"],
+  [LEAVE.garageOpen, "door"],
+  [LEAVE.carOpen - 20, "chime"],
+  [LEAVE.carOpen, "door"],
+  [LEAVE.carShut + 20, "door"],
+];
+
+export const DRIVE_SOUNDS = [
+  [20, "motor"],
+  [DRIVE.ramp, "motor"],
+  [DRIVE.traffic, "motor"],
+  [DRIVE.traffic + 110, "motor"],
+  [DRIVE.traffic + 220, "motor"],
+  [DRIVE.lot, "motor"],
+  [DRIVE.parked, "chime"],
+  [DRIVE.doorOpen, "door"],
+  [DRIVE.stepOut + 30, "footstep"],
+  [DRIVE.stepOut + 55, "footstep"],
+  [DRIVE.doorShut + 20, "door"],
+];
+
+export const LOT_START_X = 470;
+
+const SCREEN = { x: 430, y: 262, w: 330, h: 236 };
+export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 452, y: 404, w: 286, h: 72 };
+export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 452, y: 404, w: 286, h: 72 };
+
+const LOT_CAR = { x: 250, y: 362, scale: 0.95 };
+
+export const LOT_SPOTS = [
+  { id: "car", name: "Auto", x: 86, y: 196, w: 330, h: 166, approach: LOT_START_X },
+  { id: "charger", name: "Ladesäule", x: 560, y: 222, w: 56, h: 128, approach: 520 },
+  { id: "entrance", name: "Eingang", x: 700, y: 120, w: 170, h: 180, approach: 760 },
+];
+
+const OTHER_CARS = [
+  { body: "#9aa3ad", light: "#b4bcc4", dark: "#7f8892" },
+  { body: "#b8a48c", light: "#cdbba4", dark: "#9c8a74" },
+  { body: "#8c7f9a", light: "#a397b0", dark: "#736780" },
+  { body: "#a9847c", light: "#bf9c94", dark: "#8e6c66" },
+  { body: "#c4c6c8", light: "#d8dadc", dark: "#a6a8aa" },
+  { body: "#7f8ea6", light: "#97a5bb", dark: "#68768c" },
+];
+
+// ---------- helpers ----------
+
+const layers = new Map();
+function cached(key, draw, w = W, h = H, pale = null) {
+  let c = layers.get(key);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = w * 2;
+    c.height = h * 2;
+    const g = c.getContext("2d");
+    g.scale(2, 2);
+    draw(g);
+    if (pale) {
+      g.globalCompositeOperation = "source-atop";
+      g.fillStyle = pale;
+      g.fillRect(0, 0, w, h);
+    }
+    layers.set(key, c);
+  }
+  return (ctx, x = 0, y = 0) => ctx.drawImage(c, x, y, w, h);
+}
+
+function bg(fn) {
+  withInk(BG_INK, 0.38, fn);
+}
+function prop(fn) {
+  withInk(BG_INK, 0.52, fn);
+}
+
+function rr(ctx, x, y, w, h, r, fill, width = 3) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  fillInk(ctx, fill, width);
+}
+
+function text(ctx, str, x, y, size, color, align = "left", weight = "bold") {
+  ctx.save();
+  ctx.shadowColor = "transparent";
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+function glow(ctx, x, y, r, color, alpha = 0.5, sy = 1) {
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  ctx.translate(x, y);
+  ctx.scale(1, sy);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(${color},${alpha})`);
+  g.addColorStop(1, `rgba(${color},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.restore();
+}
+
+function vgrad(ctx, y0, y1, stops) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  for (const [o, c] of stops) g.addColorStop(o, c);
+  return g;
+}
+
+function grime(ctx, amount = 1) {
+  weather(ctx, () => poly(ctx, [[0, 0], [W, 0], [W, H], [0, H]]), 0, 0, W, H, amount);
+}
+
+const lightMaps = new Map();
+function light(ctx, key, base, spots = [], nearby = null) {
+  let c = lightMaps.get(key);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = W / 2;
+    c.height = H / 2;
+    const g = c.getContext("2d");
+    g.scale(0.5, 0.5);
+    g.fillStyle = base;
+    g.fillRect(0, 0, W, H);
+    for (const [x, y, r, color, sy = 1] of spots) {
+      g.save();
+      g.translate(x, y);
+      g.scale(1, sy);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+      gr.addColorStop(0, color);
+      gr.addColorStop(1, color.replace(/[\d.]+\)$/, "0)"));
+      g.fillStyle = gr;
+      g.fillRect(-r, -r, r * 2, r * 2);
+      g.restore();
+    }
+    lightMaps.set(key, c);
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  if (nearby && Object.keys(nearby).length) {
+    const m = (lightMaps.get("__lift") || document.createElement("canvas"));
+    lightMaps.set("__lift", m);
+    m.width = W / 2;
+    m.height = H / 2;
+    const g = m.getContext("2d");
+    g.drawImage(c, 0, 0);
+    g.scale(0.5, 0.5);
+    g.globalCompositeOperation = "lighten";
+    for (const n of Object.values(nearby)) {
+      if (!n.glow) continue;
+      g.globalAlpha = 0.45 + 0.35 * n.k;
+      g.drawImage(n.glow.canvas, n.glow.x0, n.glow.y0);
+    }
+    c = m;
+  }
+  ctx.drawImage(c, 0, 0, W, H);
+  ctx.restore();
+}
+
+let filmLayer = null;
+function film(ctx) {
+  if (!filmLayer) {
+    filmLayer = document.createElement("canvas");
+    filmLayer.width = W * 2;
+    filmLayer.height = H * 2;
+    const g = filmLayer.getContext("2d");
+    g.scale(2, 2);
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
+    v.addColorStop(0, "rgba(30, 26, 40, 0)");
+    v.addColorStop(1, "rgba(30, 26, 40, 0.22)");
+    g.fillStyle = v;
+    g.fillRect(0, 0, W, H);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 0.04;
+    g.fillStyle = grain(g);
+    g.fillRect(0, 0, W * 2, H * 2);
+  }
+  ctx.drawImage(filmLayer, 0, 0, W, H);
+}
+
+function fox(ctx, state, x, y, extra = {}) {
+  const { scale = 1, ...rest } = extra;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  withInk(INK, 1, () =>
+    drawFox(ctx, {
+      t: state.t,
+      scene: "home",
+      dressed: true,
+      playerX: 0,
+      playerY: 0,
+      facing: 1,
+      walking: false,
+      talking: false,
+      nixFacesPlayer: false,
+      nixTurnAt: null,
+      ...rest,
+    }, null, () => {}),
+  );
+  ctx.restore();
+}
+
+function camera(ctx, x, y, z) {
+  const hw = W / 2 / z, hh = H / 2 / z;
+  const cx = Math.max(hw, Math.min(W - hw, x));
+  const cy = Math.max(hh, Math.min(H - hh, y));
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(z, z);
+  ctx.translate(-cx, -cy);
+}
+
+function bars(ctx, k = 1) {
+  const bar = 30 * k;
+  if (bar <= 0) return;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, bar);
+  ctx.fillRect(0, H - bar, W, bar);
+}
+
+function fade(ctx, a) {
+  if (a <= 0) return;
+  ctx.fillStyle = `rgba(0,0,0,${clamp01(a)})`;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function cutFade(t, cuts, len = 10) {
+  let a = 0;
+  for (const c of cuts) a = Math.max(a, 1 - Math.abs(t - c) / len);
+  return a;
+}
+
+function dawnSky(ctx, y1, warmth = 0) {
+  ctx.fillStyle = vgrad(ctx, 0, y1, [
+    [0, "#3e4a70"],
+    [0.5, lerpColor("#66709a", "#7d86ac", warmth)],
+    [0.82, lerpColor("#b08a98", "#d4a29a", warmth)],
+    [1, lerpColor("#e0b09a", "#f2c8a4", warmth)],
+  ]);
+  ctx.fillRect(0, 0, W, y1);
+}
+
+function lerpColor(a, b, k) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (s) => Math.round(lerp((pa >> s) & 255, (pb >> s) & 255, k));
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+
+function skyline(ctx, base, seed, color, lit, w = W, hMax = 150) {
+  const rnd = seeded(seed);
+  let x = -10;
+  while (x < w) {
+    const tw = 30 + rnd() * 50;
+    const th = 40 + rnd() * hMax;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, base - th, tw, th);
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    ctx.fillRect(x + tw - 8, base - th, 8, th);
+    for (let wy = base - th + 8; wy < base - 6; wy += 10) {
+      for (let wx = x + 5; wx < x + tw - 12; wx += 9) {
+        if (rnd() < lit) {
+          ctx.fillStyle = "rgba(255,214,150,0.7)";
+          ctx.fillRect(wx, wy, 5, 3);
+        }
+      }
+    }
+    if (rnd() < 0.25) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + tw / 2, base - th - 14, 2, 14);
+    }
+    x += tw + rnd() * 6;
+  }
+}
+
+// ---------- elevator ----------
+
+export function drawElevator(ctx, x, y, w, h, open, floorLabel, inside = null) {
+  prop(() => {
+    rect(ctx, x - 12, y - 12, w + 24, h + 12, "#9aa0a6", 3.5);
+    rect(ctx, x - 6, y - 6, w + 12, h + 6, "#7d838a", 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.fillStyle = "#c9c2b4";
+    ctx.fillRect(x, y, w, h);
+    shape(ctx, [[x + w * 0.15, y + h * 0.08], [x + w * 0.85, y + h * 0.08], [x + w * 0.85, y + h * 0.88], [x + w * 0.15, y + h * 0.88]], "#b5ad9e", 2);
+    shape(ctx, [[x, y + h], [x + w * 0.15, y + h * 0.88], [x + w * 0.85, y + h * 0.88], [x + w, y + h]], "#6e6a66", 2);
+    line(ctx, [[x + w * 0.2, y + h * 0.55], [x + w * 0.8, y + h * 0.55]], "#e0e0dc", 4);
+    ctx.fillStyle = "#fff4d8";
+    ctx.fillRect(x + w * 0.25, y + 4, w * 0.5, 5);
+    if (inside) inside();
+    const half = w / 2;
+    const shift = half * open;
+    for (const side of [0, 1]) {
+      const dx = side ? x + half + shift : x - shift;
+      const door = () => poly(ctx, [[dx, y], [dx + half, y], [dx + half, y + h], [dx, y + h]]);
+      flat(ctx, door, "#b4b9be", 2.5, () => {
+        for (let i = 6; i < half; i += 7) line(ctx, [[dx + i, y], [dx + i, y + h]], "rgba(255,255,255,0.12)", 1.5);
+        softShade(ctx, door, dx, y, dx + half, y + h, 0.14);
+        weather(ctx, door, dx, y, half, h, 0.8);
+      });
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ink(ctx, 3);
+    rr(ctx, x + w / 2 - 24, y - 40, 48, 22, 4, "#2e3238", 2.5);
+    text(ctx, floorLabel, x + w / 2, y - 29, 13, "#ffb85a", "center");
+    rr(ctx, x + w + 22, y + h * 0.42, 18, 34, 4, "#3c4248", 2.5);
+    oval(ctx, x + w + 31, y + h * 0.42 + 17, 4, 4, open > 0 ? "#7fe0d0" : "#ffb85a", 0);
+  });
+}
+
+// ---------- hallway ----------
+
+function drawHallBg(ctx) {
+  bg(() => {
+    ctx.fillStyle = "#d8d2c4";
+    ctx.fillRect(0, 0, W, H);
+    shape(ctx, [[0, 0], [W, 0], [860, 50], [100, 50]], "#e6e1d6", 0);
+    shape(ctx, [[0, 0], [100, 50], [100, 330], [0, 420]], "#c8c2b4", 0);
+    shape(ctx, [[W, 0], [860, 50], [860, 330], [W, 420]], "#c0baac", 0);
+    const floor = [[0, 420], [100, 330], [860, 330], [W, 420], [W, H], [0, H]];
+    shape(ctx, floor, "#a8a296", 0);
+    ctx.save();
+    poly(ctx, floor);
+    ctx.clip();
+    for (let i = -12; i <= 12; i++) line(ctx, [[480 + i * 50, 330], [480 + i * 130, H]], "rgba(80,74,66,0.25)", 1.6);
+    for (const y of [350, 376, 410, 454, 510]) line(ctx, [[0, y], [W, y]], "rgba(80,74,66,0.25)", 1.6);
+    ctx.restore();
+    grime(ctx);
+    line(ctx, [[0, 0], [100, 50], [860, 50], [W, 0]], null, 3);
+    line(ctx, [[100, 50], [100, 330], [860, 330], [860, 50]], null, 3);
+    rect(ctx, 100, 320, 760, 10, "#8e887c", 2);
+    // Neighbour's door and Fox's own door.
+    for (const [dx, c] of [[150, "#c9bfae"], [330, "#c4bbaa"]]) {
+      rect(ctx, dx - 6, 114, 104, 216, "#e2dccf", 3);
+      rect(ctx, dx, 120, 92, 210, c, 3);
+      rr(ctx, dx + 74, 210, 10, 24, 3, "#3c4248", 2);
+      oval(ctx, dx + 79, 216, 2, 2, "#ff8a6a", 0);
+      line(ctx, [[dx + 79, 228], [dx + 64, 228]], "#9aa2aa", 4);
+      rect(ctx, dx + 34, 140, 24, 12, "#efe9dc", 2);
+    }
+    // Notice board.
+    rect(ctx, 452, 150, 70, 56, "#b89a74", 3);
+    rect(ctx, 460, 158, 24, 30, "#f2eee4", 1.6);
+    rect(ctx, 490, 164, 24, 26, "#e8dcb8", 1.6);
+    line(ctx, [[464, 166], [480, 166]], "#9a9488", 2);
+    line(ctx, [[464, 174], [476, 174]], "#9a9488", 2);
+    // Ceiling lights.
+    for (const lx of [280, 680]) {
+      oval(ctx, lx, 26, 40, 8, "#f4f1ea", 3);
+      oval(ctx, lx, 28, 26, 4, "#fff2cc", 0);
+    }
+    // A parcel left by the neighbour's door.
+    shadow(ctx, 290, 356, 22, 5, 0.16);
+    box(ctx, 272, 332, 34, 22, 6, -6, ["#c4a07a", "#d6b48e", "#a8865e"], 2.5);
+    // Doormats and a potted plant.
+    shape(ctx, [[150, 334], [242, 334], [236, 346], [138, 346]], "#7a6a58", 2);
+    shape(ctx, [[330, 334], [422, 334], [420, 346], [324, 346]], "#6a7a70", 2);
+    shadow(ctx, 520, 346, 16, 4, 0.16);
+    shape(ctx, [[508, 322], [532, 322], [528, 346], [512, 346]], "#c8b8a0", 2.5);
+    for (const [a, len] of [[-0.6, 28], [0, 36], [0.6, 26], [-0.25, 32]]) {
+      ctx.save();
+      ctx.translate(520, 322);
+      ctx.rotate(a);
+      oval(ctx, 0, -len / 2, 6, len / 2, "#6f8a66", 2.2);
+      ctx.restore();
+    }
+    // Smart intercom by the elevator.
+    rr(ctx, 548, 170, 22, 32, 4, "#2e3238", 2.5);
+    ctx.fillStyle = "#7fe0d0";
+    ctx.fillRect(553, 177, 12, 3);
+    ctx.fillStyle = "#9ab8ff";
+    ctx.fillRect(553, 185, 8, 3);
+    // Fire extinguisher.
+    rr(ctx, 810, 230, 18, 44, 6, "#c0503e", 2.5);
+    rect(ctx, 815, 222, 8, 8, "#3c4248", 2);
+  });
+}
+
+const HALL_LIFT = { x: 600, y: 120, w: 150, h: 210 };
+
+function drawHall(ctx, state, t) {
+  const L = LEAVE;
+  ctx.save();
+  camera(ctx, 560, 270, lerp(1, 1.15, ease((t - L.hall) / (L.lift - L.hall))));
+  cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
+  const open = ease((t - L.hallOpen) / 26) * (1 - ease((t - L.hallShut) / 28));
+  const walk = clamp01((t - L.hall) / (L.hallOpen + 20 - L.hall));
+  const step = ease((t - L.hallIn) / 36);
+  const fx = lerp(lerp(200, 600, walk), 675, step);
+  const fy = lerp(400, 322, step);
+  const sc = lerp(1, 0.86, step);
+  const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
+  const drawF = () => fox(ctx, state, fx, fy, { scale: sc, walking: walk < 1 || (step > 0 && step < 1), nixFacesPlayer: step >= 1 });
+  const { x, y, w, h } = HALL_LIFT;
+  drawElevator(ctx, x, y, w, h, open, "4", inside ? drawF : null);
+  if (!inside) drawF();
+  light(ctx, "hall", "#8a8aa4", [
+    [280, 60, 320, "rgba(255,236,200,0.9)"],
+    [680, 60, 340, "rgba(255,236,200,0.95)"],
+    [480, 420, 400, "rgba(220,210,200,0.4)", 0.4],
+  ]);
+  ctx.restore();
+}
+
+// ---------- inside the elevator ----------
+
+function drawLiftBg(ctx) {
+  bg(() => {
+    ctx.fillStyle = "#b9b2a4";
+    ctx.fillRect(0, 0, W, H);
+    shape(ctx, [[0, 0], [W, 0], [760, 70], [200, 70]], "#cfc8ba", 0);
+    shape(ctx, [[0, 0], [200, 70], [200, 400], [0, H]], "#a9a294", 0);
+    shape(ctx, [[W, 0], [760, 70], [760, 400], [W, H]], "#a39c8e", 0);
+    rect(ctx, 200, 70, 560, 330, "#c4bdb0", 0);
+    shape(ctx, [[0, H], [200, 400], [760, 400], [W, H]], "#6e6a66", 0);
+    for (let i = 1; i < 4; i++) line(ctx, [[200 + i * 140, 70], [200 + i * 140, 400]], "rgba(80,74,66,0.3)", 2);
+    grime(ctx, 1.2);
+    line(ctx, [[0, 0], [200, 70], [760, 70], [W, 0]], null, 3);
+    line(ctx, [[200, 70], [200, 400], [760, 400], [760, 70]], null, 3);
+    // Handrail.
+    line(ctx, [[220, 290], [740, 290]], null, 9);
+    line(ctx, [[220, 290], [740, 290]], "#d8d8d4", 6);
+    // Mirror strip.
+    rect(ctx, 360, 100, 240, 150, "#aebcc2", 2.5);
+    line(ctx, [[390, 230], [450, 120]], "rgba(255,255,255,0.35)", 10);
+    // Ceiling light.
+    shape(ctx, [[330, 20], [630, 20], [600, 52], [360, 52]], "#fff4d8", 3);
+    // Scratches.
+    curve(ctx, [250, 330], [270, 320], [290, 334], "rgba(60,50,40,0.3)", 2);
+    curve(ctx, [640, 360], [660, 350], [690, 362], "rgba(60,50,40,0.3)", 2);
+    // Button panel on the right wall.
+    shape(ctx, [[800, 150], [880, 120], [880, 330], [800, 320]], "#3c4248", 3);
+    for (let i = 0; i < 6; i++) {
+      const by = 170 + i * 24;
+      oval(ctx, 840, by, 7, 8, i === 5 ? "#7fe0d0" : "#6a7078", 1.5);
+    }
+  });
+}
+
+const FLOORS = ["4", "3", "2", "1", "EG", "-1"];
+
+function drawLift(ctx, state, t) {
+  const L = LEAVE;
+  const k = clamp01((t - L.liftDown) / (L.liftStop - L.liftDown));
+  const moving = k > 0 && k < 1;
+  const shake = moving ? Math.sin(t * 1.3) * 0.8 : 0;
+  const jolt = t > L.liftStop ? Math.sin(clamp01((t - L.liftStop) / 12) * Math.PI) * 3 : 0;
+  ctx.save();
+  ctx.translate(shake, jolt);
+  camera(ctx, 480, 270, 1.04);
+  cached("lift", drawLiftBg, W, H, "rgba(240,236,230,0.2)")(ctx);
+  const idx = Math.min(FLOORS.length - 1, Math.floor(k * (FLOORS.length - 1) + 0.0001));
+  prop(() => {
+    rr(ctx, 620, 96, 110, 64, 8, "#2e3238", 3);
+    text(ctx, FLOORS[idx], 690, 128, 28, "#ffb85a", "center");
+    const bob = moving ? Math.sin(t / 6) * 2 : 0;
+    shape(ctx, [[636, 118 + bob], [654, 118 + bob], [645, 136 + bob]], moving ? "#ffb85a" : "#6a5a44", 0);
+  });
+  // Light passing over the cabin as it descends.
+  if (moving) {
+    const ly = ((t * 9) % 700) - 80;
+    ctx.fillStyle = vgrad(ctx, H - ly - 40, H - ly + 40, [[0, "rgba(255,240,210,0)"], [0.5, "rgba(255,240,210,0.12)"], [1, "rgba(255,240,210,0)"]]);
+    ctx.fillRect(0, H - ly - 40, W, 80);
+  }
+  fox(ctx, state, 470, 470, { scale: 1.45, nixFacesPlayer: true, mood: "groggy" });
+  light(ctx, "lift", "#9a98aa", [[480, 40, 520, "rgba(255,240,214,1)"]]);
+  ctx.restore();
+}
+
+// ---------- underground garage ----------
+
+function drawGarageBg(ctx) {
+  bg(() => {
+    ctx.fillStyle = "#a7a8a6";
+    ctx.fillRect(0, 0, W, H);
+    shape(ctx, [[0, 0], [W, 0], [W, 70], [0, 70]], "#8e908f", 0);
+    // Ceiling beams and pipes.
+    for (let x = 0; x < W; x += 160) shape(ctx, [[x, 0], [x + 30, 0], [x + 60, 70], [x + 36, 70]], "#7c7e7e", 2);
+    line(ctx, [[0, 40], [W, 40]], "#b06a5a", 8);
+    line(ctx, [[0, 54], [W, 54]], "#8a96a2", 6);
+    rect(ctx, 0, 70, W, 250, "#b2b3ae", 0);
+    rect(ctx, 0, 250, W, 70, "#8f9a96", 0);
+    line(ctx, [[0, 250], [W, 250]], "#c9b46a", 5);
+    for (let x = 120; x < W; x += 180) line(ctx, [[x, 70], [x, 320]], "rgba(60,60,60,0.2)", 2);
+    const floor = [[0, 320], [W, 320], [W, H], [0, H]];
+    shape(ctx, floor, "#8d8f8e", 0);
+    grime(ctx, 1.4);
+    line(ctx, [[0, 70], [W, 70]], null, 3);
+    line(ctx, [[0, 320], [W, 320]], null, 3);
+    // Parking lines.
+    for (const lx of [330, 760]) shape(ctx, [[lx, 320], [lx + 8, 320], [lx + (lx - 480) * 0.5 + 14, H], [lx + (lx - 480) * 0.5, H]], "#d8d2b8", 0);
+    // Oil stains.
+    oval(ctx, 520, 470, 50, 10, "rgba(40,40,40,0.18)", 0);
+    oval(ctx, 200, 500, 30, 7, "rgba(40,40,40,0.14)", 0);
+    // Ramp sign and exit on the right.
+    shape(ctx, [[800, 110], [W, 110], [W, 320], [800, 320]], "#5c6066", 3);
+    shape(ctx, [[800, 320], [W, 250], [W, 320]], "#7a7c7c", 2);
+    rr(ctx, 820, 82, 110, 22, 4, "#3f7a5a", 2.5);
+    text(ctx, "AUSFAHRT →", 875, 93, 12, "#f2f2ea", "center");
+    // Ceiling lamps.
+    for (const lx of [250, 560]) {
+      rect(ctx, lx - 50, 64, 100, 8, "#e8f0f0", 2);
+    }
+    // Pillars.
+    for (const px of [300, 760]) {
+      box(ctx, px, 70, 34, 270, 10, -6, ["#a2a4a0", "#b4b6b2", "#8a8c88"], 3);
+      rect(ctx, px, 280, 34, 40, "#c9b46a", 2);
+      for (let i = 0; i < 3; i++) shape(ctx, [[px, 284 + i * 12], [px + 34, 276 + i * 12], [px + 34, 282 + i * 12], [px, 290 + i * 12]], "#3c3e40", 0);
+    }
+    text(ctx, "-1", 400, 150, 40, "rgba(60,70,80,0.45)", "center");
+    // Charging point on the wall.
+    rr(ctx, 640, 170, 26, 40, 5, "#e4e6e4", 2.5);
+    oval(ctx, 653, 182, 3, 3, "#7fe0a0", 0);
+    curve(ctx, [653, 210], [660, 260], [640, 290], "#2e3238", 4);
+  });
+}
+
+const GARAGE_LIFT = { x: 90, y: 110, w: 150, h: 210 };
+const GARAGE_CAR = { x: 560, y: 384, scale: 1.15 };
+
+function garageLight(ctx) {
+  light(ctx, "garage", "#6c7288", [
+    [250, 80, 300, "rgba(230,240,255,0.95)"],
+    [560, 80, 340, "rgba(230,240,255,1)"],
+    [560, 380, 300, "rgba(220,230,240,0.5)", 0.4],
+    [160, 220, 160, "rgba(255,236,200,0.6)"],
+  ]);
+}
+
+function drawGarage(ctx, state, t) {
+  const L = LEAVE;
+  const C = GARAGE_CAR;
+  ctx.save();
+  const pan = ease((t - L.garageOut) / 140);
+  camera(ctx, lerp(440, 540, pan), 280, lerp(1.04, 1.12, pan));
+  cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+  const open = ease((t - L.garageOpen) / 26);
+  const out = ease((t - L.garageOut) / 30);
+  const walk = clamp01((t - L.garageOut - 30) / (L.carOpen - L.garageOut - 30));
+  const doorX = C.x - 10 * C.scale;
+  const getIn = ease((t - L.carIn) / 36);
+  const door = ease((t - L.carOpen) / 24) * (1 - ease((t - L.carShut) / 22));
+  const seated = t >= L.carIn + 34;
+  const fx = lerp(lerp(165, 200, out), doorX, walk) + getIn * 30;
+  const fy = lerp(lerp(314, 410, out), C.y - 10, getIn);
+  const sc = lerp(lerp(0.86, 1, out), 0.78, getIn);
+  const drawF = () => fox(ctx, state, fx, fy, { scale: sc, walking: (out > 0 && walk < 1) || (getIn > 0 && getIn < 1), nixFacesPlayer: out <= 0, headTilt: getIn * 0.25 });
+  const { x, y, w, h } = GARAGE_LIFT;
+  const inLift = fy <= y + h;
+  drawElevator(ctx, x, y, w, h, open, "-1", inLift ? drawF : null);
+  const awake = t > L.carOpen - 20;
+  const car = { scale: C.scale, door, driver: seated, lights: awake, t: state.t, deferDoor: getIn > 0 };
+  drawCar(ctx, C.x, C.y, car);
+  if (!inLift && !seated) {
+    ctx.save();
+    if (getIn > 0) {
+      ctx.beginPath();
+      ctx.rect(0, 0, W, lerp(H, C.y - 36 * C.scale, getIn));
+      ctx.clip();
+    }
+    drawF();
+    ctx.restore();
+  }
+  if (car.deferDoor) drawCarDoor(ctx, C.x, C.y, car);
+  garageLight(ctx);
+  if (awake) glow(ctx, C.x + 160 * C.scale, C.y - 76 * C.scale, 40, "255,240,200", 0.5);
+  ctx.restore();
+}
+
+// ---------- car interior (Fox's view) ----------
+
+function drawWindscreenView(ctx) {
+  bg(() => {
+    ctx.fillStyle = "#7e8286";
+    ctx.fillRect(0, 0, W, 340);
+    const vx = 480, vy = 170;
+    shape(ctx, [[0, 0], [W, 0], [620, 110], [340, 110]], "#6e7276", 0);
+    shape(ctx, [[0, 0], [340, 110], [340, 220], [0, 340]], "#8e9294", 0);
+    shape(ctx, [[W, 0], [620, 110], [620, 220], [W, 340]], "#868a8c", 0);
+    rect(ctx, 340, 110, 280, 110, "#9a9c9a", 0);
+    shape(ctx, [[0, 340], [340, 220], [620, 220], [W, 340]], "#7a7c7e", 0);
+    // Ramp up to the exit with a hint of morning light.
+    rect(ctx, 420, 130, 120, 90, "#4a4e56", 2);
+    shape(ctx, [[440, 150], [520, 150], [520, 180], [440, 180]], "#8a90b4", 0);
+    shape(ctx, [[420, 220], [540, 220], [520, 180], [440, 180]], "#6a6e74", 0);
+    rr(ctx, 444, 114, 72, 13, 3, "#3f7a5a", 2);
+    text(ctx, "AUSFAHRT", 480, 121, 8, "#f2f2ea", "center");
+    for (const k of [0.25, 0.5, 0.75]) {
+      const lx = lerp(340, 0, k), rx = lerp(620, W, k);
+      const ty = lerp(110, 0, k), by = lerp(220, 340, k);
+      const pw = lerp(10, 50, k);
+      rect(ctx, lx, ty, pw, by - ty, "#a4a6a4", 2);
+      rect(ctx, rx - pw, ty, pw, by - ty, "#9c9e9c", 2);
+      rect(ctx, lx, by - (by - ty) * 0.25, pw, (by - ty) * 0.12, "#c9b46a", 0);
+      rect(ctx, rx - pw, by - (by - ty) * 0.25, pw, (by - ty) * 0.12, "#c9b46a", 0);
+      const lw = lerp(30, 160, k);
+      rect(ctx, vx - lw / 2, ty + 2, lw, lerp(2, 8, k), "#eef6f6", 0);
+    }
+    line(ctx, [[vx - 4, 222], [vx - 60, 340]], "#d8d2b8", 4);
+    line(ctx, [[vx + 4, 222], [vx + 60, 340]], "#d8d2b8", 4);
+    drawCarRear(ctx, 250, 262, 0.5, OTHER_CARS[0], { pale: true });
+    drawCarRear(ctx, 720, 268, 0.55, OTHER_CARS[1], { pale: true });
+    weather(ctx, () => poly(ctx, [[0, 0], [W, 0], [W, 340], [0, 340]]), 0, 0, W, 340, 1);
+  });
+}
+
+function drawDashboard(ctx) {
+  prop(() => {
+    // Roof lining and pillars.
+    shape(ctx, [[0, 0], [W, 0], [W, 30], [0, 30]], "#4a4c52", 3);
+    shape(ctx, [[0, 0], [90, 0], [40, 320], [0, 330]], "#3e4046", 3);
+    shape(ctx, [[W, 0], [870, 0], [920, 320], [W, 330]], "#3a3c42", 3);
+    // Rear-view mirror.
+    line(ctx, [[480, 28], [480, 44]], "#2a2c30", 6);
+    rr(ctx, 420, 42, 120, 34, 10, "#2a2c30", 3);
+    rr(ctx, 426, 47, 108, 24, 7, "#6a7484", 0);
+    // Dashboard.
+    const dash = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, 320);
+      ctx.quadraticCurveTo(480, 280, W, 320);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+    };
+    flat(ctx, dash, "#4c4f56", 3.5, () => {
+      ctx.fillStyle = "#5a5d64";
+      ctx.beginPath();
+      ctx.moveTo(0, 320);
+      ctx.quadraticCurveTo(480, 280, W, 320);
+      ctx.lineTo(W, 350);
+      ctx.quadraticCurveTo(480, 310, 0, 350);
+      ctx.fill();
+      softShade(ctx, dash, 480, 320, 480, H, 0.25);
+      weather(ctx, dash, 0, 290, W, 250, 1);
+    });
+    line(ctx, [[0, 356], [W, 356]], "rgba(127,224,208,0.35)", 3);
+    // Vents.
+    for (const vx of [800, 880]) {
+      rr(ctx, vx, 380, 60, 22, 8, "#2e3034", 2.5);
+      for (let i = 1; i < 3; i++) line(ctx, [[vx + 6, 380 + i * 7], [vx + 54, 380 + i * 7]], "#55585e", 2);
+    }
+    // Glove box.
+    rr(ctx, 790, 430, 150, 80, 10, "#45484e", 2.5);
+    line(ctx, [[850, 446], [880, 446]], "#2e3034", 4);
+    // Small driver display.
+    rr(ctx, 140, 318, 150, 34, 9, "#22252a", 3);
+    text(ctx, "0 km/h", 188, 335, 13, "#cfe8e4", "center");
+    text(ctx, "P", 258, 335, 15, "#7fe0d0", "center");
+    // Steering wheel.
+    const rim = () => { ctx.beginPath(); ctx.ellipse(215, 480, 128, 112, 0, 0, Math.PI * 2); };
+    ctx.save();
+    rim();
+    ctx.strokeStyle = BG_INK;
+    ctx.lineWidth = 25;
+    ctx.stroke();
+    rim();
+    ctx.strokeStyle = "#33363c";
+    ctx.lineWidth = 21;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(215, 474, 128, 112, 0, Math.PI * 1.2, Math.PI * 1.8);
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+    shape(ctx, [[92, 470], [338, 470], [336, 496], [94, 496]], "#33363c", 3);
+    oval(ctx, 215, 486, 52, 38, "#3a3d44", 3.5);
+    oval(ctx, 215, 482, 10, 7, "#7fe0d0", 2);
+    // A receipt on the dash.
+    shape(ctx, [[360, 330], [400, 326], [404, 340], [364, 344]], "#efece4", 1.8);
+    // Screen mount.
+    shape(ctx, [[570, 490], [620, 490], [640, H], [550, H]], "#2a2c30", 3);
+  });
+}
+
+function drawFoxPaw(ctx, t) {
+  const b = Math.sin(t / 40) * 1.5;
+  withInk(INK, 1, () => {
+    noodle(ctx, [20, 580], [60, 520 + b], [84, 478 + b], OVERALL, 34, 3);
+    noodle(ctx, [76, 492 + b], [80, 485 + b], [84, 478 + b], OVERALL_DARK, 36, 0);
+    oval(ctx, 90, 466 + b, 20, 22, "#4a3a32", 3, 0.2);
+    oval(ctx, 106, 470 + b, 8, 6, "#4a3a32", 2.5);
+  });
+}
+
+function drawMap(ctx, x, y, w, h, chosen, t) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 8);
+  ctx.clip();
+  ctx.fillStyle = "#26303c";
+  ctx.fillRect(x, y, w, h);
+  for (let i = 0; i < 8; i++) line(ctx, [[x + i * 44, y], [x + i * 44 - 30, y + h]], "#34404e", 5);
+  for (let j = 0; j < 4; j++) line(ctx, [[x, y + 14 + j * 28], [x + w, y + 24 + j * 28]], "#34404e", 5);
+  const route = [[x + 40, y + h - 18], [x + 90, y + h - 30], [x + 110, y + 40], [x + 190, y + 34], [x + 240, y + 20]];
+  if (chosen) {
+    line(ctx, route, "#7fe0d0", 7);
+  } else {
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = -t / 3;
+    line(ctx, route, "rgba(127,224,208,0.45)", 4);
+    ctx.setLineDash([]);
+  }
+  oval(ctx, route[0][0], route[0][1], 6, 6, "#e8f4ff", 0);
+  oval(ctx, route[0][0], route[0][1], 3, 3, "#3a8ad8", 0);
+  const [ex, ey] = route[route.length - 1];
+  oval(ctx, ex, ey, 7, 7, "#ffb85a", 0);
+  oval(ctx, ex, ey, 2.5, 2.5, "#26303c", 0);
+  ctx.restore();
+}
+
+export function drawScreenButton(ctx, b, label, icon, t, glowing = true) {
+  const pulse = 0.5 + 0.5 * Math.sin(t / 12);
+  if (glowing) {
+    ctx.save();
+    ctx.shadowColor = `rgba(127,240,220,${0.6 + 0.4 * pulse})`;
+    ctx.shadowBlur = (14 + 12 * pulse) * (ctx.getTransform().a || 1);
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.w, b.h, 14);
+    ctx.fillStyle = "#5fd8c4";
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(b.x, b.y, b.w, b.h, 14);
+  ctx.fillStyle = vgrad(ctx, b.y, b.y + b.h, [[0, lerpColor("#7fe8d6", "#a8f4e6", pulse)], [1, "#4cc4b0"]]);
+  ctx.fill();
+  ctx.strokeStyle = "#e6fffa";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+  const ix = b.x + 40, iy = b.y + b.h / 2;
+  ctx.fillStyle = "#1d3a38";
+  if (icon === "work") {
+    ctx.beginPath();
+    ctx.roundRect(ix - 15, iy - 8, 30, 20, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#1d3a38";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(ix - 6, iy - 14, 12, 6);
+  } else {
+    poly(ctx, [[ix - 9, iy - 13], [ix + 13, iy], [ix - 9, iy + 13]]);
+    ctx.fill();
+  }
+  text(ctx, label, b.x + b.w / 2 + 16, iy + 1, 26, "#16302e", "center");
+}
+
+export function drawCenterScreen(ctx, state, layer = null) {
+  const { x, y, w, h } = SCREEN;
+  const chosen = Boolean(state.routeChosen);
+  prop(() => {
+    rr(ctx, x - 10, y - 10, w + 20, h + 20, 18, "#1e2024", 3.5);
+  });
+  ctx.save();
+  ctx.shadowColor = "transparent";
+  rr(ctx, x, y, w, h, 10, "#18202a", 0);
+  text(ctx, "Navigation", x + 22, y + 22, 16, "#cfe0e8");
+  text(ctx, "6:52", x + w - 22, y + 22, 14, "#8aa0b0", "right");
+  drawMap(ctx, x + 22, y + 40, w - 44, 70, chosen, state.t);
+  if (chosen) {
+    text(ctx, "Ziel: Arbeit  ·  18 Min.", x + 22, y + 126, 15, "#7fe0d0");
+  } else {
+    text(ctx, "Vorschlag für deine Route", x + 22, y + 126, 15, "#a8b8c4");
+  }
+  ctx.restore();
+  const b = chosen ? START_BUTTON : ROUTE_BUTTON;
+  const draw = (c = ctx) => drawScreenButton(c, b, b.name, chosen ? "go" : "work", state.t);
+  if (layer) layer(ctx, state, b.id, draw);
+  else draw();
+}
+
+export function drawCarInterior(ctx, state, layer = null) {
+  cached("windscreen", drawWindscreenView, W, 340, "rgba(220,224,232,0.15)")(ctx);
+  cached("dashboard", drawDashboard)(ctx);
+  // Faint reflection on the glass.
+  ctx.save();
+  ctx.fillStyle = "rgba(220,230,255,0.05)";
+  poly(ctx, [[200, 30], [300, 30], [180, 300], [80, 300]]);
+  ctx.fill();
+  ctx.restore();
+  drawFoxPaw(ctx, state.t);
+  light(ctx, "interior", "#7a7e96", [
+    [480, 120, 420, "rgba(220,230,250,0.8)"],
+    [595, 380, 300, "rgba(220,255,250,1)"],
+  ]);
+  glow(ctx, 595, 380, 220, "127,224,208", 0.12);
+  drawCenterScreen(ctx, state, layer);
+  film(ctx);
+}
+
+// ---------- leaving the garage ----------
+
+function drawRampBg(ctx) {
+  bg(() => {
+    dawnSky(ctx, 330);
+    skyline(ctx, 330, 11, "#4a5274", 0.12, W, 120);
+    // Apartment building.
+    rect(ctx, 0, 0, 600, 330, "#b8b2aa", 3);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 5; c++) {
+        const wx = 30 + c * 115, wy = 34 + r * 72;
+        const lit = (r * 3 + c) % 4 === 1;
+        rect(ctx, wx, wy, 70, 46, lit ? "#e8c48a" : "#5c6680", 2.5);
+        line(ctx, [[wx + 35, wy], [wx + 35, wy + 46]], null, 2);
+      }
+    }
+    rect(ctx, 0, 180, 600, 150, "#a39d96", 3);
+    // Garage opening.
+    rect(ctx, 110, 196, 340, 134, "#33353d", 3);
+    for (let i = 0; i < 4; i++) line(ctx, [[110, 200 + i * 6], [450, 200 + i * 6]], "#6a6c74", 3);
+    rect(ctx, 150, 236, 260, 4, "#e8f0f0", 0);
+    shape(ctx, [[110, 330], [450, 330], [400, 300], [160, 300]], "#4a4c54", 0);
+    rr(ctx, 480, 220, 40, 40, 6, "#3a6ea8", 2.5);
+    text(ctx, "P", 500, 241, 26, "#f2f2ea", "center");
+    // Ground.
+    rect(ctx, 0, 330, W, 210, "#7e7e86", 0);
+    rect(ctx, 0, 330, W, 24, "#a8a6a4", 2);
+    shape(ctx, [[110, 330], [450, 330], [500, 356], [70, 356]], "#8a8a90", 2);
+    grime(ctx);
+    for (let x = 0; x < W; x += 120) rect(ctx, x, 478, 60, 6, "#d8d6cc", 0);
+    // Street lamp.
+    line(ctx, [[760, 340], [760, 150]], "#4a4e58", 7);
+    line(ctx, [[760, 150], [800, 144]], "#4a4e58", 6);
+    oval(ctx, 804, 148, 12, 5, "#ffe2a8", 2);
+    // Hedge.
+    for (let i = 0; i < 5; i++) oval(ctx, 630 + i * 26, 322, 20, 14, "#6e8470", 2);
+  });
+}
+
+function drawRamp(ctx, state, t) {
+  const D = DRIVE;
+  if (t < D.ramp) {
+    // Inside the garage, the car pulls away toward the exit.
+    const k = ease((t - 20) / (D.ramp - 20));
+    cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+    const { x, y, w, h } = GARAGE_LIFT;
+    drawElevator(ctx, x, y, w, h, 0, "-1");
+    const cx = lerp(GARAGE_CAR.x, 1250, k * k);
+    drawCar(ctx, cx, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, driver: true, lights: true, spin: (cx - GARAGE_CAR.x) / 30, t: state.t });
+    garageLight(ctx);
+    return;
+  }
+  const k = clamp01((t - D.ramp) / (D.traffic - D.ramp));
+  cached("ramp", drawRampBg, W, H, "rgba(220,220,236,0.15)")(ctx);
+  // The car comes up out of the garage and turns onto the street.
+  const up = ease(k / 0.45);
+  const go = clamp01((k - 0.3) / 0.7);
+  const cx = lerp(270, 320, up) + 900 * go * go;
+  const cy = lerp(lerp(326, 400, up), 450, ease(go * 2));
+  const sc = lerp(lerp(0.45, 0.8, up), 0.95, ease(go * 2));
+  ctx.save();
+  if (cy < 372) {
+    ctx.beginPath();
+    ctx.rect(110, 196, 340, 134);
+    ctx.rect(0, 330, W, 210);
+    ctx.clip();
+  }
+  drawCar(ctx, cx, cy, { scale: sc, driver: true, lights: true, spin: cx / 28, t: state.t, tilt: -0.06 * Math.sin(up * Math.PI) });
+  ctx.restore();
+  light(ctx, "ramp", "#8e90b0", [
+    [800, 160, 260, "rgba(255,226,180,0.9)"],
+    [480, 300, 600, "rgba(240,210,210,0.5)", 0.5],
+  ]);
+  glow(ctx, 804, 150, 60, "255,220,160", 0.4);
+}
+
+// ---------- traffic ----------
+
+const HORIZON = 200;
+function roadPoint(lane, depth) {
+  // depth 0 is at the horizon, 1 is at the bottom of the screen.
+  const p = depth;
+  const y = HORIZON + (H + 60 - HORIZON) * p * p;
+  const spread = lerp(30, 1100, p * p);
+  return { x: 480 + lane * spread, y, s: lerp(0.04, 1.5, p * p) };
+}
+
+function drawTrafficSky(ctx) {
+  bg(() => {
+    dawnSky(ctx, HORIZON + 10, 0.4);
+    skyline(ctx, HORIZON + 4, 21, "#5a6286", 0.1, W, 110);
+    skyline(ctx, HORIZON + 6, 5, "#4a5272", 0.16, W, 60);
+    rect(ctx, 0, HORIZON, W, H - HORIZON, "#74767e", 0);
+    const edge = (side, d) => roadPoint(side * 0.5, d);
+    const l0 = edge(-1, 0), l1 = edge(-1, 1.1), r0 = edge(1, 0), r1 = edge(1, 1.1);
+    shape(ctx, [[l0.x, l0.y], [r0.x, r0.y], [r1.x, r1.y], [l1.x, l1.y]], "#5e6068", 0);
+    for (const side of [-1, 1]) {
+      const a = roadPoint(side * 0.5, 0), b = roadPoint(side * 0.5, 1.1);
+      const c = roadPoint(side * 0.56, 1.1), d = roadPoint(side * 0.56, 0);
+      shape(ctx, [[a.x, a.y], [d.x, d.y], [c.x, c.y], [b.x, b.y]], "#9a9a9e", 0);
+    }
+    grime(ctx, 0.8);
+  });
+}
+
+// Fox's lane over the traffic shot, from -0.3 (left) to 0.3 (right).
+function weave(k) {
+  const keys = [[0, 0], [0.12, 0], [0.24, -0.28], [0.4, -0.28], [0.52, 0.28], [0.66, 0.28], [0.78, 0], [1, 0]];
+  for (let i = 1; i < keys.length; i++) {
+    if (k <= keys[i][0]) {
+      const [a, va] = keys[i - 1], [b, vb] = keys[i];
+      return lerp(va, vb, ease((k - a) / (b - a)));
+    }
+  }
+  return 0;
+}
+
+const TRAFFIC = [
+  { lane: 0, at: 0.3, c: 0 },
+  { lane: -0.28, at: 0.58, c: 1 },
+  { lane: 0.28, at: 0.22, c: 2 },
+  { lane: 0.28, at: 0.84, c: 3 },
+  { lane: -0.28, at: 0.9, c: 4 },
+  { lane: 0, at: 0.6, c: 5 },
+  { lane: -0.28, at: 0.02, c: 3 },
+  { lane: 0.28, at: 1.1, c: 0 },
+  { lane: 0, at: 1.2, c: 2 },
+];
+
+function drawRoadside(ctx, t) {
+  bg(() => {
+    const n = 8;
+    const phase = t * 0.006 * n;
+    const base = Math.floor(phase);
+    const off = (phase - base) / n;
+    for (let i = 0; i < n; i++) {
+      const d0 = i / n + off;
+      const d1 = d0 + 0.85 / n;
+      const idx = base - i;
+      for (const side of [-1, 1]) {
+        const seed = (((idx * 7 + (side > 0 ? 3 : 0)) % 5) + 5) % 5;
+        const hgt = 240 + seed * 45;
+        const col = ["#6a7090", "#747a98", "#62688a", "#70748e", "#68708e"][seed];
+        const at = (u, v, lane = 0.62) => {
+          const p = roadPoint(side * lane, lerp(d0, d1, u));
+          return [p.x, p.y - hgt * p.s * v];
+        };
+        const face = [at(0, 0), at(0, 1), at(0, 1, 1.6), at(0, 0, 1.6)];
+        shape(ctx, face, "#5a6080", 0);
+        shape(ctx, [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], col, 0);
+        for (let row = 0; row < 4; row++) {
+          for (let c = 0; c < 3; c++) {
+            const lit = (seed + row * 3 + c) % 4 === 0;
+            const u0 = 0.12 + c * 0.3, v0 = 0.15 + row * 0.2;
+            shape(ctx, [at(u0, v0), at(u0 + 0.16, v0), at(u0 + 0.16, v0 + 0.1), at(u0, v0 + 0.1)], lit ? "rgba(255,214,150,0.7)" : "rgba(40,44,70,0.35)", 0);
+          }
+        }
+      }
+    }
+  });
+}
+
+function drawTraffic(ctx, state, t) {
+  const D = DRIVE;
+  const k = clamp01((t - D.traffic) / (D.lot - D.traffic));
+  const lane = weave(k);
+  cached("traffic", drawTrafficSky)(ctx);
+  drawRoadside(ctx, t);
+
+  // Lane markings rushing toward the camera.
+  for (const m of [-0.14, 0.14, -0.42, 0.42]) {
+    for (let i = 0; i < 12; i++) {
+      const d0 = ((i / 12 + t * 0.012) % 1);
+      const d1 = Math.min(1, d0 + 0.04);
+      const a = roadPoint(m, d0), b = roadPoint(m, d1);
+      const wa = 1 + a.s * 6, wb = 1 + b.s * 6;
+      shape(ctx, [[a.x - wa, a.y], [a.x + wa, a.y], [b.x + wb, b.y], [b.x - wb, b.y]], Math.abs(m) > 0.4 ? "#c8c6bc" : "#d8d6cc", 0);
+    }
+  }
+  // Street lamps passing by.
+  for (let i = 0; i < 6; i++) {
+    const d = ((i / 6 + t * 0.006) % 1);
+    for (const side of [-1, 1]) {
+      const p = roadPoint(side * 0.54, d);
+      const hgt = 260 * p.s;
+      line(ctx, [[p.x, p.y], [p.x, p.y - hgt]], "#3e4250", Math.max(1, 6 * p.s));
+      oval(ctx, p.x - side * 20 * p.s, p.y - hgt, Math.max(1, 12 * p.s), Math.max(0.6, 5 * p.s), "#ffe2a8", 0);
+    }
+  }
+
+  const foxDepth = 0.84;
+  const cars = [];
+  for (const c of TRAFFIC) {
+    // Each car is overtaken when k reaches c.at.
+    const d = foxDepth + (k - c.at) * 1.6;
+    if (d < 0.05 || d > 1.15) continue;
+    cars.push({ d, lane: c.lane, colors: OTHER_CARS[c.c] });
+  }
+  cars.push({ d: foxDepth, lane, colors: FOX_CAR, fox: true });
+  cars.sort((a, b) => a.d - b.d);
+  const lean = Math.max(-0.04, Math.min(0.04, (weave(k + 0.01) - lane) * 1.2));
+  for (const c of cars) {
+    const p = roadPoint(c.lane, c.d);
+    drawCarRear(ctx, p.x, p.y, p.s * 0.85, c.colors, { driver: c.fox, pale: !c.fox, lean: c.fox ? lean : 0 });
+  }
+  light(ctx, "traffic", "#9a98b4", [
+    [480, HORIZON, 500, "rgba(255,220,200,0.8)", 0.5],
+    [480, 460, 400, "rgba(230,220,230,0.5)", 0.5],
+  ]);
+}
+
+// ---------- work parking lot ----------
+
+function drawLotBg(ctx) {
+  bg(() => {
+    dawnSky(ctx, 300, 0.7);
+    skyline(ctx, 300, 31, "#6a7294", 0.08, W, 90);
+    // The corporation's building.
+    shape(ctx, [[380, 300], [380, 20], [W, 0], [W, 300]], "#aeb4bc", 3);
+    shape(ctx, [[380, 20], [350, 40], [350, 300], [380, 300]], "#949aa4", 3);
+    for (let r = 0; r < 5; r++) {
+      const wy = 30 + r * 34;
+      rect(ctx, 396, wy, 564, 22, "#6c7890", 2);
+      for (let c = 0; c < 14; c++) {
+        const wx = 400 + c * 40;
+        if ((r * 5 + c * 3) % 7 === 0) rect(ctx, wx, wy + 2, 34, 18, "#e8cc96", 0);
+        line(ctx, [[wx - 3, wy], [wx - 3, wy + 22]], "#aeb4bc", 4);
+      }
+    }
+    // A plain corporate logo.
+    oval(ctx, 470, 230, 22, 22, "#e4e6ea", 2.5);
+    oval(ctx, 470, 230, 11, 11, "#6c7890", 0);
+    // Ground.
+    rect(ctx, 0, 300, W, 240, "#80828a", 0);
+    rect(ctx, 0, 296, W, 14, "#b0aea8", 2);
+    grime(ctx, 1.1);
+    // Parking bay for Fox's car.
+    shape(ctx, [[70, 312], [76, 312], [40, 380], [30, 380]], "#dcdad0", 0);
+    shape(ctx, [[430, 312], [436, 312], [434, 380], [424, 380]], "#dcdad0", 0);
+    shape(ctx, [[30, 380], [434, 380], [434, 384], [28, 384]], "#dcdad0", 0);
+    // Walkway to the entrance.
+    shape(ctx, [[700, 310], [870, 310], [930, 390], [730, 390]], "#a09e98", 2);
+    for (const y of [330, 356]) line(ctx, [[lerp(700, 730, (y - 310) / 80), y], [lerp(870, 930, (y - 310) / 80), y]], "rgba(60,60,60,0.25)", 2);
+    // Cracks and stains.
+    curve(ctx, [600, 460], [640, 450], [680, 470], "rgba(40,40,50,0.25)", 2);
+    oval(ctx, 300, 480, 40, 8, "rgba(40,40,50,0.15)", 0);
+    // Trees on the left.
+    for (const [tx, s] of [[60, 1], [200, 0.8], [300, 0.7]]) {
+      rect(ctx, tx - 4, 250, 8, 50, "#6a5a50", 2);
+      oval(ctx, tx, 230, 40 * s, 46 * s, "#6f8676", 2.5);
+      oval(ctx, tx - 10, 220, 22 * s, 24 * s, "#7e9684", 0);
+    }
+    // A planter by the building and a few painted arrows.
+    box(ctx, 900, 286, 60, 26, 8, -6, ["#9a9aa0", "#b0b0b4", "#84848a"], 2);
+    for (let i = 0; i < 3; i++) oval(ctx, 912 + i * 20, 280, 14, 12, "#6f8676", 2);
+    shape(ctx, [[560, 450], [620, 450], [620, 442], [650, 455], [620, 468], [620, 460], [560, 460]], "rgba(220,218,208,0.6)", 0);
+    // Lamp post.
+    line(ctx, [[520, 300], [520, 120]], "#4a4e58", 6);
+    oval(ctx, 536, 120, 14, 5, "#ffe2a8", 2);
+  });
+}
+
+export function drawEntrance(ctx, state) {
+  ctx.save();
+  ctx.translate(0, -30);
+  prop(() => {
+    rect(ctx, 700, 150, 170, 180, "#5a6270", 3.5);
+    rect(ctx, 690, 140, 190, 16, "#c8ccd2", 3);
+    for (const dx of [712, 786]) {
+      const g = () => poly(ctx, [[dx, 166], [dx + 72, 166], [dx + 72, 330], [dx, 330]]);
+      flat(ctx, g, "#8aa0b4", 2.5, () => {
+        ctx.fillStyle = "rgba(255,226,170,0.35)";
+        ctx.fillRect(dx, 166, 72, 164);
+        line(ctx, [[dx + 10, 320], [dx + 50, 180]], "rgba(255,255,255,0.3)", 8);
+      });
+    }
+    line(ctx, [[780, 230], [780, 270]], "#e0e2e6", 4);
+    line(ctx, [[790, 230], [790, 270]], "#e0e2e6", 4);
+    // Badge reader.
+    rr(ctx, 878, 230, 18, 30, 4, "#2e3238", 2.5);
+    oval(ctx, 887, 240, 3.5, 3.5, state.t % 80 < 40 ? "#7fe0d0" : "#4f8a82", 0);
+    text(ctx, "EINGANG", 785, 148, 10, "#3a3e48", "center");
+  });
+  ctx.restore();
+}
+
+export function drawCharger(ctx, state) {
+  prop(() => {
+    shadow(ctx, 588, 350, 30, 6, 0.2);
+    box(ctx, 566, 226, 40, 124, 8, -6, ["#e2e4e2", "#f0f2f0", "#c4c6c4"], 3);
+    rr(ctx, 573, 238, 26, 22, 4, "#2e3238", 2);
+    ctx.fillStyle = "#7fe0a0";
+    ctx.fillRect(577, 246, 12 + (Math.floor(state.t / 20) % 3) * 3, 5);
+    curve(ctx, [606, 280], [630, 320], [604, 330], "#2e3238", 5);
+    rr(ctx, 578, 276, 16, 18, 4, "#3c4248", 2);
+  });
+}
+
+function lotLight(ctx, nearby) {
+  light(ctx, "lot", "#a8a6c0", [
+    [200, 200, 600, "rgba(255,226,206,0.8)"],
+    [785, 220, 200, "rgba(255,230,190,0.7)"],
+  ], nearby);
+}
+
+function drawLotScene(ctx, state, layer, carOpts, drawPlayer) {
+  cached("lot", drawLotBg, W, H, "rgba(236,232,236,0.22)")(ctx);
+  layer(ctx, state, "entrance", (c = ctx) => drawEntrance(c, state));
+  layer(ctx, state, "charger", (c = ctx) => drawCharger(c, state));
+  layer(ctx, state, "car", (c = ctx) => drawCar(c, carOpts.x ?? LOT_CAR.x, carOpts.y ?? LOT_CAR.y, { scale: LOT_CAR.scale, t: state.t, ...carOpts }));
+  drawPlayer();
+  lotLight(ctx, state.nearby);
+}
+
+export function drawLot(ctx, state, layer, drawPlayer) {
+  drawLotScene(ctx, state, layer, {}, drawPlayer);
+  film(ctx);
+}
+
+function drawArrival(ctx, state, t) {
+  const D = DRIVE;
+  const k = clamp01((t - D.lot) / (D.parked - D.lot));
+  // Drive in, stop a little past the bay, then back into it on its own.
+  let cx, cy;
+  if (k < 0.55) {
+    const a = ease(k / 0.55);
+    cx = lerp(-220, LOT_CAR.x + 120, a);
+    cy = 400;
+  } else {
+    const b = ease((k - 0.55) / 0.45);
+    cx = lerp(LOT_CAR.x + 120, LOT_CAR.x, b);
+    cy = lerp(400, LOT_CAR.y, b);
+  }
+  const door = ease((t - D.doorOpen) / 22) * (1 - ease((t - D.doorShut) / 22));
+  const out = clamp01((t - D.stepOut) / (D.doorShut + 20 - D.stepOut));
+  const inside = t < D.stepOut + 8;
+  const plain = (c, s, id, fn) => fn(c);
+  const car = { x: cx, y: cy, door, driver: inside, lights: t < D.parked, spin: cx / 28, deferDoor: true };
+  drawLotScene(ctx, { ...state, nearby: null }, plain, car, () => {
+    if (k > 0.5 && k < 1) {
+      // Parking sensors.
+      const pulse = (t % 20) / 20;
+      ctx.save();
+      ctx.strokeStyle = `rgba(127,224,208,${0.8 - pulse * 0.6})`;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.arc(cx - 160, cy - 60, 14 + i * 10 + pulse * 8, Math.PI * 0.75, Math.PI * 1.25);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const rise = ease(out / 0.4);
+    const walk = ease((out - 0.3) / 0.7);
+    const doorBehind = rise >= 1;
+    if (doorBehind) drawCarDoor(ctx, cx, cy, { scale: LOT_CAR.scale, door });
+    if (!inside) {
+      const fx = lerp(LOT_CAR.x + 20, LOT_START_X, walk);
+      const fy = lerp(352, 392, rise);
+      ctx.save();
+      if (rise < 1) {
+        ctx.beginPath();
+        ctx.rect(0, 0, W, lerp(LOT_CAR.y - 34, H, rise));
+        ctx.clip();
+      }
+      fox(ctx, state, fx, fy, { scale: lerp(0.75, 1, rise), walking: out < 1, headTilt: (1 - rise) * 0.2 });
+      ctx.restore();
+    }
+    if (!doorBehind) drawCarDoor(ctx, cx, cy, { scale: LOT_CAR.scale, door });
+  });
+}
+
+// ---------- entry points ----------
+
+export function drawLeave(ctx, state, t) {
+  const L = LEAVE;
+  if (t < L.lift) drawHall(ctx, state, t);
+  else if (t < L.garage) drawLift(ctx, state, t);
+  else drawGarage(ctx, state, t);
+  film(ctx);
+  bars(ctx, 1 - ease((t - (L.end - 20)) / 20));
+  fade(ctx, Math.max(cutFade(t, [L.hall, L.lift, L.garage]), clamp01((t - (L.end - 12)) / 12)));
+}
+
+export function drawDrive(ctx, state, t) {
+  const D = DRIVE;
+  if (t < D.traffic) drawRamp(ctx, state, t);
+  else if (t < D.lot) drawTraffic(ctx, state, t);
+  else drawArrival(ctx, state, t);
+  film(ctx);
+  bars(ctx, ease(t / 20) * (1 - ease((t - (D.end - 24)) / 24)));
+  fade(ctx, Math.max(cutFade(t, [D.ramp, D.traffic, D.lot]), 1 - clamp01(t / 12)));
+}
+
+export function drawCarScene(ctx, state, layer) {
+  drawCarInterior(ctx, state, layer);
+  fade(ctx, 1 - clamp01((state.t - (state.carAt ?? -100)) / 14));
+}
+
+export const COMMUTE_SHOTS = {
+  "shot-hall": ["leave", LEAVE.hallIn + 10],
+  "shot-lift": ["leave", LEAVE.liftDown + 110],
+  "shot-garage": ["leave", LEAVE.carOpen + 26],
+  "shot-ramp": ["drive", DRIVE.ramp + 60],
+  "shot-traffic": ["drive", DRIVE.traffic + 150],
+  "shot-parking": ["drive", DRIVE.lot + 100],
+  "shot-stepout": ["drive", DRIVE.stepOut + 24],
+};
+
+export function drawCommuteShot(ctx, state, kind, t) {
+  if (kind === "leave") drawLeave(ctx, state, t);
+  else drawDrive(ctx, state, t);
+}
