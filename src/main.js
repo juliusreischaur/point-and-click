@@ -1,4 +1,4 @@
-import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-tired";
+import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-tired";
+} from "./audio.js?v=fox-miserable";
 import {
   backFromThird,
   badgeLabel,
@@ -32,9 +32,6 @@ import {
   homeOpening,
   homeWalk,
   mirrorDone,
-  wakeAlarm,
-  wakeSleep,
-  wakeUp,
   backOutside,
   hatchOpenStatus,
   lookLine,
@@ -57,7 +54,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-tired";
+} from "./lines.js?v=fox-miserable";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -1407,26 +1404,13 @@ document.body.addEventListener(
   { once: false },
 );
 
-function showCaption(text) {
-  clearNarrationTimer();
-  state.speech = text;
-  narrationText.textContent = text;
-  narrationEl.hidden = false;
-  positionNarration();
-}
-
 function updateWake(frames) {
   const before = state.wake;
   state.wake = Math.min(WAKE.end, state.wake + frames);
   const now = state.wake;
-  const crossed = (at) => before < at && now >= at;
-  if (crossed(30)) showCaption(wakeSleep);
-  if (crossed(WAKE.phone)) showCaption(wakeAlarm);
-  if (crossed(WAKE.sit)) showCaption(wakeUp);
   if (now >= WAKE.phone && now < WAKE.sit && Math.floor(before / 30) !== Math.floor(now / 30)) {
     playEffect("alarm");
   }
-  if (crossed(WAKE.out + 40)) hideNarration();
   if (now >= WAKE.end) {
     state.wake = null;
     inventoryBtn.hidden = false;
@@ -1568,7 +1552,7 @@ syncInventory();
 syncMute();
 setAudioSpeed(gameSpeed);
 syncSpeedButtons();
-setAction(`${startLine} ${soundHint}`);
+setAction(startOutside ? `${startLine} ${soundHint}` : "");
 if (startOutside) {
   canvas.setAttribute("aria-label", "Die erste Szene");
 } else {

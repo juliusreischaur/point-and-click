@@ -1,5 +1,5 @@
-import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-tired";
-import { drawFox, drawFoxHead } from "./fox.js?v=fox-tired";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-miserable";
+import { drawFox, drawFoxHead } from "./fox.js?v=fox-miserable";
 
 export const HOME_START_X = 270;
 
@@ -268,7 +268,7 @@ function drawCoffeeBody(ctx, state) {
 
 function foxMood(w) {
   if (w < WAKE.face + 40) return "asleep";
-  if (w < WAKE.sit) return "startled";
+  if (w < WAKE.sit) return "awake";
   if (w < WAKE.sit + 70) return "groggy";
   if (w < WAKE.sit + 140) return "yawn";
   return "groggy";
@@ -279,12 +279,11 @@ function drawFoxInBed(ctx, state, w) {
   const sit = ease((w - WAKE.sit) / 50);
   const leave = ease((w - WAKE.out) / 40);
   const breathe = sit === 0 ? Math.sin(w / 16) * 1.4 : 0;
-  const jolt = mood === "startled" ? Math.max(0, 1 - (w - WAKE.face - 40) / 14) * 8 : 0;
   if (sit < 0.05) {
     ctx.save();
-    ctx.translate(122, 278 + breathe - jolt);
+    ctx.translate(122, 278 + breathe);
     ctx.scale(1.1, 1.1);
-    drawFoxHead(ctx, { mood, glasses: false, tilt: -0.35 + (mood === "startled" ? 0.18 : 0), t: w });
+    drawFoxHead(ctx, { mood, glasses: false, tilt: -0.35, t: w });
     ctx.restore();
     return;
   }
@@ -309,7 +308,7 @@ function drawFoxInBed(ctx, state, w) {
     glasses: false,
     sleepwear: true,
     armsUp: mood === "yawn",
-    headTilt: mood === "yawn" ? -0.18 : 0.06,
+    headTilt: mood === "yawn" ? -0.08 : 0.06,
   }, null, () => {});
   ctx.restore();
 }
@@ -837,7 +836,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
     drawPlayer();
   } else if (w >= WAKE.out + 40) {
     const k = ease((w - WAKE.out - 40) / (WAKE.stand - WAKE.out - 40));
-    const hop = Math.sin(clamp01((w - WAKE.out - 40) / 24) * Math.PI) * 10;
+    const hop = Math.sin(clamp01((w - WAKE.out - 40) / 24) * Math.PI) * 3;
     drawFox(ctx, {
       ...state,
       playerX: lerp(226, HOME_START_X, k),

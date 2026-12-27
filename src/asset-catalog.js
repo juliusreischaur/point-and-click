@@ -1,7 +1,7 @@
 export const assetCatalog = {
   characters: [
-    { id: "nix", name: "Fox", detail: "Müder, genervter Hausmeister bei einem großen Konzern. Overall, Strickweste, Fliege, Brille und ein Bleistift hinter dem Ohr." },
-    { id: "fox-sleepwear", name: "Fox am Morgen", detail: "Fox in Boxershorts, verschlafen und schlecht gelaunt." },
+    { id: "nix", name: "Fox", detail: "Müder, teilnahmsloser Hausmeister bei einem großen Konzern. Overall, Strickweste, Fliege, Brille und ein Bleistift hinter dem Ohr." },
+    { id: "fox-sleepwear", name: "Fox am Morgen", detail: "Fox in Boxershorts, verschlafen und teilnahmslos." },
     { id: "mara", name: "Mara", detail: "Krähe mit Kopfhörer. Steckt hinter der Luke, wartet danach drinnen." },
   ],
   homeScene: [
@@ -18,8 +18,8 @@ export const assetCatalog = {
   cutscene: [
     { id: "shot-room", name: "Zimmer am Morgen", detail: "Die Kamera fährt langsam auf das Bett zu." },
     { id: "shot-phone", name: "Handywecker", detail: "Nahaufnahme des klingelnden Handys." },
-    { id: "shot-face", name: "Fox schreckt auf", detail: "Nahaufnahme, als Fox die Augen aufreißt." },
-    { id: "shot-yawn", name: "Fox gähnt", detail: "Fox sitzt im Bett und streckt sich." },
+    { id: "shot-face", name: "Fox öffnet die Augen", detail: "Nahaufnahme, als Fox teilnahmslos die Augen öffnet." },
+    { id: "shot-yawn", name: "Fox gähnt", detail: "Fox sitzt im Bett und gähnt müde." },
     { id: "shot-out", name: "Fox steht auf", detail: "Die Kamera zieht zurück, während Fox vor das Bett tritt." },
   ],
   firstScene: [

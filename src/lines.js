@@ -323,11 +323,8 @@ function thirdUse(id, state) {
   return fails[id] || "Das klappt nicht. Der Regen macht weiter, natürlich.";
 }
 
-export const wakeSleep = "Früher Morgen. Fox schläft wie jemand, der den Tag schon jetzt nicht mag.";
-export const wakeAlarm = "Der Handywecker klingelt. Fox hasst ihn. Fox hasst gerade alles.";
-export const wakeUp = "Fox ist Hausmeister in einem großen Konzern. Vor dem ersten Kaffee ist er vor allem schlecht gelaunt.";
-export const homeOpening = "Kaffee. Fox braucht dringend Kaffee. Die Maschine steht auf der Kommode.";
-export const homeNothing = "Nichts da. Nur Wand, und die hat keine Fragen.";
+export const homeOpening = "Fox ist Hausmeister in einem großen Konzern. Er braucht dringend Kaffee. Die Maschine steht auf der Kommode.";
+export const homeNothing = "Nichts da. Fox schaut trotzdem kurz hin.";
 export const homeWalk = "Du schlurfst durch dein Schlafzimmer.";
 export const badgeTaken = "Du hebst deinen Dienstausweis auf. Darauf steht HAUSMEISTER. Fox hätte lieber STRATEGE gelesen.";
 export const badgeTakenStatus = "Dienstausweis in der Hand.";
@@ -335,13 +332,13 @@ export const badgeSelected = "Dienstausweis in der Hand. Du kannst ihn behalten 
 export const badgePutAway = "Dienstausweis im Rucksack.";
 export const badgePutLabel = "Dienstausweis in den Rucksack legen";
 export const badgeLabel = "Dienstausweis";
-export const coffeeDrunk = "Fox kippt den Kaffee runter. Er ist jetzt wach. Gut gelaunt ist er trotzdem nicht.";
-export const coffeeAgain = "Die Tasse ist leer. Wie Fox' Geduld.";
-export const homeDoorCoffee = "Ohne Kaffee geht Fox nirgendwohin. Nicht mal bis zur Tür.";
+export const coffeeDrunk = "Fox kippt den Kaffee runter. Er ist jetzt wach. Das ist alles.";
+export const coffeeAgain = "Die Tasse ist leer. Fox starrt hinein.";
+export const homeDoorCoffee = "Ohne Kaffee schafft Fox es nicht mal bis zur Tür.";
 export const homeDoorLocked = "Ohne Dienstausweis lässt dich der Konzern nicht rein. Er liegt noch hier im Schlafzimmer.";
 export const homeDoorOpen = "Die Tür ist offen. Als Nächstes zieht Fox sich für die Arbeit an. Danach geht es zum Konzern.";
 export const homeDoorAlready = "Die Tür steht offen. Erst anziehen, dann zur Arbeit.";
-export const mirrorDone = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, genervten Fuchs in Boxershorts.";
+export const mirrorDone = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, leeren Fuchs in Boxershorts.";
 
 export function carriesBadge(state) {
   return Boolean(state.hasBadge || state.heldItem === "badge" || state.selectedItem === "badge");
@@ -349,14 +346,14 @@ export function carriesBadge(state) {
 
 function homeLook(id, state) {
   const lines = {
-    nix: "Das ist Fox. Hausmeister. Möchte als kluger Fuchs gelten. Gerade ist er vor allem müde und genervt.",
-    bed: "Dein Bett. Fox würde sofort wieder reinkriechen.",
-    phone: "Dein Handy. Es hat ihn geweckt. Das verzeiht Fox ihm heute nicht.",
-    books: "Dicke Bücher für Besucher. Gelesen hat Fox die Rückseiten. Heute nerven sie ihn.",
-    coffee: state.coffeeDrunk ? coffeeAgain : "Eine kleine smarte Kaffeemaschine. Das Einzige hier, das Fox gerade leiden kann.",
+    nix: "Das ist Fox. Hausmeister. Möchte als kluger Fuchs gelten. Gerade ist ihm das ziemlich egal.",
+    bed: "Dein Bett. Fox würde sich gern wieder hinlegen. Für immer.",
+    phone: "Dein Handy. Es hat ihn geweckt. Fox nimmt das hin.",
+    books: "Dicke Bücher für Besucher. Gelesen hat Fox die Rückseiten. Irgendwann mal.",
+    coffee: state.coffeeDrunk ? coffeeAgain : "Eine kleine smarte Kaffeemaschine. Das Einzige, was Fox gerade noch braucht.",
     mirror: state.mirrorUsed
-      ? "Der smarte Spiegel zeigt IQ ?. Fox nimmt das persönlich."
-      : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox will die Uhrzeit nicht wissen.",
+      ? "Der smarte Spiegel zeigt IQ ?. Fox zuckt nicht mal."
+      : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox sieht sie. Na ja.",
     badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
     exit: state.exitOpen
       ? homeDoorAlready
@@ -367,9 +364,9 @@ function homeLook(id, state) {
 
 function homeTalk(id, state) {
   if (id === "nix") {
-    if (!state.coffeeDrunk) return "Fox: Sprich mich nicht an. Erst Kaffee.";
-    if (state.exitOpen) return "Fox: Na gut. Anziehen. Dann Arbeit. Toll.";
-    return "Fox: Kaffee ist drin. Die Laune bleibt schlecht.";
+    if (!state.coffeeDrunk) return "Fox: Kaffee. Ich brauch erst Kaffee.";
+    if (state.exitOpen) return "Fox: Na gut. Anziehen. Dann Arbeit.";
+    return "Fox: Kaffee ist drin. Und jetzt halt der Tag.";
   }
   return "Keine Antwort.";
 }

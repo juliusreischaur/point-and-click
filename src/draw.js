@@ -1,5 +1,5 @@
-import { drawFox } from "./fox.js?v=fox-tired";
-import * as home from "./home.js?v=fox-tired";
+import { drawFox } from "./fox.js?v=fox-miserable";
+import * as home from "./home.js?v=fox-miserable";
 
 export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
