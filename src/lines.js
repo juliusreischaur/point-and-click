@@ -334,6 +334,17 @@ export const lampTurnedOn = "Fox knipst die Lampe an. Jetzt sieht er wenigstens,
 export const lampAlreadyOn = "Die Lampe brennt. Ausschalten wäre auch wieder Arbeit.";
 export const mirrorDone = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, leeren Fuchs in Boxershorts.";
 
+export const mirrorDressed = "Fox versucht einen klugen Blick. Der Spiegel zeigt einen müden, leeren Fuchs im Overall.";
+export const phoneTaken = "Du nimmst dein Handy von der Ladestation. Keine neuen Nachrichten. Fox hatte auch keine erwartet.";
+export const phoneTakenStatus = "Handy in der Hand.";
+export const phoneSelected = "Handy in der Hand. Du kannst es behalten oder in den Rucksack legen.";
+export const phonePutAway = "Handy im Rucksack.";
+export const phonePutLabel = "Handy in den Rucksack legen";
+export const phoneLabel = "Handy";
+export const cupboardDressed = "Fox zieht den abgetragenen blauen Overall und die schwarzen Arbeitsschuhe an. Bereit für die Arbeit. Irgendwie.";
+export const cupboardAgain = "Im Kleiderschrank hängen nur noch leere Bügel. Fox ist schon angezogen.";
+export const homeDoorDressed = "Die Tür ist offen. Fox ist angezogen und kann zum Konzern.";
+
 export function carriesBadge(state) {
   return Boolean(state.hasBadge || state.heldItem === "badge" || state.selectedItem === "badge");
 }
@@ -342,7 +353,8 @@ function homeLook(id, state) {
   const lines = {
     nix: "Das ist Fox. Hausmeister. Möchte als kluger Fuchs gelten. Gerade ist ihm das ziemlich egal.",
     bed: "Dein Bett. Fox würde sich gern wieder hinlegen. Für immer.",
-    phone: "Dein Handy. Es hat ihn geweckt. Fox nimmt das hin.",
+    phone: phoneTaken,
+    cupboard: state.dressed ? cupboardAgain : "Ein Kleiderschrank. Darin wartet Fox' Arbeitskleidung.",
     books: "Dicke Bücher für Besucher. Gelesen hat Fox die Rückseiten. Irgendwann mal.",
     coffee: state.coffeeDrunk ? coffeeAgain : "Eine kleine smarte Kaffeemaschine. Das Einzige, was Fox gerade noch braucht.",
     mirror: state.mirrorUsed
@@ -351,7 +363,7 @@ function homeLook(id, state) {
     desklamp: state.lampOn ? lampAlreadyOn : "Eine kleine Lampe auf der Kommode. Sie ist aus.",
     badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
     exit: state.exitOpen
-      ? homeDoorAlready
+      ? (state.dressed ? homeDoorDressed : homeDoorAlready)
       : "Die Tür mit dem smarten Schloss. Dahinter geht es zur Arbeit.",
   };
   return lines[id] || "Es ist ein Ding in deinem Schlafzimmer.";
@@ -360,6 +372,7 @@ function homeLook(id, state) {
 function homeTalk(id, state) {
   if (id === "nix") {
     if (!state.coffeeDrunk) return "Fox: Kaffee. Ich brauch erst Kaffee.";
+    if (state.exitOpen && state.dressed) return "Fox: Na gut. Dann halt Arbeit.";
     if (state.exitOpen) return "Fox: Na gut. Anziehen. Dann Arbeit.";
     return "Fox: Kaffee ist drin. Und jetzt halt der Tag.";
   }
@@ -368,17 +381,19 @@ function homeTalk(id, state) {
 
 function homeTake(id) {
   if (id === "badge") return badgeTaken;
+  if (id === "phone") return phoneTaken;
   return "Das bleibt, wo es ist.";
 }
 
 function homeUse(id, state) {
-  if (id === "mirror") return mirrorDone;
+  if (id === "mirror") return state.dressed ? mirrorDressed : mirrorDone;
+  if (id === "cupboard") return state.dressed ? cupboardAgain : cupboardDressed;
   if (id === "coffee") return state.coffeeDrunk ? coffeeAgain : coffeeDrunk;
   if (id === "desklamp") return state.lampOn ? lampAlreadyOn : lampTurnedOn;
   if (id === "exit") {
-    if (state.exitOpen) return homeDoorAlready;
+    if (state.exitOpen) return state.dressed ? homeDoorDressed : homeDoorAlready;
     if (!state.coffeeDrunk) return homeDoorCoffee;
-    return carriesBadge(state) ? homeDoorOpen : homeDoorLocked;
+    return carriesBadge(state) ? (state.dressed ? homeDoorDressed : homeDoorOpen) : homeDoorLocked;
   }
   return homeLook(id, state);
 }

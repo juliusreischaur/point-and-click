@@ -1,4 +1,4 @@
-import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 import {
   audioState,
@@ -32,6 +32,16 @@ import {
   homeWalk,
   lampTurnedOn,
   mirrorDone,
+  mirrorDressed,
+  phoneLabel,
+  phonePutAway,
+  phonePutLabel,
+  phoneSelected,
+  phoneTaken,
+  phoneTakenStatus,
+  cupboardAgain,
+  cupboardDressed,
+  homeDoorDressed,
   hatchOpenStatus,
   lookLine,
   maraBlocksDoor,
@@ -60,6 +70,7 @@ const narrationText = document.getElementById("narration-text");
 const choicesEl = document.getElementById("choices");
 const statusEl = document.getElementById("status");
 const itemBtn = document.getElementById("item-tag");
+const phoneBtn = document.getElementById("item-phone");
 const putTagBtn = document.getElementById("item-tag-put");
 const emptyPockets = document.getElementById("empty-pockets");
 const muteBtn = document.getElementById("mute");
@@ -140,6 +151,10 @@ const state = {
   hasBadge: false,
   badgeTaken: false,
   mirrorUsed: false,
+  mirrorLook: null,
+  hasPhone: false,
+  phoneTaken: false,
+  dressed: false,
   coffeeDrunk: false,
   drink: null,
   scratch: null,
@@ -421,26 +436,34 @@ function holdingBadge() {
   return state.heldItem === "badge" || state.selectedItem === "badge";
 }
 
+function holdingPhone() {
+  return state.heldItem === "phone" || state.selectedItem === "phone";
+}
+
+const STORED = { tag: "hasTag", badge: "hasBadge", phone: "hasPhone" };
+
 function holdTag({ pull = false, pickup = false, item = "tag" } = {}) {
+  const previous = state.heldItem || state.selectedItem;
+  if (previous && previous !== item) state[STORED[previous]] = true;
   state.heldItem = item;
   state.selectedItem = item;
-  if (item === "badge") state.hasBadge = false;
-  else state.hasTag = false;
+  state[STORED[item]] = false;
   state.tagPull = pull ? 0 : 1;
   state.tagPickup = pickup ? 0 : null;
 }
 
 function syncInventory() {
-  const badge = state.hasBadge || holdingBadge();
-  const holding = holdingTag() || holdingBadge();
+  const holding = holdingTag() || holdingBadge() || holdingPhone();
   const stored = state.hasTag || state.hasBadge;
-  itemBtn.hidden = !stored || holding;
+  itemBtn.hidden = !stored;
+  phoneBtn.hidden = !state.hasPhone;
+  phoneBtn.textContent = phoneLabel;
   putTagBtn.hidden = !holding;
-  emptyPockets.hidden = stored || holding;
+  emptyPockets.hidden = stored || state.hasPhone || holding;
   itemBtn.classList.toggle("selected", holding);
   inventoryBtn.classList.toggle("selected", holding);
-  itemBtn.textContent = badge ? badgeLabel : "Frachtanhänger";
-  putTagBtn.textContent = badge ? badgePutLabel : tagPutLabel;
+  itemBtn.textContent = state.hasBadge ? badgeLabel : "Frachtanhänger";
+  putTagBtn.textContent = holdingPhone() ? phonePutLabel : holdingBadge() ? badgePutLabel : tagPutLabel;
 }
 
 function closeInventory() {
@@ -448,7 +471,7 @@ function closeInventory() {
 }
 
 function inCutscene() {
-  return state.wake != null;
+  return state.wake != null || state.mirrorLook != null;
 }
 
 function busyAnimating() {
@@ -500,6 +523,7 @@ function hitTest(px, py) {
     if (inside(fox, 0)) return { id: "nix", name: "Fox", ...pb, visible: true };
     for (const spot of homeHotspots) {
       if (spot.id === "nix" || (spot.id === "badge" && state.badgeTaken)) continue;
+      if (spot.id === "phone" && state.phoneTaken) continue;
       if (inside(spot)) return { ...spot, visible: true };
     }
     return inside(pb) ? { id: "nix", name: "Fox", ...pb, visible: true } : null;
@@ -829,6 +853,16 @@ function takeSpot(spot) {
     setAction(badgeTakenStatus);
     return;
   }
+  if (spot.id === "phone" && !state.phoneTaken) {
+    state.phoneTaken = true;
+    holdTag({ pickup: true, item: "phone" });
+    state.hoverBox = null;
+    syncInventory();
+    playEffect("pickup");
+    say(phoneTaken, "narrator");
+    setAction(phoneTakenStatus);
+    return;
+  }
   if (spot.id === "tag" && !state.tagTaken) {
     state.tagTaken = true;
     holdTag({ pickup: true });
@@ -892,6 +926,8 @@ function hoverLabel(spot) {
   if (state.scene === "home") {
     if (spot.id === "badge") return "Dienstausweis aufheben";
     if (spot.id === "mirror") return "In den Spiegel schauen";
+    if (spot.id === "phone") return "Handy nehmen";
+    if (spot.id === "cupboard" && !state.dressed) return "Für die Arbeit anziehen";
     if (spot.id === "coffee") return "Kaffee trinken";
     if (spot.id === "desklamp" && !state.lampOn) return "Lampe anmachen";
     if (spot.id === "exit") return "Zur Arbeit gehen";
@@ -910,7 +946,7 @@ function performHomeSpot(spot) {
     return;
   }
   faceToward(spot.x + spot.w / 2);
-  if (spot.id === "badge") {
+  if (spot.id === "badge" || spot.id === "phone") {
     takeSpot(spot);
     return;
   }
@@ -941,14 +977,35 @@ function performHomeSpot(spot) {
   }
   if (spot.id === "mirror") {
     state.mirrorUsed = true;
+    state.mirrorLook = 0;
+    state.scratch = null;
+    idleFor = 0;
+    state.facing = 1;
+    hideSpeech();
+    closeInventory();
+    clearHover();
+    inventoryBtn.hidden = true;
     playEffect("use");
-    say(mirrorDone, "narrator");
+    return;
+  }
+  if (spot.id === "cupboard") {
+    if (state.dressed) {
+      playEffect("look");
+      say(cupboardAgain, "narrator");
+      return;
+    }
+    state.dressed = true;
+    state.scratch = null;
+    idleFor = 0;
+    playEffect("door");
+    say(cupboardDressed, "narrator");
+    setAction(cupboardDressed);
     return;
   }
   if (spot.id === "exit") {
     if (state.exitOpen) {
       playEffect("look");
-      say(homeDoorAlready, "narrator");
+      say(state.dressed ? homeDoorDressed : homeDoorAlready, "narrator");
       return;
     }
     if (!state.coffeeDrunk) {
@@ -963,8 +1020,9 @@ function performHomeSpot(spot) {
     }
     state.exitOpen = true;
     playEffect("door");
-    say(homeDoorOpen, "narrator");
-    setAction(homeDoorOpen);
+    const opened = state.dressed ? homeDoorDressed : homeDoorOpen;
+    say(opened, "narrator");
+    setAction(opened);
     return;
   }
   lookAt(spot);
@@ -1403,7 +1461,6 @@ itemBtn.addEventListener("click", (event) => {
   event.stopPropagation();
   if (paused || !gameStarted) return;
   unlockAudio();
-  if (holdingTag() || holdingBadge()) return;
   const item = state.hasBadge ? "badge" : state.hasTag ? "tag" : null;
   if (!item) return;
   holdTag({ pull: true, item });
@@ -1413,19 +1470,30 @@ itemBtn.addEventListener("click", (event) => {
   setAction(item === "badge" ? badgeSelected : tagSelected);
 });
 
+phoneBtn.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (paused || !gameStarted) return;
+  unlockAudio();
+  if (!state.hasPhone) return;
+  holdTag({ pull: true, item: "phone" });
+  closeInventory();
+  syncInventory();
+  playEffect("pickup");
+  setAction(phoneSelected);
+});
+
 putTagBtn.addEventListener("click", (event) => {
   event.stopPropagation();
   if (paused || !gameStarted) return;
   unlockAudio();
-  const badge = holdingBadge();
-  if (!badge && !holdingTag()) return;
+  const item = state.heldItem || state.selectedItem;
+  if (!item) return;
   clearHeldTag();
-  if (badge) state.hasBadge = true;
-  else state.hasTag = true;
+  state[STORED[item]] = true;
   closeInventory();
   syncInventory();
   playEffect("pickup");
-  setAction(badge ? badgePutAway : tagPutAway);
+  setAction(item === "phone" ? phonePutAway : item === "badge" ? badgePutAway : tagPutAway);
 });
 
 muteBtn.addEventListener("pointerdown", (event) => {
@@ -1509,7 +1577,20 @@ function updateScratch(frames) {
   }
 }
 
+function updateMirror(frames) {
+  state.mirrorLook += frames;
+  if (state.mirrorLook < MIRROR.end) return;
+  state.mirrorLook = null;
+  inventoryBtn.hidden = false;
+  canvas.style.cursor = "crosshair";
+  say(state.dressed ? mirrorDressed : mirrorDone, "narrator");
+}
+
 function update(frames) {
+  if (state.mirrorLook != null) {
+    updateMirror(frames);
+    return;
+  }
   if (inCutscene()) {
     updateWake(frames);
     return;
@@ -1583,6 +1664,10 @@ window.__firstSceneState = () => ({
   hasBadge: state.hasBadge,
   badgeTaken: state.badgeTaken,
   mirrorUsed: state.mirrorUsed,
+  mirrorLook: state.mirrorLook,
+  hasPhone: state.hasPhone,
+  phoneTaken: state.phoneTaken,
+  dressed: state.dressed,
   coffeeDrunk: state.coffeeDrunk,
   drink: state.drink,
   scratch: state.scratch ? { ...state.scratch } : null,

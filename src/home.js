@@ -1,7 +1,9 @@
 import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-miserable";
 import { drawFox, drawFoxHead } from "./fox.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=fox-miserable";
-import { drawMorningLight, LAMP } from "./morning-light.js";
+import { drawMorningLight, LAMP, lampLevel } from "./morning-light.js";
+import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=fox-miserable";
+export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=fox-miserable";
 
 export const HOME_START_X = 270;
 
@@ -28,7 +30,8 @@ export const HOME_SPOTS = [
   { id: "desklamp", name: "Lampe", x: 544, y: 234, w: 34, h: 54, approach: 652 },
   { id: "phone", name: "Handy", x: 372, y: 262, w: 50, h: 52, approach: 360 },
   { id: "books", name: "Bücher", x: 462, y: 138, w: 118, h: 88, approach: 560 },
-  { id: "mirror", name: "Spiegel", x: 604, y: 128, w: 84, h: 150, approach: 600 },
+  { id: "mirror", name: "Spiegel", x: 604, y: 128, w: 84, h: 150, approach: 572 },
+  CUPBOARD_SPOT,
   { id: "exit", name: "Tür", x: 724, y: 112, w: 112, h: 222, approach: 740 },
   { id: "bed", name: "Bett", x: 40, y: 214, w: 310, h: 170, approach: 260 },
 ];
@@ -412,6 +415,10 @@ function drawPhoneBody(ctx, state) {
   ctx.translate(394, 310);
   // Charging stand
   shape(ctx, [[-16, 0], [16, 0], [12, -6], [-12, -6]], "#3c4248", 2.5);
+  if (state.phoneTaken) {
+    ctx.restore();
+    return;
+  }
   ctx.translate(buzz, -6);
   ctx.rotate(ringing ? Math.sin(t * 1.9) * 0.05 : -0.04);
   ctx.beginPath();
@@ -879,9 +886,21 @@ function drawFlyingCup(ctx, state) {
   drawCup(ctx, c.x, c.y, c.a, 0, 0, lerp(1, 1.15, clamp01((state.drink - DRINK.release) / (DRINK.land - DRINK.release))));
 }
 
-export function drawHome(ctx, W, H, state, layer, drawPlayer) {
+export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
   const w = state.wake;
-  const cam = cameraFor(w);
+  const m = state.mirrorLook;
+  if (mirrorCloseUp(m)) {
+    drawMirrorCloseUp(ctx, W, H, state, drawItem);
+    const lit = lampLevel(state);
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = `rgb(${lerp(104, 255, lit)}, ${lerp(112, 232, lit)}, ${lerp(150, 204, lit)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    film(ctx, W, H);
+    return;
+  }
+  const cam = m != null ? mirrorCamera(m) : cameraFor(w);
   ctx.save();
   applyCamera(ctx, W, H, cam);
   backdrop(!(w != null && w < WAKE.phone))(ctx);
@@ -889,17 +908,21 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   drawPaleWindow(ctx, state);
   const exitKey = `exit-${Boolean(state.exitOpen)}-${Boolean(state.badgeTaken)}`;
   layer(ctx, state, "exit", () => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(ctx));
+  layer(ctx, state, "cupboard", () => cached(`cupboard-${Boolean(state.dressed)}`, 790, 90, 170, 370, (g) => drawCupboard(g, state))(ctx));
   layer(ctx, state, "books", () => cached("books", 455, 133, 140, 100, drawBooks)(ctx));
   layer(ctx, state, "coffee", () => drawCoffee(ctx, state));
   layer(ctx, state, "desklamp", () => cached(`desklamp-${Boolean(state.lampOn)}`, 536, 232, 48, 64, (g) => drawDeskLamp(g, state))(ctx));
   layer(ctx, state, "mirror", () => cached(`mirror-${Boolean(state.mirrorUsed)}`, 600, 124, 92, 158, (g) => drawMirror(g, state))(ctx));
+  if (m != null) drawMirrorReflection(ctx, state);
   layer(ctx, state, "bed", () => (w != null ? drawBed(ctx, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(ctx)));
   stand(w == null || w > WAKE.phone)(ctx);
   layer(ctx, state, "phone", () => drawPhone(ctx, state));
   layer(ctx, state, "badge", () => drawBadge(ctx, state));
   if (state.coffeeDrunk) drawCornerCup(ctx);
 
-  if (w == null) {
+  if (m != null) {
+    drawPlayer({ headTilt: -0.14 });
+  } else if (w == null) {
     drawPlayer();
     if (state.drink != null && state.drink >= DRINK.release) drawFlyingCup(ctx, state);
   } else if (w >= WAKE.out + 40) {

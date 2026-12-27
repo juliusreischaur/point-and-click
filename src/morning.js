@@ -18,7 +18,7 @@ export const DRINK = {
   end: 490,
 };
 
-export const CUP_CORNER = { x: 856, y: 352, a: 1.45 };
+export const CUP_CORNER = { x: 900, y: 452, a: 1.45 };
 
 const span = (t, a, b) => ease((t - a) / (b - a));
 const mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];

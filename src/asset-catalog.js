@@ -2,6 +2,7 @@ export const assetCatalog = {
   characters: [
     { id: "nix", name: "Fox", detail: "Müder, teilnahmsloser Hausmeister bei einem großen Konzern. Overall, Strickweste, Fliege, Brille und ein Bleistift hinter dem Ohr." },
     { id: "fox-sleepwear", name: "Fox am Morgen", detail: "Fox in Boxershorts, verschlafen und teilnahmslos." },
+    { id: "fox-dressed", name: "Fox in Arbeitskleidung", detail: "Fox in einem abgetragenen blauen Overall und schwarzen Arbeitsschuhen." },
     { id: "mara", name: "Mara", detail: "Krähe mit Kopfhörer. Steckt hinter der Luke, wartet danach drinnen." },
   ],
   homeScene: [
@@ -14,6 +15,7 @@ export const assetCatalog = {
     { id: "window", name: "Fenster", detail: "Fenster mit automatischem Rollo und Blick auf die dunkle Stadt am frühen Morgen." },
     { id: "books", name: "Bücher", detail: "Regal mit dicken, ungelesenen Büchern und einem E-Reader." },
     { id: "mirror", name: "Spiegel", detail: "Smarter Spiegel mit kleiner Anzeige." },
+    { id: "cupboard", name: "Kleiderschrank", detail: "Kleiderschrank mit Fox' Arbeitskleidung." },
     { id: "badge", name: "Dienstausweis", detail: "Ausweis mit Chip und Band, den Fox für die Arbeit braucht." },
     { id: "exit", name: "Tür", detail: "Tür mit smartem Schloss auf dem Weg zur Arbeit." },
   ],
@@ -66,6 +68,7 @@ export const assetCatalog = {
     { id: "fox-coffee", name: "Fox trinkt Kaffee", detail: "Die ganze Kaffeepause: trinken, schwenken, austrinken und die Tasse in die Ecke werfen." },
     { id: "phone-ring", name: "Handy klingelt", detail: "Das Handy vibriert, während der Wecker läuft." },
     { id: "fox-badge-hold", name: "Fox hält den Dienstausweis", detail: "Fox hält den Dienstausweis in der Hand, nach links und nach rechts." },
+    { id: "fox-phone-hold", name: "Fox hält das Handy", detail: "Fox hält sein Handy in der Hand, nach links und nach rechts." },
     { id: "exit-open", name: "Tür öffnet sich", detail: "Geschlossene und offene Schlafzimmertür." },
     { id: "nix-walk", name: "Fox läuft", detail: "Wippen und Schritte, während Fox läuft." },
     { id: "nix-blink", name: "Fox blinzelt", detail: "Fox blinzelt in kurzem Takt." },

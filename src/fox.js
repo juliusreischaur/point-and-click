@@ -8,6 +8,10 @@ const SUIT = "#4f7fa0";
 const SUIT_DARK = "#416d8b";
 const VEST = "#c99a3e";
 const PAW = "#4a3a32";
+export const OVERALL = "#3f6aa3";
+export const OVERALL_DARK = "#33598c";
+const OVERALL_WORN = "#6d8fbd";
+const SHOE = "#1f1f22";
 const L = 2.4;
 
 function drawTail(ctx, sway) {
@@ -33,6 +37,108 @@ function drawTail(ctx, sway) {
     softShade(ctx, path, -20, -10, -30, 36, 0.18);
   });
   ctx.restore();
+}
+
+function drawWorkLeg(ctx, hipX, footX, lift, back) {
+  const fy = -4 - lift;
+  const kx = (hipX + footX) / 2 + 3;
+  const ky = -38 - lift / 2;
+  noodle(ctx, [hipX, -72], [kx, ky], [footX, fy - 8], back ? OVERALL_DARK : OVERALL, 7.5, 2.2);
+  const mx = 0.25 * hipX + 0.5 * kx + 0.25 * footX;
+  const my = 0.25 * -72 + 0.5 * ky + 0.25 * (fy - 8);
+  if (!back) {
+    // Knee patch and a scuffed spot.
+    ctx.beginPath();
+    ctx.roundRect(mx - 3.4, my - 4, 6.8, 8, 1.5);
+    fillInk(ctx, "#5a6f86", 1.2);
+    line(ctx, [[mx - 2, my - 2.4], [mx + 2, my - 2.4]], "#c9d3df", 0.9);
+    oval(ctx, mx + 0.5, my + 13, 2.2, 3.4, OVERALL_WORN, 0);
+    oval(ctx, mx - 1, my - 14, 1.8, 2.4, "rgba(40,40,40,0.35)", 0);
+  }
+  // Frayed cuff.
+  line(ctx, [[footX - 3.6, fy - 12], [footX + 3.6, fy - 12]], "#2a4a74", 1.4);
+  ctx.save();
+  ctx.translate(footX, fy);
+  const boot = () => {
+    ctx.beginPath();
+    ctx.moveTo(-6, -11);
+    ctx.lineTo(5, -11);
+    ctx.lineTo(6, -4);
+    ctx.quadraticCurveTo(16, -3, 18, 2);
+    ctx.lineTo(18, 6);
+    ctx.lineTo(-7, 6);
+    ctx.closePath();
+  };
+  flat(ctx, boot, back ? "#161618" : SHOE, 2.2, () => {
+    ctx.fillStyle = "#3a3a3e";
+    ctx.fillRect(-8, 3.2, 28, 4);
+    line(ctx, [[-8, 3.2], [20, 3.2]], "#55555a", 1);
+    curve(ctx, [11, -2.5], [9.5, 0.5], [11, 3], "#4a4a50", 1.2);
+    for (const y of [-8.5, -6, -3.5]) line(ctx, [[1.5, y], [5.5, y + 0.6]], "#6a6a70", 1.1);
+    line(ctx, [[-4, -8], [-3, -1]], "rgba(255,255,255,0.12)", 1.6);
+  });
+  ctx.restore();
+}
+
+function drawWorkTorso(ctx) {
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(-10, -128);
+    ctx.quadraticCurveTo(2, -132, 12, -127);
+    ctx.bezierCurveTo(17, -108, 18, -86, 14, -66);
+    ctx.quadraticCurveTo(1, -62, -12, -66);
+    ctx.bezierCurveTo(-16, -88, -15, -110, -10, -128);
+    ctx.closePath();
+  };
+  flat(ctx, body, OVERALL, L, () => {
+    // Faded wear and stains.
+    oval(ctx, -6, -100, 5, 9, "rgba(130,165,210,0.35)", 0);
+    oval(ctx, 8, -74, 6, 4, "rgba(130,165,210,0.35)", 0);
+    oval(ctx, -4, -76, 3.2, 2.4, "rgba(45,40,35,0.35)", 0);
+    oval(ctx, 12, -98, 2, 3, "rgba(45,40,35,0.3)", 0);
+    // Zipper and waist seam.
+    line(ctx, [[5, -126], [6, -64]], INK, 1.3);
+    line(ctx, [[6.8, -124], [7.8, -66]], "#8aa6c8", 0.9);
+    curve(ctx, [-20, -86], [2, -82], [24, -86], OVERALL_DARK, 2.4);
+    line(ctx, [[-20, -87.5], [24, -87.5]], INK, 1);
+    // Chest pocket with a name tag.
+    ctx.beginPath();
+    ctx.rect(9, -116, 7, 8);
+    fillInk(ctx, OVERALL_DARK, 1.1);
+    ctx.beginPath();
+    ctx.rect(-6, -117, 8, 4.5);
+    fillInk(ctx, "#e6e1d4", 1);
+    line(ctx, [[-4.5, -114.8], [0.5, -114.8]], "#8a3030", 1.2);
+    // Stitched patch.
+    ctx.beginPath();
+    ctx.rect(-10, -100, 8, 8);
+    fillInk(ctx, "#5a6f86", 1.1);
+    line(ctx, [[-8.5, -98.5], [-3.5, -98.5]], "#c9d3df", 0.8);
+    line(ctx, [[-8.5, -93.5], [-3.5, -93.5]], "#c9d3df", 0.8);
+    softShade(ctx, body, 12, -120, -14, -70, 0.22);
+  });
+  // Collar.
+  shape(ctx, [[-6, -129], [4, -126], [0, -120], [-8, -125]], OVERALL_DARK, 1.6);
+  shape(ctx, [[12, -128], [5, -126], [9, -120], [13, -125]], OVERALL_DARK, 1.6);
+}
+
+function drawWorkArm(ctx, sx, sy, hx, hy, back, bend = 5) {
+  const cx = (sx + hx) / 2 + bend;
+  const cy = (sy + hy) / 2;
+  noodle(ctx, [sx, sy], [cx, cy], [hx, hy], back ? FUR_DARK : FUR, 4, 2.1);
+  const t = 0.86;
+  const u = 1 - t;
+  const ex = u * u * sx + 2 * u * t * cx + t * t * hx;
+  const ey = u * u * sy + 2 * u * t * cy + t * t * hy;
+  const qx = sx + (cx - sx) * t;
+  const qy = sy + (cy - sy) * t;
+  noodle(ctx, [sx, sy], [qx, qy], [ex, ey], back ? OVERALL_DARK : OVERALL, 7, 2.1);
+  if (!back) {
+    const mx = 0.25 * sx + 0.5 * cx + 0.25 * hx;
+    const my = 0.25 * sy + 0.5 * cy + 0.25 * hy;
+    oval(ctx, mx, my, 2.6, 3.4, OVERALL_WORN, 0, Math.atan2(hy - sy, hx - sx) - Math.PI / 2);
+  }
+  drawHand(ctx, hx, hy, Math.atan2(hy - cy, hx - cx));
 }
 
 function drawLeg(ctx, hipX, footX, lift, back, sleep) {
@@ -335,10 +441,17 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
   ctx.restore();
 }
 
-function drawBentArm(ctx, sx, sy, ex, ey, hx, hy, color) {
+function drawBentArm(ctx, sx, sy, ex, ey, hx, hy, color, sleeve = null) {
   noodle(ctx, [sx, sy], [(sx + ex) / 2, (sy + ey) / 2], [ex, ey], color, 4, 2.1);
   noodle(ctx, [ex, ey], [(ex + hx) / 2, (ey + hy) / 2], [hx, hy], color, 4, 2.1);
   oval(ctx, ex, ey, 2, 2, color, 0);
+  if (sleeve) {
+    const wx = lerp(ex, hx, 0.72);
+    const wy = lerp(ey, hy, 0.72);
+    noodle(ctx, [sx, sy], [(sx + ex) / 2, (sy + ey) / 2], [ex, ey], sleeve, 7, 2.1);
+    noodle(ctx, [ex, ey], [(ex + wx) / 2, (ey + wy) / 2], [wx, wy], sleeve, 7, 2.1);
+    oval(ctx, ex, ey, 3.5, 3.5, sleeve, 0);
+  }
   drawHand(ctx, hx, hy, Math.atan2(hy - ey, hx - ex));
 }
 
@@ -424,7 +537,7 @@ function drawFrontHead(ctx, { mood, blink, mouthOpen, glasses, tilt }) {
   ctx.restore();
 }
 
-function drawFrontTorso(ctx, sleep) {
+function drawFrontTorso(ctx, sleep, work = false) {
   const body = () => {
     ctx.beginPath();
     ctx.moveTo(-13, -126);
@@ -434,8 +547,28 @@ function drawFrontTorso(ctx, sleep) {
     ctx.bezierCurveTo(-18, -86, -18, -108, -13, -126);
     ctx.closePath();
   };
-  flat(ctx, body, sleep ? FUR : SUIT, L, () => {
-    if (sleep) {
+  flat(ctx, body, work ? OVERALL : sleep ? FUR : SUIT, L, () => {
+    if (work) {
+      oval(ctx, -8, -98, 5, 9, "rgba(130,165,210,0.35)", 0);
+      oval(ctx, 7, -75, 5, 4, "rgba(130,165,210,0.35)", 0);
+      oval(ctx, -6, -76, 3, 2.4, "rgba(45,40,35,0.35)", 0);
+      line(ctx, [[0, -126], [0, -66]], INK, 1.3);
+      line(ctx, [[1.8, -124], [1.8, -68]], "#8aa6c8", 0.9);
+      curve(ctx, [-20, -86], [0, -82], [20, -86], OVERALL_DARK, 2.4);
+      line(ctx, [[-20, -87.5], [20, -87.5]], INK, 1);
+      ctx.beginPath();
+      ctx.rect(5, -116, 8, 8);
+      fillInk(ctx, OVERALL_DARK, 1.1);
+      ctx.beginPath();
+      ctx.rect(-12, -117, 8, 4.5);
+      fillInk(ctx, "#e6e1d4", 1);
+      line(ctx, [[-10.5, -114.8], [-5.5, -114.8]], "#8a3030", 1.2);
+      ctx.beginPath();
+      ctx.rect(-12, -100, 8, 8);
+      fillInk(ctx, "#5a6f86", 1.1);
+      line(ctx, [[-10.5, -98.5], [-5.5, -98.5]], "#c9d3df", 0.8);
+      line(ctx, [[-10.5, -93.5], [-5.5, -93.5]], "#c9d3df", 0.8);
+    } else if (sleep) {
       ctx.fillStyle = CREAM;
       ctx.beginPath();
       ctx.ellipse(0, -102, 10, 28, 0, 0, Math.PI * 2);
@@ -487,6 +620,9 @@ function drawFrontTorso(ctx, sleep) {
       line(ctx, [[-20, -80], [20, -80]], INK, 1.4);
       softShade(ctx, shorts, 16, -84, -16, -58, 0.18);
     });
+  } else if (work) {
+    shape(ctx, [[-9, -129], [0, -126], [-5, -120], [-11, -125]], OVERALL_DARK, 1.6);
+    shape(ctx, [[9, -129], [0, -126], [5, -120], [11, -125]], OVERALL_DARK, 1.6);
   } else {
     ctx.save();
     ctx.translate(-3, 6);
@@ -495,7 +631,8 @@ function drawFrontTorso(ctx, sleep) {
   }
 }
 
-function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gesture, sleep, talking }) {
+function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gesture, sleep, work, talking }) {
+  const arm = work ? drawWorkArm : drawArm;
   if (!state.noTail) {
     ctx.save();
     ctx.scale(state.facing || 1, 1);
@@ -505,6 +642,30 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.scale(side, 1);
+    if (work) {
+      noodle(ctx, [7, -72], [9, -38], [9, -12], OVERALL, 7.5, 2.2);
+      if (side > 0) {
+        ctx.beginPath();
+        ctx.roundRect(5.4, -44, 6.8, 8, 1.5);
+        fillInk(ctx, "#5a6f86", 1.2);
+      } else oval(ctx, 8.8, -26, 2.2, 3.4, OVERALL_WORN, 0);
+      const boot = () => {
+        ctx.beginPath();
+        ctx.moveTo(4, -15);
+        ctx.lineTo(14, -15);
+        ctx.lineTo(15, -7);
+        ctx.quadraticCurveTo(21, -5, 21, 2);
+        ctx.lineTo(3, 2);
+        ctx.closePath();
+      };
+      flat(ctx, boot, SHOE, 2.2, () => {
+        ctx.fillStyle = "#3a3a3e";
+        ctx.fillRect(2, -0.8, 20, 4);
+        for (const y of [-12, -9.5]) line(ctx, [[7, y], [12, y]], "#6a6a70", 1.1);
+      });
+      ctx.restore();
+      continue;
+    }
     noodle(ctx, [7, -72], [9, -38], [9, -8], sleep ? FUR : SUIT, sleep ? 4.2 : 5, 2.2);
     if (sleep) oval(ctx, 11, -2, 6.5, 4, PAW, 2);
     else oval(ctx, 11.5, -2.5, 7.5, 5, "#5a4434", 2.2);
@@ -513,11 +674,11 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
   ctx.beginPath();
   ctx.rect(-5, -138, 10, 14);
   fillInk(ctx, CREAM, 2);
-  drawFrontTorso(ctx, sleep);
+  drawFrontTorso(ctx, sleep, work);
 
   ctx.save();
   ctx.scale(-1, 1);
-  drawArm(ctx, 13, -120, 21, -66 + gesture, false, 4, sleep);
+  arm(ctx, 13, -120, 21, -66 + gesture, false, 4, sleep);
   ctx.restore();
 
   ctx.save();
@@ -526,7 +687,7 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
     mood,
     blink,
     mouthOpen,
-    glasses: state.glasses ?? !sleep,
+    glasses: state.glasses ?? !(sleep || work),
     tilt: talking ? Math.sin(state.t / 12) * 0.015 : 0,
   });
   ctx.restore();
@@ -537,7 +698,7 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
     hx = Math.max(18, pose.handX - 10);
     hy = pose.handY - 52;
   }
-  drawArm(ctx, 13, -120, hx, hy, false, 4, sleep);
+  arm(ctx, 13, -120, hx, hy, false, 4, sleep);
   if (pose && pose.tag) {
     drawItem(ctx, state, hx + 10, hy - 2, pose.rot);
     drawHand(ctx, hx, hy, 0);
@@ -556,7 +717,10 @@ export function drawFox(ctx, state, pose, drawItem) {
   const mood = drink?.drinking ? "drink" : state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
   const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
   const gesture = talking ? Math.sin(state.t / 10) * 1.5 : 0;
-  const sleep = Boolean(state.sleepwear ?? state.scene === "home");
+  const work = Boolean(state.dressed) && state.sleepwear !== true;
+  const sleep = !work && Boolean(state.sleepwear ?? state.scene === "home");
+  const leg = work ? drawWorkLeg : drawLeg;
+  const arm = work ? drawWorkArm : drawArm;
   if (drink) pose = null;
 
   if (!state.noShadow) shadow(ctx, state.playerX + 2, state.playerY + 3, 26, 5, 0.2);
@@ -576,6 +740,7 @@ export function drawFox(ctx, state, pose, drawItem) {
       mouthOpen,
       gesture,
       sleep,
+      work,
       talking,
     });
     ctx.restore();
@@ -587,8 +752,8 @@ export function drawFox(ctx, state, pose, drawItem) {
   const stride = slow ? 8 : 11;
   if (!state.noTail) drawTail(ctx, -0.4 + (state.walking ? walk * 0.06 : Math.sin(state.t / 30) * 0.03) - (scratch && state.scratch.kind === "butt" ? 0.25 * scratch.k : 0));
 
-  drawLeg(ctx, -5, -8 - walk * stride, Math.max(0, -walk) * (slow ? 2.5 : 4), true, sleep);
-  drawLeg(ctx, 6, 9 + walk * stride, Math.max(0, walk) * (slow ? 2.5 : 4), false, sleep);
+  leg(ctx, -5, -8 - walk * stride, Math.max(0, -walk) * (slow ? 2.5 : 4), true, sleep);
+  leg(ctx, 6, 9 + walk * stride, Math.max(0, walk) * (slow ? 2.5 : 4), false, sleep);
 
   // Slumped upper body, leaning forward from the hips.
   ctx.save();
@@ -597,10 +762,11 @@ export function drawFox(ctx, state, pose, drawItem) {
   ctx.translate(0, 72);
 
   const backScratch = scratch && (pose || state.scratch.kind === "butt");
-  if (state.armsUp) drawArm(ctx, -6, -120, -22, -92, true, -4, sleep);
-  else if (!backScratch) drawArm(ctx, -6, -120, -12 - walk * 7, -64 + gesture, true, -2, sleep);
+  if (state.armsUp) arm(ctx, -6, -120, -22, -92, true, -4, sleep);
+  else if (!backScratch) arm(ctx, -6, -120, -12 - walk * 7, -64 + gesture, true, -2, sleep);
 
-  if (sleep) drawSleepTorso(ctx);
+  if (work) drawWorkTorso(ctx);
+  else if (sleep) drawSleepTorso(ctx);
   else drawTorso(ctx);
 
   ctx.beginPath();
@@ -628,7 +794,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   }
   const behind = pose && pose.behind;
   if (behind) {
-    drawArm(ctx, 8, -120, hx, hy, false, 4, sleep);
+    arm(ctx, 8, -120, hx, hy, false, 4, sleep);
     if (pose.tag) drawItem(ctx, state, hx + 8, hy - 2, pose.rot);
   }
 
@@ -638,19 +804,19 @@ export function drawFox(ctx, state, pose, drawItem) {
     const ty = lerp(ry, scratch.hand[1], k);
     const ex = lerp((sx + rx) / 2, scratch.elbow[0], k);
     const ey = lerp((sy + ry) / 2, scratch.elbow[1], k);
-    drawBentArm(ctx, sx, sy, ex, ey, tx, ty, color);
+    drawBentArm(ctx, sx, sy, ex, ey, tx, ty, color, work ? (color === FUR_DARK ? OVERALL_DARK : OVERALL) : null);
     drawScratchMarks(ctx, scratch.marks[0], scratch.marks[1], state.scratch.t, k);
   };
   if (backScratch) scratchArm(-6, -120, -12, -64, FUR_DARK);
 
-  if (!sleep) drawBowTie(ctx);
+  if (!sleep && !work) drawBowTie(ctx);
   ctx.save();
   ctx.translate(8, -146);
   drawFoxHead(ctx, {
     mood,
     blink: mood === "neutral" || mood === "talk" ? blink : false,
     mouthOpen,
-    glasses: state.glasses ?? !sleep,
+    glasses: state.glasses ?? !(sleep || work),
     tilt: drink ? drink.head : scratch ? scratch.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
   });
   ctx.restore();
@@ -659,7 +825,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     const raised = Math.max(0, Math.min(1, (-64 - hy) / 50));
     const ex = lerp(hx + 2, 30, raised);
     const ey = lerp((hy - 116) / 2, -98, raised);
-    drawBentArm(ctx, 11, -116, ex, ey, hx, hy, FUR);
+    drawBentArm(ctx, 11, -116, ex, ey, hx, hy, FUR, work ? OVERALL : null);
     if (drink.cup && state.drink < DRINK.release) {
       const [cx, cy] = drink.cup.cup;
       drawCup(ctx, cx, cy, drink.cup.a, drink.fill, drink.slosh);
@@ -673,7 +839,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   } else if (scratch && !backScratch) {
     scratchArm(11, -116, hx, hy, FUR);
   } else if (!behind) {
-    drawArm(ctx, 11, -116, hx, hy, false, pose ? 0 : 3, sleep);
+    arm(ctx, 11, -116, hx, hy, false, pose ? 0 : 3, sleep);
     if (pose && pose.tag) {
       drawItem(ctx, state, hx + 10, hy - 2, pose.rot);
       drawHand(ctx, hx, hy, 0);

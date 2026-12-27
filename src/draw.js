@@ -15,6 +15,7 @@ const MORNING_FRAMES = {
 export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
 export const HOME_START_X = home.HOME_START_X;
+export const MIRROR = home.MIRROR;
 
 const INK = "#16120e";
 
@@ -48,7 +49,7 @@ function wash(ctx, color, blobs) {
 
 export function drawScene(ctx, W, H, state, FLOOR_Y) {
   if (state.scene === "home") {
-    home.drawHome(ctx, W, H, state, drawLayer, () => drawLayer(ctx, state, "nix", () => drawNix(ctx, state)));
+    home.drawHome(ctx, W, H, state, drawLayer, (extra) => drawLayer(ctx, state, "nix", () => drawNix(ctx, extra ? { ...state, ...extra } : state)), drawHeldItem);
     drawClickMark(ctx, state);
     return;
   }
@@ -429,7 +430,16 @@ function drawHeldTag(ctx, x, y, rot = -0.2) {
 }
 
 function drawHeldItem(ctx, state, x, y, rot) {
-  if ((state.heldItem || state.selectedItem) !== "badge") {
+  const item = state.heldItem || state.selectedItem;
+  if (item === "phone") {
+    ctx.save();
+    ctx.translate(x, y - 6);
+    ctx.rotate(rot + 0.3);
+    home.drawPhoneShape(ctx, 0.95);
+    ctx.restore();
+    return;
+  }
+  if (item !== "badge") {
     drawHeldTag(ctx, x, y, rot);
     return;
   }
@@ -445,6 +455,18 @@ function holdPose(state) {
   if (!holding) return null;
   const pickup = state.tagPickup;
   const pull = state.tagPull;
+  if (pickup != null && pickup < 1 && (state.heldItem || state.selectedItem) === "phone") {
+    // The phone sits on the nightstand, so Fox reaches out for it.
+    const t = Math.max(0, Math.min(1, pickup));
+    const out = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6;
+    return {
+      handX: 46 + out * 10 - (t < 0.4 ? (1 - out) * 20 : 0),
+      handY: -32 - out * 8,
+      tag: t > 0.4,
+      behind: false,
+      rot: -0.18 - out * 0.3,
+    };
+  }
   if (pickup != null && pickup < 1) {
     const t = Math.max(0, Math.min(1, pickup));
     const reach = t < 0.45 ? t / 0.45 : 1;
@@ -499,6 +521,7 @@ function hoveredId(state) {
   if (!state.hover) return null;
   if (state.hover.id === "tag" && state.tagTaken) return null;
   if (state.hover.id === "badge" && state.badgeTaken) return null;
+  if (state.hover.id === "phone" && state.phoneTaken) return null;
   return state.hover.id;
 }
 
@@ -701,6 +724,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     coffee: [500, 262, 2.4, () => home.drawCoffee(ctx, state)],
     desklamp: [560, 262, 2.6, () => home.drawDeskLamp(ctx, { ...state, lampOn: state.t % 120 >= 60 })],
     mirror: [646, 203, 1.2, () => home.drawMirror(ctx, state)],
+    cupboard: [895, 260, 0.62, () => home.drawCupboard(ctx, { ...state, dressed: false })],
     badge: [552, 460, 2, () => home.drawBadge(ctx, { ...state, badgeTaken: false })],
     exit: [778, 216, 0.85, () => home.drawExit(ctx, { ...state, exitOpen: false })],
     "exit-open": [778, 222, 0.8, () => home.drawExit(ctx, { ...state, exitOpen: state.t % 120 >= 60 })],
@@ -759,6 +783,26 @@ export function drawInspectable(ctx, W, H, id, state) {
   if (id === "fox-sleepwear") {
     previewBackdrop(ctx, W, H, true);
     drawNix(ctx, { ...state, playerX: W / 2, playerY: H - 14, facing: 1, sleepwear: true });
+    return;
+  }
+  if (id === "fox-dressed") {
+    previewBackdrop(ctx, W, H, true);
+    drawNix(ctx, { ...state, playerX: W / 2, playerY: H - 14, facing: 1, dressed: true });
+    return;
+  }
+  if (id === "fox-phone-hold") {
+    previewBackdrop(ctx, W, H, true);
+    drawNix(ctx, {
+      ...state,
+      playerX: W / 2,
+      playerY: H - 14,
+      facing: state.t % 120 >= 60 ? -1 : 1,
+      sleepwear: true,
+      heldItem: "phone",
+      selectedItem: "phone",
+      tagPull: 1,
+      tagPickup: null,
+    });
     return;
   }
   if (id === "fox-badge-hold") {
