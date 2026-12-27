@@ -1,4 +1,4 @@
-import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-art";
+import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-clean";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-art";
+} from "./audio.js?v=fox-clean";
 import {
   backFromThird,
   badgeLabel,
@@ -54,7 +54,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-art";
+} from "./lines.js?v=fox-clean";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -449,7 +449,7 @@ function closeMoreMenu() {
 }
 
 function playerBox() {
-  return { x: state.playerX - 60, y: state.playerY - 176, w: 120, h: 190 };
+  return { x: state.playerX - 60, y: state.playerY - 196, w: 120, h: 204 };
 }
 
 function liveHotspot(id) {
@@ -469,7 +469,7 @@ function hitTest(px, py) {
   if (state.scene === "home") {
     const inside = (spot, pad = 6) =>
       px >= spot.x - pad && px <= spot.x + spot.w + pad && py >= spot.y - pad && py <= spot.y + spot.h + pad;
-    const fox = { id: "nix", name: "Fox", x: state.playerX - 28, y: state.playerY - 170, w: 60, h: 176 };
+    const fox = { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192 };
     if (inside(fox, 0)) return { id: "nix", name: "Fox", ...pb, visible: true };
     for (const spot of homeHotspots) {
       if (spot.id === "nix" || (spot.id === "badge" && state.badgeTaken)) continue;
@@ -555,7 +555,7 @@ function speakerAnchor(who) {
     const x = state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
     return canvasToFrame(x, 236);
   }
-  return canvasToFrame(state.playerX, state.playerY - 176);
+  return canvasToFrame(state.playerX, state.playerY - 196);
 }
 
 function positionNarration() {

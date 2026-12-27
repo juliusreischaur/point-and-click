@@ -1,5 +1,5 @@
-import { INK, box, clamp01, ease, fillInk, grad, ink, lerp, line, oval, poly, shaded, shadow, shape } from "./art.js?v=fox-art";
-import { drawFox, drawFoxHead } from "./fox.js?v=fox-art";
+import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-clean";
+import { drawFox, drawFoxHead } from "./fox.js?v=fox-clean";
 
 export const HOME_START_X = 270;
 
@@ -31,34 +31,50 @@ export const HOME_SPOTS = [
 
 const WALL = { l: 150, r: 830, t: 48, b: 318 };
 
+const WEAR = (() => {
+  const rnd = seeded(2030);
+  return Array.from({ length: 26 }, () => {
+    const y = 330 + rnd() * 210;
+    const k = (y - 180) / 360;
+    return [rnd() * 960, y, (10 + rnd() * 26) * k, (3 + rnd() * 5) * k];
+  });
+})();
+
 function drawRoom(ctx, W, H, state) {
+  withInk(BG_INK, 0.5, () => drawRoomBody(ctx, W, H, state));
+}
+
+function drawRoomBody(ctx, W, H, state) {
   const { l, r, t, b } = WALL;
   // Ceiling
-  shape(ctx, [[0, 0], [W, 0], [r, t], [l, t]], grad(ctx, 0, 0, 0, t, "#cfc8bb", "#e2dccf"), 0);
+  shape(ctx, [[0, 0], [W, 0], [r, t], [l, t]], "#ece8e0", 0);
   // Side walls
-  shape(ctx, [[0, 0], [l, t], [l, b], [0, 430]], grad(ctx, 0, 0, l, 0, "#8e9a98", "#a9b4b0"), 0);
-  shape(ctx, [[W, 0], [r, t], [r, b], [W, 430]], grad(ctx, W, 0, r, 0, "#7f8c8b", "#9aa6a3"), 0);
+  shape(ctx, [[0, 0], [l, t], [l, b], [0, 430]], "#d9ddd6", 0);
+  shape(ctx, [[W, 0], [r, t], [r, b], [W, 430]], "#cfd4cd", 0);
   // Back wall
-  ctx.fillStyle = grad(ctx, l, t, r, b, "#c3ccc6", "#aab6b1");
+  ctx.fillStyle = "#e3e2d8";
   ctx.fillRect(l, t, r - l, b - t);
   // Accent panel behind the bed
-  ctx.fillStyle = grad(ctx, l, t, 430, b, "#6f8a8c", "#5d777a");
+  ctx.fillStyle = "#8fa6a4";
   ctx.fillRect(l, t, 280, b - t);
-  for (let x = l + 14; x < 430; x += 18) line(ctx, [[x, t], [x, b]], "rgba(30,45,48,0.18)", 3);
-  line(ctx, [[430, t], [430, b]], INK, 3);
+  for (let x = l + 14; x < 430; x += 18) line(ctx, [[x, t], [x, b]], "rgba(40,60,60,0.14)", 2);
+  line(ctx, [[430, t], [430, b]], null, 3);
 
   // Floor
-  shape(ctx, [[0, 430], [l, b], [r, b], [W, 430], [W, H], [0, H]], grad(ctx, 0, b, 0, H, "#9c8468", "#c2a582"), 0);
+  const floor = [[0, 430], [l, b], [r, b], [W, 430], [W, H], [0, H]];
+  shape(ctx, floor, "#d2b48c", 0);
   ctx.save();
-  poly(ctx, [[0, 430], [l, b], [r, b], [W, 430], [W, H], [0, H]]);
+  poly(ctx, floor);
   ctx.clip();
   const vx = 490, vy = 180;
-  for (let i = -14; i <= 14; i++) {
-    const bx = vx + i * 46;
-    const k = (H - vy) / (b - vy);
-    line(ctx, [[bx, b], [vx + (bx - vx) * k, H]], "rgba(70,48,30,0.28)", 2);
+  const at = (bx, y) => vx + ((bx - vx) * (y - vy)) / (b - vy);
+  for (let i = -16; i <= 16; i++) {
+    const bx = vx + i * 40;
+    line(ctx, [[bx, b], [at(bx, H), H]], "#b3926a", 1.6);
+    const jy = 340 + ((i * 37 + 400) % 5) * 38;
+    line(ctx, [[at(bx, jy), jy], [at(bx + 40, jy), jy]], "#b3926a", 1.4);
   }
-  for (const y of [336, 360, 392, 434, 488]) line(ctx, [[0, y], [W, y]], "rgba(70,48,30,0.16)", 1.5);
+  for (const [x, y, rx, ry] of WEAR) oval(ctx, x, y, rx, ry, "rgba(140,100,60,0.16)", 0);
   ctx.restore();
 
   // Skirting
@@ -66,9 +82,9 @@ function drawRoom(ctx, W, H, state) {
   shape(ctx, [[0, 416], [l, b - 10], [l, b], [0, 430]], "#d8d2c6", 2.5);
   shape(ctx, [[W, 416], [r, b - 10], [r, b], [W, 430]], "#cfc9bd", 2.5);
 
-  line(ctx, [[0, 0], [l, t], [l, b]], INK, 3.5);
-  line(ctx, [[W, 0], [r, t], [r, b]], INK, 3.5);
-  line(ctx, [[l, t], [r, t]], INK, 3.5);
+  line(ctx, [[0, 0], [l, t], [l, b]], null, 3.5);
+  line(ctx, [[W, 0], [r, t], [r, b]], null, 3.5);
+  line(ctx, [[l, t], [r, t]], null, 3.5);
 
   // LED strip along the ceiling edge
   const glow = state.wake != null && state.wake < WAKE.phone ? 0.25 : 0.8;
@@ -81,12 +97,6 @@ function drawRoom(ctx, W, H, state) {
   oval(ctx, 490, 22, 46, 9, "#f4f1ea", 3);
   oval(ctx, 490, 24, 30, 5, "#fff6dc", 0);
 
-  // Light falling from the window onto the floor
-  ctx.save();
-  ctx.globalAlpha = 0.16;
-  shape(ctx, [[250, 330], [380, 330], [470, 540], [250, 540]], "#fff1c8", 0);
-  ctx.restore();
-
   // Rug
   shape(ctx, [[360, 430], [640, 430], [720, 520], [280, 520]], "#7d8f86", 3.5);
   shape(ctx, [[372, 440], [628, 440], [690, 510], [310, 510]], "#93a59b", 0);
@@ -94,13 +104,17 @@ function drawRoom(ctx, W, H, state) {
 }
 
 export function drawWindow(ctx, state) {
+  withInk(BG_INK, 0.5, () => drawWindowBody(ctx, state));
+}
+
+function drawWindowBody(ctx, state) {
   const x = 196, y = 78, w = 176, h = 112;
   shape(ctx, [[x - 10, y - 10], [x + w + 10, y - 10], [x + w + 10, y + h + 10], [x - 10, y + h + 10]], "#e9e5dc", 4);
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.fillStyle = grad(ctx, 0, y, 0, y + h, "#f3b98a", "#fbe2b4");
+  ctx.fillStyle = "#f6cf9e";
   ctx.fillRect(x, y, w, h);
   oval(ctx, x + 130, y + 78, 20, 20, "#fff0c0", 0);
   const towers = [[0, 62, 30], [34, 34, 26], [64, 52, 34], [102, 70, 24], [140, 40, 36]];
@@ -122,12 +136,12 @@ export function drawWindow(ctx, state) {
   ctx.fillStyle = "#d9d4c8";
   ctx.fillRect(x, y, w, h * blind);
   for (let by = y + 6; by < y + h * blind; by += 7) line(ctx, [[x, by], [x + w, by]], "#bdb7aa", 1.5);
-  line(ctx, [[x, y + h * blind], [x + w, y + h * blind]], INK, 2.5);
+  line(ctx, [[x, y + h * blind], [x + w, y + h * blind]], null, 2.5);
   ctx.restore();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ink(ctx, 3);
-  line(ctx, [[x + w / 2, y], [x + w / 2, y + h]], INK, 3);
+  line(ctx, [[x + w / 2, y], [x + w / 2, y + h]], null, 3);
   shape(ctx, [[x - 16, y + h + 10], [x + w + 16, y + h + 10], [x + w + 22, y + h + 18], [x - 22, y + h + 18]], "#f2eee6", 3);
 }
 
@@ -138,8 +152,12 @@ function bedPose(state) {
 }
 
 export function drawBed(ctx, state) {
+  withInk(BG_INK, 0.5, () => drawBedBody(ctx, state));
+}
+
+function drawBedBody(ctx, state) {
   const w = bedPose(state);
-  shadow(ctx, 200, 378, 170, 16, 0.3);
+  shadow(ctx, 200, 378, 170, 16, 0.16);
 
   // Headboard
   shape(ctx, [[78, 214], [122, 192], [122, 300], [78, 330]], "#6d7a80", 4);
@@ -155,8 +173,8 @@ export function drawBed(ctx, state) {
   // Frame
   shape(ctx, [[76, 344], [326, 344], [326, 364], [76, 364]], "#b9a184", 4);
   shape(ctx, [[326, 344], [344, 314], [344, 334], [326, 364]], "#9a8368", 4);
-  line(ctx, [[90, 364], [90, 378]], INK, 6);
-  line(ctx, [[312, 364], [312, 378]], INK, 6);
+  shape(ctx, [[86, 364], [94, 364], [94, 378], [86, 378]], "#9a8368", 3);
+  shape(ctx, [[308, 364], [316, 364], [316, 378], [308, 378]], "#9a8368", 3);
 
   // Pillow
   const pillow = () => {
@@ -167,9 +185,9 @@ export function drawBed(ctx, state) {
     ctx.quadraticCurveTo(140, 312, 96, 308);
     ctx.closePath();
   };
-  shaded(ctx, pillow, "#fbf8f1", "#dcd6ca", () => ctx.fillRect(80, 298, 100, 20), 3.5);
+  flat(ctx, pillow, "#fbf8f1", 3.5, () => { ctx.fillStyle = "#e6e0d4"; ctx.fillRect(80, 299, 100, 20); });
 
-  if (w != null) drawFoxInBed(ctx, state, w);
+  if (w != null) withInk(INK, 1, () => drawFoxInBed(ctx, state, w));
   drawDuvet(ctx, w);
   if (w != null && w < WAKE.phone) drawSnore(ctx, w);
 }
@@ -189,9 +207,9 @@ function drawFoxInBed(ctx, state, w) {
   const breathe = sit === 0 ? Math.sin(w / 16) * 1.4 : 0;
   const jolt = mood === "startled" ? Math.max(0, 1 - (w - WAKE.face - 40) / 14) * 8 : 0;
   if (sit < 0.05) {
-    oval(ctx, 160, 298 + breathe, 22, 12, "#b8862e", 3.5);
     ctx.save();
-    ctx.translate(122, 276 + breathe - jolt);
+    ctx.translate(122, 278 + breathe - jolt);
+    ctx.scale(1.1, 1.1);
     drawFoxHead(ctx, { mood, glasses: false, tilt: -0.35 + (mood === "startled" ? 0.18 : 0), t: w });
     ctx.restore();
     return;
@@ -201,7 +219,7 @@ function drawFoxInBed(ctx, state, w) {
   ctx.rect(60, 80, 300, 240);
   ctx.clip();
   const fx = lerp(160, 196, sit) + leave * 30;
-  const fy = lerp(400, 352, sit) - leave * 8;
+  const fy = lerp(420, 366, sit) - leave * 8;
   ctx.translate(fx, fy);
   ctx.rotate(lerp(-0.7, 0, sit));
   drawFox(ctx, {
@@ -237,18 +255,10 @@ function drawDuvet(ctx, w) {
     ctx.quadraticCurveTo(240, 346, start - 4, 338);
     ctx.closePath();
   };
-  shaded(ctx, duvet, "#c9785a", "#a65c42", () => {
-    ctx.beginPath();
-    ctx.moveTo(start - 10, 314);
-    ctx.lineTo(350, 314);
-    ctx.lineTo(350, 360);
-    ctx.lineTo(start - 10, 360);
-    ctx.fill();
-  }, 4, () => {
-    ctx.fillStyle = "#dd9374";
-    ctx.beginPath();
-    ctx.ellipse(250, 290 - lift * 0.5, 60, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+  flat(ctx, duvet, "#cf8466", 4, () => {
+    ctx.fillStyle = "#b97054";
+    ctx.fillRect(start - 10, 314, 220, 50);
+    line(ctx, [[start, 314], [326, 314], [342, 284]], "#9a5a42", 1.5);
   });
   // Folded sheet edge
   shape(ctx, [[start, 312], [start + 30, 286 - lift * 0.5], [start + 44, 288 - lift * 0.5], [start + 16, 314], [start + 14, 338], [start - 2, 338]], "#f1ede4", 3);
@@ -274,12 +284,22 @@ function drawSnore(ctx, w) {
 }
 
 export function drawNightstand(ctx, state) {
-  shadow(ctx, 400, 372, 52, 9, 0.3);
+  withInk(BG_INK, 0.5, () => drawNightstandBody(ctx, state));
+}
+
+function drawNightstandBody(ctx, state) {
+  shadow(ctx, 400, 372, 52, 9, 0.16);
   box(ctx, 360, 318, 76, 52, 10, -12, ["#e8e2d6", "#f6f2ea", "#c8c0b2"], 4);
   ctx.beginPath();
   ctx.rect(368, 328, 60, 16);
   fillInk(ctx, "#ddd6c8", 2.5);
-  line(ctx, [[390, 336], [406, 336]], INK, 3);
+  line(ctx, [[390, 336], [406, 336]], null, 3);
+  // Charging cable to the wall socket
+  ctx.beginPath();
+  ctx.moveTo(446, 320);
+  ctx.bezierCurveTo(456, 330, 452, 300, 452, 296);
+  ink(ctx, 2.4);
+  shape(ctx, [[446, 284], [458, 284], [458, 298], [446, 298]], "#f6f4ee", 2.4);
   // Smart speaker
   const on = state.wake == null || state.wake > WAKE.phone;
   oval(ctx, 428, 304, 9, 4, "#3c4248", 2.5);
@@ -295,6 +315,10 @@ export function phoneRinging(state) {
 }
 
 export function drawPhone(ctx, state) {
+  withInk(BG_INK, 0.5, () => drawPhoneBody(ctx, state));
+}
+
+function drawPhoneBody(ctx, state) {
   const ringing = phoneRinging(state);
   const t = state.wake ?? state.t;
   const buzz = ringing ? Math.sin(t * 2.3) * 1.8 : 0;
@@ -304,22 +328,12 @@ export function drawPhone(ctx, state) {
   shape(ctx, [[-16, 0], [16, 0], [12, -6], [-12, -6]], "#3c4248", 2.5);
   ctx.translate(buzz, -6);
   ctx.rotate(ringing ? Math.sin(t * 1.9) * 0.05 : -0.04);
-  if (ringing) {
-    ctx.save();
-    ctx.shadowColor = "transparent";
-    const g = ctx.createRadialGradient(0, -22, 4, 0, -22, 46);
-    g.addColorStop(0, "rgba(255, 200, 110, 0.55)");
-    g.addColorStop(1, "rgba(255, 200, 110, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(-50, -70, 100, 100);
-    ctx.restore();
-  }
   ctx.beginPath();
   ctx.roundRect(-12, -44, 26, 44, 5);
   fillInk(ctx, "#2a2e34", 3);
   ctx.beginPath();
   ctx.roundRect(-9, -41, 20, 38, 3);
-  ctx.fillStyle = ringing ? grad(ctx, 0, -41, 0, -3, "#ffb35a", "#e8664a") : grad(ctx, 0, -41, 0, -3, "#3e5a78", "#24344a");
+  ctx.fillStyle = ringing ? "#f39a4e" : "#3e5a78";
   ctx.fill();
   ctx.fillStyle = "#fff8ec";
   ctx.textAlign = "center";
@@ -339,7 +353,7 @@ export function drawPhone(ctx, state) {
   if (ringing) {
     const pulse = (t % 20) / 20;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 1.4;
     for (const side of [-1, 1]) {
       for (let i = 0; i < 2; i++) {
         const r = 18 + i * 7 + pulse * 3;
@@ -353,8 +367,11 @@ export function drawPhone(ctx, state) {
 }
 
 export function drawBooks(ctx) {
+  withInk(BG_INK, 0.5, () => drawBooksBody(ctx));
+}
+
+function drawBooksBody(ctx) {
   // Floating shelf
-  shadow(ctx, 522, 262, 60, 5, 0.18);
   box(ctx, 464, 244, 114, 10, 6, -8, ["#e8e2d6", "#f6f2ea", "#c8c0b2"], 3.5);
   const books = [
     [474, 190, 16, 50, "#8e3b34"],
@@ -381,7 +398,10 @@ export function drawBooks(ctx) {
 }
 
 export function drawMirror(ctx, state) {
-  shadow(ctx, 650, 286, 40, 5, 0.15);
+  withInk(BG_INK, 0.5, () => drawMirrorBody(ctx, state));
+}
+
+function drawMirrorBody(ctx, state) {
   ctx.beginPath();
   ctx.roundRect(606, 130, 80, 146, 18);
   fillInk(ctx, "#3c4248", 4);
@@ -389,17 +409,17 @@ export function drawMirror(ctx, state) {
     ctx.beginPath();
     ctx.roundRect(614, 138, 64, 130, 12);
   };
-  shaded(ctx, glass, grad(ctx, 614, 138, 678, 268, "#d6e6ea", "#9fb8c0"), "rgba(80,110,120,0.25)", () => {
+  flat(ctx, glass, "#c4d8de", 2.5, () => {
+    ctx.fillStyle = "#b0c6cd";
     poly(ctx, [[640, 270], [680, 180], [680, 270]]);
     ctx.fill();
-  }, 2.5, () => {
-    line(ctx, [[624, 176], [644, 152]], "rgba(255,255,255,0.8)", 4);
-    line(ctx, [[628, 196], [656, 162]], "rgba(255,255,255,0.6)", 2.5);
+    line(ctx, [[624, 176], [644, 152]], "#eef6f8", 4);
+    line(ctx, [[628, 196], [656, 162]], "#eef6f8", 2.5);
   });
   // Small smart display in the corner of the mirror
   ctx.save();
   ctx.shadowColor = "transparent";
-  ctx.fillStyle = state.mirrorUsed ? "#ffe08a" : "#e8fbff";
+  ctx.fillStyle = state.mirrorUsed ? "#c0602a" : "#3e5a78";
   ctx.font = "bold 9px Trebuchet MS, sans-serif";
   ctx.fillText(state.mirrorUsed ? "IQ ?" : "6:31", 622, 258);
   ctx.restore();
@@ -409,46 +429,47 @@ export function drawBadgeShape(ctx, scale = 1) {
   ctx.save();
   ctx.scale(scale, scale);
   ctx.beginPath();
-  ctx.roundRect(-14, -10, 30, 22, 3);
-  fillInk(ctx, "#b8c0c6", 2.5);
-  ctx.beginPath();
   ctx.roundRect(-15, -11, 30, 22, 3);
-  fillInk(ctx, "#f2f5f6", 2.8);
+  fillInk(ctx, "#f2f5f6", 1.8);
   ctx.fillStyle = "#3a6ea8";
   ctx.fillRect(-13.5, -9.5, 27, 6);
   ctx.fillStyle = "#e07b2e";
   ctx.fillRect(-11, -1, 8, 9);
   ctx.fillStyle = "#d8b84a";
   ctx.fillRect(1, -1, 5, 4);
-  line(ctx, [[1, 7], [11, 7]], INK, 1.6);
+  line(ctx, [[1, 7], [11, 7]], null, 1.6);
   ctx.restore();
 }
 
 export function drawBadge(ctx, state) {
   if (state.badgeTaken) return;
-  shadow(ctx, 562, 470, 30, 7, 0.3);
+  shadow(ctx, 562, 470, 30, 7, 0.16);
   ctx.save();
   ctx.translate(562, 460);
   ctx.scale(1, 0.72);
   ctx.rotate(-0.25);
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
   ctx.moveTo(-20, -6);
   ctx.bezierCurveTo(-50, -24, -52, 18, -20, 6);
   ctx.stroke();
   ctx.strokeStyle = "#3a6ea8";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
   drawBadgeShape(ctx, 1.6);
   ctx.restore();
 }
 
 export function drawExit(ctx, state) {
+  withInk(BG_INK, 0.5, () => drawExitBody(ctx, state));
+}
+
+function drawExitBody(ctx, state) {
   const x = 728, y = 116, w = 100, h = 202;
   shape(ctx, [[x - 8, y - 8], [x + w + 8, y - 8], [x + w + 8, y + h], [x - 8, y + h]], "#ece7dc", 4);
   if (state.exitOpen) {
-    ctx.fillStyle = grad(ctx, 0, y, 0, y + h, "#e8dcc4", "#cbb894");
+    ctx.fillStyle = "#e8dcc4";
     ctx.fillRect(x, y, w, h);
     shape(ctx, [[x, y + h - 40], [x + w, y + h - 40], [x + w, y + h], [x, y + h]], "#a8957a", 0);
     line(ctx, [[x + 20, y + 30], [x + w - 20, y + 30]], "#fff2cc", 4);
@@ -461,18 +482,22 @@ export function drawExit(ctx, state) {
   }
   ctx.beginPath();
   ctx.rect(x, y, w, h);
-  fillInk(ctx, grad(ctx, x, 0, x + w, 0, "#e4ded2", "#cfc8ba"), 4);
+  fillInk(ctx, "#e4ded2", 4);
   line(ctx, [[x + 14, y + 16], [x + 14, y + h - 14]], "rgba(0,0,0,0.12)", 3);
   // Handle and smart lock
   ctx.beginPath();
   ctx.roundRect(x + w - 22, y + 84, 12, 30, 3);
   fillInk(ctx, "#3c4248", 2.5);
   oval(ctx, x + w - 16, y + 92, 2.4, 2.4, state.badgeTaken ? "#7fe0a0" : "#ff8a6a", 0);
-  line(ctx, [[x + w - 16, y + 106], [x + w - 34, y + 106]], INK, 6);
+  line(ctx, [[x + w - 16, y + 106], [x + w - 34, y + 106]], BG_INK, 5);
   line(ctx, [[x + w - 16, y + 106], [x + w - 34, y + 106]], "#9aa2aa", 3);
 }
 
 function drawDecor(ctx, state) {
+  withInk(BG_INK, 0.5, () => drawDecorBody(ctx, state));
+}
+
+function drawDecorBody(ctx, state) {
   // Smart home panel on the wall
   ctx.beginPath();
   ctx.roundRect(690, 196, 24, 32, 4);
@@ -485,13 +510,13 @@ function drawDecor(ctx, state) {
   ctx.fillRect(695, 218, 12, 3);
 
   // Low dresser under the shelf
-  shadow(ctx, 520, 350, 70, 9, 0.28);
+  shadow(ctx, 520, 350, 70, 9, 0.16);
   box(ctx, 462, 292, 112, 54, 8, -12, ["#d9cbb4", "#ece2d0", "#b8a88e"], 4);
   for (const y of [300, 322]) {
     ctx.beginPath();
     ctx.rect(470, y, 96, 18);
     fillInk(ctx, "#cdbfa6", 2.5);
-    line(ctx, [[508, y + 9], [528, y + 9]], INK, 3);
+    line(ctx, [[508, y + 9], [528, y + 9]], null, 3);
   }
   // Mug and a small desk lamp on the dresser
   ctx.beginPath();
@@ -501,7 +526,7 @@ function drawDecor(ctx, state) {
   ctx.arc(493, 278, 4, -1.4, 1.4);
   ink(ctx, 2.2);
   oval(ctx, 556, 284, 10, 3.5, "#3c4248", 2.5);
-  line(ctx, [[556, 282], [556, 266]], INK, 4);
+  line(ctx, [[556, 282], [556, 266]], null, 4);
   oval(ctx, 556, 262, 11, 7, "#f6e6c0", 2.8);
 
   // Framed print on the left wall
@@ -514,13 +539,13 @@ function drawDecor(ctx, state) {
   ctx.restore();
 
   // Robot vacuum parked by the right wall
-  shadow(ctx, 840, 450, 30, 8, 0.3);
+  shadow(ctx, 840, 450, 30, 8, 0.16);
   oval(ctx, 840, 444, 26, 10, "#3c4248", 3);
   oval(ctx, 840, 439, 24, 9, "#5a626a", 2.5);
   oval(ctx, 840, 438, 4, 2, state.t % 90 < 45 ? "#7fe0d0" : "#4a8a80", 0);
 
   // Plant in a simple pot near the door
-  shadow(ctx, 700, 340, 16, 4, 0.25);
+  shadow(ctx, 700, 340, 16, 4, 0.16);
   shape(ctx, [[688, 316], [712, 316], [708, 340], [692, 340]], "#e8e2d6", 3);
   for (const [a, len] of [[-0.6, 30], [0, 38], [0.6, 28], [-0.25, 34]]) {
     ctx.save();
@@ -529,6 +554,45 @@ function drawDecor(ctx, state) {
     oval(ctx, 0, -len / 2, 6, len / 2, "#5f8a5a", 2.5);
     ctx.restore();
   }
+}
+
+function drawClutter(ctx) {
+  withInk(BG_INK, 0.5, () => drawClutterBody(ctx));
+}
+
+function drawClutterBody(ctx) {
+  // Laundry pile by the bed
+  shadow(ctx, 150, 430, 46, 9, 0.14);
+  ctx.beginPath();
+  ctx.moveTo(108, 428);
+  ctx.quadraticCurveTo(112, 404, 136, 406);
+  ctx.quadraticCurveTo(150, 394, 168, 406);
+  ctx.quadraticCurveTo(192, 408, 192, 428);
+  ctx.quadraticCurveTo(150, 438, 108, 428);
+  ctx.closePath();
+  fillInk(ctx, "#7d8fa8", 3);
+  shape(ctx, [[124, 414], [150, 408], [160, 424], [132, 428]], "#c9b48a", 2.5);
+  curve(ctx, [160, 412], [172, 416], [176, 428], null, 2);
+  // Sock
+  shape(ctx, [[214, 452], [230, 448], [232, 456], [244, 458], [242, 466], [216, 462]], "#e8e4dc", 2.5);
+  // Takeaway box and a can
+  shadow(ctx, 760, 470, 22, 6, 0.14);
+  box(ctx, 744, 452, 28, 16, 6, -6, ["#f1ece2", "#faf7f0", "#d8d0c2"], 2.5);
+  shape(ctx, [[744, 452], [750, 446], [760, 440], [752, 446]], "#f1ece2", 2);
+  ctx.save();
+  ctx.translate(800, 500);
+  ctx.rotate(1.3);
+  ctx.beginPath();
+  ctx.roundRect(-6, -12, 12, 24, 3);
+  fillInk(ctx, "#6aa0c8", 2.5);
+  ctx.fillStyle = "#e8eef2";
+  ctx.fillRect(-6, -4, 12, 6);
+  ctx.restore();
+  // Slippers
+  oval(ctx, 360, 404, 11, 5, "#8a6a8a", 2.5, -0.2);
+  oval(ctx, 384, 410, 11, 5, "#8a6a8a", 2.5, 0.1);
+  // Paper on the floor
+  shape(ctx, [[640, 410], [664, 406], [670, 418], [644, 422]], "#fbfaf6", 2);
 }
 
 function cameraFor(w) {
@@ -578,6 +642,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   layer(ctx, state, "books", () => drawBooks(ctx));
   layer(ctx, state, "mirror", () => drawMirror(ctx, state));
   drawDecor(ctx, state);
+  drawClutter(ctx);
   layer(ctx, state, "bed", () => drawBed(ctx, state));
   drawNightstand(ctx, state);
   layer(ctx, state, "phone", () => drawPhone(ctx, state));

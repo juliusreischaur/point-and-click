@@ -1,5 +1,5 @@
-import { drawFox } from "./fox.js?v=fox-art";
-import * as home from "./home.js?v=fox-art";
+import { drawFox } from "./fox.js?v=fox-clean";
+import * as home from "./home.js?v=fox-clean";
 
 export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
@@ -405,7 +405,7 @@ function drawHeldTag(ctx, x, y, rot = -0.2) {
   ctx.rotate(rot);
   ctx.beginPath();
   ctx.rect(-18, -10, 36, 20);
-  strokeFill(ctx, "#e6d38a", 3);
+  strokeFill(ctx, "#e6d38a", 2);
   ctx.fillStyle = "#8a3030";
   ctx.fillRect(-18, -10, 36, 6);
   ctx.strokeStyle = INK;
@@ -425,7 +425,7 @@ function drawHeldItem(ctx, state, x, y, rot) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  home.drawBadgeShape(ctx, 1.15);
+  home.drawBadgeShape(ctx, 0.95);
   ctx.restore();
 }
 
@@ -695,9 +695,9 @@ export function drawInspectable(ctx, W, H, id, state) {
   }[id];
   if (homeArt) {
     const [cx, cy, scale, draw] = homeArt;
-    ctx.fillStyle = "#b4c0bb";
+    ctx.fillStyle = "#e3e2d8";
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#b09574";
+    ctx.fillStyle = "#d2b48c";
     ctx.fillRect(0, H - 40, W, 40);
     ctx.save();
     ctx.translate(W / 2, H / 2);
@@ -712,7 +712,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     drawNix(ctx, {
       ...state,
       playerX: W / 2,
-      playerY: H - 30,
+      playerY: H - 14,
       facing: state.t % 120 >= 60 ? -1 : 1,
       heldItem: "badge",
       selectedItem: "badge",
@@ -744,7 +744,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     drawNix(ctx, {
       ...state,
       playerX: W / 2,
-      playerY: H - 30,
+      playerY: H - 14,
       walking: id === "nix-walk" ? true : state.walking,
       facing: id === "nix-tag-hold" && state.t % 120 >= 60 ? -1 : 1,
       heldItem: id === "nix-tag-pickup" || id === "nix-tag-pull" || id === "nix-tag-hold" ? "tag" : null,
