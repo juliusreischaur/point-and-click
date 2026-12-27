@@ -913,17 +913,17 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
   oval(ctx, 840, 438, 4, 2, state.t % 90 < 45 ? "#bfeee6" : "#9cc4be", 0);
   drawPaleWindow(ctx, state);
   const exitKey = `exit-${Boolean(state.exitOpen)}-${Boolean(state.badgeTaken)}`;
-  layer(ctx, state, "exit", () => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(ctx));
-  layer(ctx, state, "cupboard", () => (d != null ? drawCupboard(ctx, state) : cached(`cupboard-${Boolean(state.dressed)}`, 790, 90, 170, 370, (g) => drawCupboard(g, state))(ctx)));
-  layer(ctx, state, "books", () => cached("books", 455, 133, 140, 100, drawBooks)(ctx));
-  layer(ctx, state, "coffee", () => drawCoffee(ctx, state));
-  layer(ctx, state, "desklamp", () => cached(`desklamp-${Boolean(state.lampOn)}`, 536, 232, 48, 64, (g) => drawDeskLamp(g, state))(ctx));
-  layer(ctx, state, "mirror", () => cached(`mirror-${Boolean(state.mirrorUsed)}`, 600, 124, 92, 158, (g) => drawMirror(g, state))(ctx));
+  layer(ctx, state, "exit", (c = ctx) => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(c));
+  layer(ctx, state, "cupboard", (c = ctx) => (d != null ? drawCupboard(c, state) : cached(`cupboard-${Boolean(state.dressed)}`, 790, 90, 170, 370, (g) => drawCupboard(g, state))(c)));
+  layer(ctx, state, "books", (c = ctx) => cached("books", 455, 133, 140, 100, drawBooks)(c));
+  layer(ctx, state, "coffee", (c = ctx) => drawCoffee(c, state));
+  layer(ctx, state, "desklamp", (c = ctx) => cached(`desklamp-${Boolean(state.lampOn)}`, 536, 232, 48, 64, (g) => drawDeskLamp(g, state))(c));
+  layer(ctx, state, "mirror", (c = ctx) => cached(`mirror-${Boolean(state.mirrorUsed)}`, 600, 124, 92, 158, (g) => drawMirror(g, state))(c));
   if (m != null) drawMirrorReflection(ctx, state);
-  layer(ctx, state, "bed", () => (w != null ? drawBed(ctx, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(ctx)));
+  layer(ctx, state, "bed", (c = ctx) => (w != null ? drawBed(c, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(c)));
   stand(w == null || w > WAKE.phone)(ctx);
-  layer(ctx, state, "phone", () => drawPhone(ctx, state));
-  layer(ctx, state, "badge", () => drawBadge(ctx, state));
+  layer(ctx, state, "phone", (c = ctx) => drawPhone(c, state));
+  layer(ctx, state, "badge", (c = ctx) => drawBadge(c, state));
   if (state.coffeeDrunk) drawCornerCup(ctx);
 
   if (d != null) {

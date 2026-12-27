@@ -190,6 +190,8 @@ const state = {
   walking: false,
   hover: null,
   hoverBox: null,
+  probe: null,
+  nearby: null,
   clickMark: null,
   frameScale: 1,
   speech: "",
@@ -519,6 +521,13 @@ function liveHotspot(id) {
   return spot;
 }
 
+function homeSpotActive(spot) {
+  if (spot.id === "nix") return false;
+  if (spot.id === "badge" && state.badgeTaken) return false;
+  if (spot.id === "phone" && state.phoneTaken) return false;
+  return true;
+}
+
 function hitTest(px, py) {
   const pb = playerBox();
   if (state.scene === "home") {
@@ -527,14 +536,36 @@ function hitTest(px, py) {
     const fox = { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192 };
     if (inside(fox, 0)) return { id: "nix", name: "Fox", ...pb, visible: true };
     for (const spot of homeHotspots) {
-      if (spot.id === "nix" || (spot.id === "badge" && state.badgeTaken)) continue;
-      if (spot.id === "phone" && state.phoneTaken) continue;
+      if (!homeSpotActive(spot)) continue;
       if (inside(spot)) return { ...spot, visible: true };
     }
     return inside(pb) ? { id: "nix", name: "Fox", ...pb, visible: true } : null;
   }
-  const ordered =
-    state.scene === "next"
+  const ordered = sceneSpots();
+  for (const spot of ordered) {
+    if (!spot.visible) continue;
+    const pad = 6;
+    if (
+      px >= spot.x - pad &&
+      px <= spot.x + spot.w + pad &&
+      py >= spot.y - pad &&
+      py <= spot.y + spot.h + pad
+    ) {
+      return spot;
+    }
+  }
+  return null;
+}
+
+function sceneSpots() {
+  const pb = playerBox();
+  if (state.scene === "home") {
+    return [
+      ...homeHotspots.filter(homeSpotActive).map((spot) => ({ ...spot, visible: true })),
+      { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192, visible: true },
+    ];
+  }
+  return state.scene === "next"
       ? [
           { ...liveHotspot("door"), visible: true },
           { ...liveHotspot("clipboard"), visible: true },
@@ -568,19 +599,35 @@ function hitTest(px, py) {
           { ...liveHotspot("puddle"), visible: true },
           { id: "nix", name: "Fox", ...pb, visible: true },
         ];
-  for (const spot of ordered) {
-    if (!spot.visible) continue;
-    const pad = 6;
-    if (
-      px >= spot.x - pad &&
-      px <= spot.x + spot.w + pad &&
-      py >= spot.y - pad &&
-      py <= spot.y + spot.h + pad
-    ) {
-      return spot;
-    }
+}
+
+const PROBE_RADIUS = 110;
+
+function canProbe() {
+  return gameStarted && !paused && !inCutscene() && !busyAnimating() && !dialogueActive() && inventoryView.hidden && moreMenu.hidden;
+}
+
+function updateNearby() {
+  if (!state.probe || !canProbe()) {
+    state.nearby = null;
+    return;
   }
-  return null;
+  const { x, y } = state.probe;
+  const nearby = {};
+  for (const spot of sceneSpots()) {
+    if (!spot.visible) continue;
+    const dx = Math.max(spot.x - x, 0, x - (spot.x + spot.w));
+    const dy = Math.max(spot.y - y, 0, y - (spot.y + spot.h));
+    const d = Math.hypot(dx, dy);
+    if (d >= PROBE_RADIUS) continue;
+    nearby[spot.id] = { k: 1 - d / PROBE_RADIUS, x: spot.x + spot.w / 2, y: spot.y + spot.h / 2, w: spot.w, h: spot.h };
+  }
+  state.nearby = nearby;
+}
+
+function probeFromPoint(p) {
+  state.probe = canProbe() ? { x: p.x, y: p.y } : null;
+  updateNearby();
 }
 
 function canvasContentRect() {
@@ -1349,6 +1396,8 @@ function clearPointerSession() {
     window.clearTimeout(pointerSession.holdTimer);
   }
   pointerSession = null;
+  state.probe = null;
+  state.nearby = null;
 }
 
 canvas.addEventListener("pointermove", (event) => {
@@ -1362,6 +1411,7 @@ canvas.addEventListener("pointermove", (event) => {
     if (event.pointerType === "mouse" || pointerSession.held || pointerSession.dragging) {
       setHoverFromPoint(p);
     }
+    if (pointerSession.held || pointerSession.dragging) probeFromPoint(p);
     return;
   }
   if (event.pointerType === "mouse") setHoverFromPoint(p);
@@ -1437,7 +1487,9 @@ canvas.addEventListener("pointerdown", (event) => {
     pointerSession.holdTimer = window.setTimeout(() => {
       if (!pointerSession || pointerSession.id !== event.pointerId) return;
       pointerSession.held = true;
-      setHoverFromPoint(canvasPoint({ clientX: pointerSession.x, clientY: pointerSession.y }));
+      const p = canvasPoint({ clientX: pointerSession.x, clientY: pointerSession.y });
+      setHoverFromPoint(p);
+      probeFromPoint(p);
     }, 180);
   }
 });
@@ -1703,6 +1755,7 @@ function loop(now) {
     state.frameScale = frames;
     update(frames);
     keepTalkFacing();
+    updateNearby();
     drawScene(ctx, W, H, state, FLOOR_Y);
     positionSpeechBubble();
     positionNarration();
@@ -1714,6 +1767,7 @@ function loop(now) {
 
 window.__firstSceneAudio = debugAudio;
 window.__firstSceneState = () => ({
+  nearby: state.nearby ? Object.keys(state.nearby) : [],
   scene: state.scene,
   wake: state.wake,
   hasBadge: state.hasBadge,

@@ -88,6 +88,30 @@ function ringingMap() {
   }));
 }
 
+let lifted = null;
+
+// Keep highlighted silhouettes bright even while the room is dark.
+function liftForGlow(map, nearby) {
+  if (!lifted) {
+    lifted = document.createElement("canvas");
+    lifted.width = map.width;
+    lifted.height = map.height;
+  }
+  const g = lifted.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(map, 0, 0);
+  g.setTransform(0.5, 0, 0, 0.5, PAD / 2, PAD / 2);
+  for (const n of Object.values(nearby)) {
+    const a = 0.5 + 0.5 * n.k;
+    g.save();
+    g.translate(n.x, n.y);
+    g.scale(1, (n.h + 50) / (n.w + 50));
+    radial(g, 0, 0, n.w / 2 + 25, [[0, `rgba(255, 244, 220, ${a})`], [0.7, `rgba(255, 244, 220, ${a * 0.85})`], [1, "rgba(255, 244, 220, 0)"]]);
+    g.restore();
+  }
+  return lifted;
+}
+
 export function drawMorningLight(ctx, state, ringing = false) {
   const k = lampLevel(state);
   let map = k <= 0 ? (ringing ? ringingMap() : darkMap()) : litMap();
@@ -104,6 +128,7 @@ export function drawMorningLight(ctx, state, ringing = false) {
     g.drawImage(litMap(), 0, 0);
     map = blend;
   }
+  if (state.nearby) map = liftForGlow(map, state.nearby);
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
   ctx.drawImage(map, -PAD, -PAD, W + PAD * 2, H + PAD * 2);

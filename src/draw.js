@@ -51,7 +51,7 @@ function wash(ctx, color, blobs) {
 
 export function drawScene(ctx, W, H, state, FLOOR_Y) {
   if (state.scene === "home") {
-    home.drawHome(ctx, W, H, state, drawLayer, (extra) => drawLayer(ctx, state, "nix", () => drawNix(ctx, extra ? { ...state, ...extra } : state)), drawHeldItem);
+    home.drawHome(ctx, W, H, state, drawLayer, (extra) => drawLayer(ctx, state, "nix", (c = ctx) => drawNix(c, extra ? { ...state, ...extra } : state)), drawHeldItem);
     drawClickMark(ctx, state);
     return;
   }
@@ -65,14 +65,14 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   }
   drawBackdrop(ctx, W, H, FLOOR_Y);
   drawWallBits(ctx, W);
-  drawLayer(ctx, state, "sign", () => drawSign(ctx, state));
-  drawLayer(ctx, state, "lamp", () => drawLamp(ctx, state), () => drawLamp(ctx, state, false));
-  drawLayer(ctx, state, "crate", () => drawCrate(ctx));
-  drawLayer(ctx, state, "hatch", () => drawHatch(ctx, state));
-  drawLayer(ctx, state, "mara", () => drawMara(ctx, state));
-  drawLayer(ctx, state, "puddle", () => drawPuddle(ctx));
-  drawLayer(ctx, state, "tag", () => drawTag(ctx, state));
-  drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
+  drawLayer(ctx, state, "sign", (c = ctx) => drawSign(c, state));
+  drawLayer(ctx, state, "lamp", (c = ctx) => drawLamp(c, state), (c = ctx) => drawLamp(c, state, false));
+  drawLayer(ctx, state, "crate", (c = ctx) => drawCrate(c));
+  drawLayer(ctx, state, "hatch", (c = ctx) => drawHatch(c, state));
+  drawLayer(ctx, state, "mara", (c = ctx) => drawMara(c, state));
+  drawLayer(ctx, state, "puddle", (c = ctx) => drawPuddle(c));
+  drawLayer(ctx, state, "tag", (c = ctx) => drawTag(c, state));
+  drawLayer(ctx, state, "nix", (c = ctx) => drawNix(c, state));
   drawRain(ctx, W, H, state);
   drawClickMark(ctx, state);
 }
@@ -527,8 +527,80 @@ function hoveredId(state) {
   return state.hover.id;
 }
 
+const glowCache = new Map();
+let glowMask = null;
+
+function glowCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+function buildGlow(near, glowFn, entry) {
+  const pad = 60;
+  const x0 = Math.floor(near.x - near.w / 2 - pad);
+  const y0 = Math.floor(near.y - near.h / 2 - pad);
+  const w = Math.ceil(near.w + pad * 2);
+  const h = Math.ceil(near.h + pad * 2);
+  if (!glowMask || glowMask.width < w || glowMask.height < h) {
+    glowMask = glowCanvas(Math.max(w, glowMask?.width || 0), Math.max(h, glowMask?.height || 0));
+  }
+  const m = glowMask.getContext("2d");
+  m.setTransform(1, 0, 0, 1, 0, 0);
+  m.globalCompositeOperation = "source-over";
+  m.clearRect(0, 0, w, h);
+  m.save();
+  m.beginPath();
+  m.rect(0, 0, w, h);
+  m.clip();
+  m.translate(-x0, -y0);
+  glowFn(m);
+  m.restore();
+  m.globalCompositeOperation = "source-in";
+  m.fillStyle = "#ffe48a";
+  m.fillRect(0, 0, w, h);
+
+  if (!entry || entry.canvas.width !== w || entry.canvas.height !== h) entry = { canvas: glowCanvas(w, h) };
+  const g = entry.canvas.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  g.save();
+  g.shadowColor = "#ffb52e";
+  g.shadowBlur = 16;
+  g.drawImage(glowMask, 0, 0, w, h, 0, 0, w, h);
+  g.drawImage(glowMask, 0, 0, w, h, 0, 0, w, h);
+  g.restore();
+  for (let i = 0; i < 8; i++) {
+    const t = (i / 8) * Math.PI * 2;
+    g.drawImage(glowMask, 0, 0, w, h, Math.cos(t) * 3, Math.sin(t) * 3, w, h);
+  }
+  entry.x0 = x0;
+  entry.y0 = y0;
+  return entry;
+}
+
+function drawSilhouetteGlow(ctx, state, id, near, glowFn) {
+  const key = `${state.scene}-${id}`;
+  let entry = glowCache.get(key);
+  const moving = id === "nix" || id === "mara";
+  const age = entry ? state.t - entry.at : Infinity;
+  if (!entry || age < 0 || age > (moving ? 3 : 30) || entry.cx !== near.x) {
+    entry = buildGlow(near, glowFn, entry);
+    entry.at = state.t;
+    entry.cx = near.x;
+    glowCache.set(key, entry);
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.6 + 0.4 * near.k;
+  ctx.drawImage(entry.canvas, entry.x0, entry.y0);
+  ctx.restore();
+}
+
 function drawLayer(ctx, state, id, drawFn, glowFn = drawFn) {
-  if (hoveredId(state) === id) {
+  const near = state.nearby?.[id];
+  if (near) {
+    drawSilhouetteGlow(ctx, state, id, hoveredId(state) === id ? { ...near, k: 1 } : near, glowFn);
+  } else if (hoveredId(state) === id) {
     ctx.save();
     ctx.shadowColor = "rgba(255, 214, 90, 0.95)";
     const px = ctx.getTransform().a || 1;
@@ -608,14 +680,14 @@ function drawNextScene(ctx, W, H, state, FLOOR_Y) {
   ctx.lineTo(W, FLOOR_Y - 18);
   ctx.stroke();
 
-  drawLayer(ctx, state, "door", () => drawBackDoor(ctx));
-  drawLayer(ctx, state, "clipboard", () => drawClipboard(ctx));
-  drawLayer(ctx, state, "cooler", () => drawCooler(ctx, state));
-  drawLayer(ctx, state, "plant", () => drawPlant(ctx));
-  drawLayer(ctx, state, "mara", () =>
-    drawMara(ctx, { ...state, hatchOpen: false, maraX: 548, maraLeaving: false, maraGone: false }),
+  drawLayer(ctx, state, "door", (c = ctx) => drawBackDoor(c));
+  drawLayer(ctx, state, "clipboard", (c = ctx) => drawClipboard(c));
+  drawLayer(ctx, state, "cooler", (c = ctx) => drawCooler(c, state));
+  drawLayer(ctx, state, "plant", (c = ctx) => drawPlant(c));
+  drawLayer(ctx, state, "mara", (c = ctx) =>
+    drawMara(c, { ...state, hatchOpen: false, maraX: 548, maraLeaving: false, maraGone: false }),
   );
-  drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
+  drawLayer(ctx, state, "nix", (c = ctx) => drawNix(c, state));
   drawDoorRain(ctx, state);
   drawClickMark(ctx, state);
 }
@@ -1116,11 +1188,11 @@ function drawThirdScene(ctx, W, H, state, FLOOR_Y) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = 4;
   ctx.strokeRect(0, 168, 22, 194);
-  drawLayer(ctx, state, "pipe", () => drawPipe(ctx));
-  drawLayer(ctx, state, "pallets", () => drawPallets(ctx));
-  drawLayer(ctx, state, "bin", () => drawBin(ctx));
-  drawLayer(ctx, state, "drain", () => drawDrain(ctx));
-  drawLayer(ctx, state, "nix", () => drawNix(ctx, state));
+  drawLayer(ctx, state, "pipe", (c = ctx) => drawPipe(c));
+  drawLayer(ctx, state, "pallets", (c = ctx) => drawPallets(c));
+  drawLayer(ctx, state, "bin", (c = ctx) => drawBin(c));
+  drawLayer(ctx, state, "drain", (c = ctx) => drawDrain(c));
+  drawLayer(ctx, state, "nix", (c = ctx) => drawNix(c, state));
   drawRain(ctx, W, H, state);
   drawClickMark(ctx, state);
 }
