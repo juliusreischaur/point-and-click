@@ -342,7 +342,7 @@ function drawEye(ctx, x, y, r, mood, blink, outer) {
   });
 }
 
-export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = false, glasses = true, tilt = 0 } = {}) {
+export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = false, glasses = true, tilt = 0, yawnOpen = 1 } = {}) {
   ctx.save();
   ctx.rotate(tilt);
   const droop = mood === "asleep" || mood === "groggy" || mood === "awake" ? 0.6 : 0.5;
@@ -401,15 +401,16 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
   oval(ctx, 49, 6, 4.4, 3.6, "#2a201c", 1.6);
 
   if (mood === "yawn") {
+    const low = lerp(16, 23, yawnOpen);
     const open = () => {
       ctx.beginPath();
       ctx.moveTo(21, 14);
       ctx.quadraticCurveTo(29, 9, 37, 13);
-      ctx.quadraticCurveTo(36, 23, 29, 23);
-      ctx.quadraticCurveTo(22, 22, 21, 14);
+      ctx.quadraticCurveTo(36, low, 29, low);
+      ctx.quadraticCurveTo(22, low - 1, 21, 14);
       ctx.closePath();
     };
-    flat(ctx, open, "#6a2e34", 2, () => oval(ctx, 28, 22.5, 7, 3, "#c46a6a", 0));
+    flat(ctx, open, "#6a2e34", 2, () => oval(ctx, 28, low - 0.5, 7, 3, "#c46a6a", 0));
   } else if (mood === "drink") {
     oval(ctx, 34, 14, 6, 3.2, "#6a2e34", 1.8);
   } else if (mouthOpen) {
@@ -714,7 +715,8 @@ export function drawFox(ctx, state, pose, drawItem) {
   const scratch = !drink && state.scratch ? scratchPose(state.scratch.kind, state.scratch.t) : null;
   const bob = drink ? 0 : state.walking ? -Math.abs(Math.cos(phase)) * (slow ? 1.4 : 2) : Math.sin(state.t / 36) * 0.8;
   const blink = state.t % 150 < 8;
-  const mood = drink?.drinking ? "drink" : state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
+  const yawning = scratch?.open > 0.15;
+  const mood = drink?.drinking ? "drink" : yawning ? "yawn" : state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
   const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
   const gesture = talking ? Math.sin(state.t / 10) * 1.5 : 0;
   const work = Boolean(state.dressed) && state.sleepwear !== true;
@@ -805,7 +807,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     const ex = lerp((sx + rx) / 2, scratch.elbow[0], k);
     const ey = lerp((sy + ry) / 2, scratch.elbow[1], k);
     drawBentArm(ctx, sx, sy, ex, ey, tx, ty, color, work ? (color === FUR_DARK ? OVERALL_DARK : OVERALL) : null);
-    drawScratchMarks(ctx, scratch.marks[0], scratch.marks[1], state.scratch.t, k);
+    if (scratch.marks) drawScratchMarks(ctx, scratch.marks[0], scratch.marks[1], state.scratch.t, k);
   };
   if (backScratch) scratchArm(-6, -120, -12, -64, FUR_DARK);
 
@@ -817,6 +819,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     blink: mood === "neutral" || mood === "talk" ? blink : false,
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
+    yawnOpen: yawning ? scratch.open : 1,
     tilt: drink ? drink.head : scratch ? scratch.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
   });
   ctx.restore();

@@ -1554,7 +1554,8 @@ function updateDrink(frames) {
 
 let idleFor = 0;
 let nextScratchAt = 150;
-let nextScratch = "belly";
+const IDLE_KINDS = ["belly", "butt", "yawn"];
+let nextIdle = 0;
 
 function updateScratch(frames) {
   const picking = (state.tagPickup != null && state.tagPickup < 1) || (state.tagPull != null && state.tagPull < 1);
@@ -1574,8 +1575,8 @@ function updateScratch(frames) {
   }
   idleFor += frames;
   if (idleFor >= nextScratchAt) {
-    state.scratch = { kind: nextScratch, t: 0 };
-    nextScratch = nextScratch === "belly" ? "butt" : "belly";
+    state.scratch = { kind: IDLE_KINDS[nextIdle], t: 0 };
+    nextIdle = (nextIdle + 1) % IDLE_KINDS.length;
   }
 }
 

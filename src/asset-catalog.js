@@ -29,6 +29,7 @@ export const assetCatalog = {
   morning: [
     { id: "frame-belly", name: "Fox kratzt sich am Bauch", detail: "Fox steht herum und kratzt sich am Bauch." },
     { id: "frame-butt", name: "Fox kratzt sich am Hintern", detail: "Fox steht herum und kratzt sich am Hintern." },
+    { id: "frame-yawn", name: "Fox gähnt im Stehen", detail: "Fox steht herum und gähnt müde." },
     { id: "frame-grab", name: "Fox nimmt die Tasse", detail: "Fox greift nach der Tasse an der Kaffeemaschine." },
     { id: "frame-sip", name: "Fox trinkt Kaffee", detail: "Fox legt den Kopf in den Nacken und kippt den Kaffee in den Mund." },
     { id: "frame-swirl", name: "Fox schwenkt die Tasse", detail: "Fox schwenkt den Rest in der Tasse herum." },
@@ -65,6 +66,7 @@ export const assetCatalog = {
     { id: "fox-slow-walk", name: "Fox schlurft", detail: "Fox geht morgens langsam durch sein Schlafzimmer." },
     { id: "fox-scratch-belly", name: "Am Bauch kratzen", detail: "Fox kratzt sich im Stehen am Bauch." },
     { id: "fox-scratch-butt", name: "Am Hintern kratzen", detail: "Fox kratzt sich im Stehen am Hintern." },
+    { id: "fox-yawn", name: "Im Stehen gähnen", detail: "Fox gähnt ab und zu, während er im Schlafzimmer herumsteht." },
     { id: "fox-coffee", name: "Fox trinkt Kaffee", detail: "Die ganze Kaffeepause: trinken, schwenken, austrinken und die Tasse in die Ecke werfen." },
     { id: "phone-ring", name: "Handy klingelt", detail: "Das Handy vibriert, während der Wecker läuft." },
     { id: "fox-badge-hold", name: "Fox hält den Dienstausweis", detail: "Fox hält den Dienstausweis in der Hand, nach links und nach rechts." },

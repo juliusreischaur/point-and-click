@@ -5,6 +5,7 @@ import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 const MORNING_FRAMES = {
   "frame-belly": { scratch: { kind: "belly", t: 50 } },
   "frame-butt": { scratch: { kind: "butt", t: 50 } },
+  "frame-yawn": { scratch: { kind: "yawn", t: 55 } },
   "frame-grab": { drink: DRINK.grab + 6 },
   "frame-sip": { drink: DRINK.sip + 40 },
   "frame-swirl": { drink: DRINK.lower + 38 },
@@ -749,6 +750,7 @@ export function drawInspectable(ctx, W, H, id, state) {
   const looped = {
     "fox-scratch-belly": { scratch: { kind: "belly", t: state.t % SCRATCH_LEN } },
     "fox-scratch-butt": { scratch: { kind: "butt", t: state.t % SCRATCH_LEN } },
+    "fox-yawn": { scratch: { kind: "yawn", t: state.t % SCRATCH_LEN } },
     "fox-slow-walk": { walking: true },
   }[id];
   if (frame || looped) {
