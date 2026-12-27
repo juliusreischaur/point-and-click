@@ -12,15 +12,10 @@
     <link rel="stylesheet" href="./src/style.css?v=fox-miserable" />
     <style>
       #inventory-btn {
-        position: fixed !important;
-        left: 50% !important;
-        bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
-        transform: translateX(-50%) !important;
-        z-index: 5 !important;
-      }
-      html.desktop-play #inventory-btn {
         position: absolute !important;
-        bottom: auto !important;
+        right: max(8px, env(safe-area-inset-right, 0px));
+        bottom: max(8px, env(safe-area-inset-bottom, 0px));
+        z-index: 5 !important;
       }
     </style>
   </head>

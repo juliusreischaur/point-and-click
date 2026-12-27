@@ -661,31 +661,46 @@ function speakerAnchor(who) {
   return canvasToFrame(state.playerX, state.playerY - 196);
 }
 
+function safeInset(side) {
+  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0;
+}
+
+function positionInventory() {
+  const frame = frameEl.getBoundingClientRect();
+  const content = canvasContentRect();
+  const right = Math.max(frame.right - (content.left + content.width) + 8, safeInset("right"));
+  const bottom = Math.max(frame.bottom - (content.top + content.height) + 8, safeInset("bottom"));
+  inventoryBtn.style.right = `${Math.round(right)}px`;
+  inventoryBtn.style.bottom = `${Math.round(bottom)}px`;
+  inventoryView.style.right = `${Math.round(right)}px`;
+  inventoryView.style.bottom = `${Math.round(bottom + 54)}px`;
+  inventoryView.style.maxWidth = `${Math.max(140, Math.round(content.width - 16))}px`;
+}
+
 function positionNarration() {
   if (narrationEl.hidden) return;
   const frame = frameEl.getBoundingClientRect();
   const content = canvasContentRect();
-  const landscapePhone = document.documentElement.classList.contains("phone-landscape");
   const inset = 8;
   const gap = 12;
-  const safeTop = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0) : inset;
-  const safeLeft = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-left")) || 0) : inset;
-  const safeRight = landscapePhone ? Math.max(inset, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-right")) || 0) : inset;
   const gameLeft = content.left - frame.left;
   const gameTop = content.top - frame.top;
   const gameRight = gameLeft + content.width;
-  const moreLeft = moreBtn.getBoundingClientRect().left - frame.left;
-  const muteLeft = muteBtn.getBoundingClientRect().left - frame.left;
-  const minLeft = gameLeft + Math.max(inset, safeLeft);
-  const maxRight = Math.min(gameRight - Math.max(inset, safeRight), Math.min(moreLeft, muteLeft) - gap);
+  const gameBottom = gameTop + content.height;
+  const minLeft = Math.max(gameLeft + inset, safeInset("left"));
+  const buttonLeft = inventoryBtn.hidden ? gameRight - inset - 44 : inventoryBtn.getBoundingClientRect().left - frame.left;
+  const maxRight = Math.min(gameRight - inset, buttonLeft - gap);
   const maxWidth = Math.max(140, maxRight - minLeft);
   narrationEl.style.width = "max-content";
   narrationEl.style.maxWidth = `${maxWidth}px`;
-  const boxWidth = Math.min(narrationEl.offsetWidth, maxWidth);
+  const boxWidth = narrationEl.offsetWidth;
+  const boxHeight = narrationEl.offsetHeight;
   let left = gameLeft + (content.width - boxWidth) / 2;
   left = Math.max(minLeft, Math.min(left, maxRight - boxWidth));
+  let bottom = Math.min(gameBottom - inset, frame.height - safeInset("bottom"));
+  if (!inventoryView.hidden) bottom = Math.min(bottom, inventoryView.getBoundingClientRect().top - frame.top - gap);
   narrationEl.style.left = `${Math.round(left)}px`;
-  narrationEl.style.top = `${Math.round(Math.max(gameTop + inset, safeTop))}px`;
+  narrationEl.style.top = `${Math.round(Math.max(gameTop + inset, bottom - boxHeight))}px`;
 }
 
 function positionSpeechBubble() {
@@ -1207,8 +1222,6 @@ function clearDesktopPlayfield() {
   canvas.style.left = "";
   canvas.style.top = "";
   canvas.style.position = "";
-  inventoryBtn.style.removeProperty("left");
-  inventoryBtn.style.removeProperty("top");
   cornerControls.style.top = "";
   cornerControls.style.right = "";
   choicesEl.style.bottom = "";
@@ -1231,13 +1244,10 @@ function fitDesktopPlayfield() {
   canvas.style.height = `${ch}px`;
   canvas.style.left = `${left}px`;
   canvas.style.top = `${top}px`;
-  inventoryBtn.style.setProperty("left", `${left + cw / 2}px`, "important");
-  inventoryBtn.style.setProperty("top", `${top + ch - 52}px`, "important");
   cornerControls.style.top = `${top + 8}px`;
   cornerControls.style.right = `${w - (left + cw) + 8}px`;
   const stackBottom = `${h - (top + ch) + 58}px`;
   choicesEl.style.bottom = stackBottom;
-  inventoryView.style.bottom = stackBottom;
 }
 
 function fitPhoneLandscape() {
@@ -1343,6 +1353,7 @@ function syncPhoneLayout() {
   rotateEl.hidden = guideUp || !rotate;
   frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
+  positionInventory();
   positionSpeechBubble();
   positionNarration();
 
