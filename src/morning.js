@@ -29,14 +29,13 @@ export function bodyToWorld(state, x, y, lean = 0.15) {
   return [state.playerX + rx * (state.facing || 1), state.playerY + ry - 70];
 }
 
+export function yawnPose(t) {
+  const k = span(t, 0, 26) * (1 - span(t, SCRATCH_LEN - 30, SCRATCH_LEN));
+  const open = span(t, 10, 40) * (1 - span(t, SCRATCH_LEN - 36, SCRATCH_LEN - 12));
+  return { open, head: lerp(0.12, -0.26, k) + Math.sin(t / 5) * 0.01 * open };
+}
+
 export function scratchPose(kind, t) {
-  if (kind === "yawn") {
-    const k = span(t, 0, 26) * (1 - span(t, SCRATCH_LEN - 30, SCRATCH_LEN));
-    const open = span(t, 10, 40) * (1 - span(t, SCRATCH_LEN - 36, SCRATCH_LEN - 12));
-    const head = lerp(0.12, -0.2, k) + Math.sin(t / 5) * 0.01 * open;
-    const [mx, my] = rot(36, 30, head);
-    return { k, open, head, lean: lerp(0.15, 0.05, k), hand: [8 + mx, -146 + my], elbow: [30, -96], marks: null };
-  }
   const k = span(t, 0, 18) * (1 - span(t, SCRATCH_LEN - 18, SCRATCH_LEN));
   const rub = Math.sin(t / 2.6) * 3.2 * k;
   if (kind === "butt") {

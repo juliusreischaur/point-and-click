@@ -1,5 +1,5 @@
 import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-miserable";
-import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose } from "./morning.js?v=fox-miserable";
+import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=fox-miserable";
 
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";
@@ -712,10 +712,12 @@ export function drawFox(ctx, state, pose, drawItem) {
   const phase = state.t / (slow ? 6.6 : 3.8);
   const walk = state.walking ? Math.sin(phase) : 0;
   const drink = state.drink != null ? drinkPose(state.drink) : null;
-  const scratch = !drink && state.scratch ? scratchPose(state.scratch.kind, state.scratch.t) : null;
+  const idle = !drink && state.scratch ? state.scratch : null;
+  const yawn = idle?.kind === "yawn" ? yawnPose(idle.t) : null;
+  const scratch = idle && !yawn ? scratchPose(idle.kind, idle.t) : null;
   const bob = drink ? 0 : state.walking ? -Math.abs(Math.cos(phase)) * (slow ? 1.4 : 2) : Math.sin(state.t / 36) * 0.8;
   const blink = state.t % 150 < 8;
-  const yawning = scratch?.open > 0.15;
+  const yawning = yawn?.open > 0.15;
   const mood = drink?.drinking ? "drink" : yawning ? "yawn" : state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
   const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
   const gesture = talking ? Math.sin(state.t / 10) * 1.5 : 0;
@@ -807,7 +809,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     const ex = lerp((sx + rx) / 2, scratch.elbow[0], k);
     const ey = lerp((sy + ry) / 2, scratch.elbow[1], k);
     drawBentArm(ctx, sx, sy, ex, ey, tx, ty, color, work ? (color === FUR_DARK ? OVERALL_DARK : OVERALL) : null);
-    if (scratch.marks) drawScratchMarks(ctx, scratch.marks[0], scratch.marks[1], state.scratch.t, k);
+    drawScratchMarks(ctx, scratch.marks[0], scratch.marks[1], state.scratch.t, k);
   };
   if (backScratch) scratchArm(-6, -120, -12, -64, FUR_DARK);
 
@@ -819,8 +821,8 @@ export function drawFox(ctx, state, pose, drawItem) {
     blink: mood === "neutral" || mood === "talk" ? blink : false,
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
-    yawnOpen: yawning ? scratch.open : 1,
-    tilt: drink ? drink.head : scratch ? scratch.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
+    yawnOpen: yawning ? yawn.open : 1,
+    tilt: drink ? drink.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
   });
   ctx.restore();
 
