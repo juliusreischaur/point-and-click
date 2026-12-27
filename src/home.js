@@ -1,5 +1,6 @@
 import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-miserable";
 import { drawFox, drawFoxHead } from "./fox.js?v=fox-miserable";
+import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=fox-miserable";
 
 export const HOME_START_X = 270;
 
@@ -22,7 +23,7 @@ export const SHOTS = {
 
 export const HOME_SPOTS = [
   { id: "badge", name: "Dienstausweis", x: 520, y: 438, w: 76, h: 44, approach: 520 },
-  { id: "coffee", name: "Kaffeemaschine", x: 474, y: 240, w: 62, h: 48, approach: 450 },
+  { id: "coffee", name: "Kaffeemaschine", x: 474, y: 240, w: 62, h: 48, approach: 448 },
   { id: "phone", name: "Handy", x: 372, y: 262, w: 50, h: 52, approach: 360 },
   { id: "books", name: "Bücher", x: 462, y: 138, w: 118, h: 88, approach: 560 },
   { id: "mirror", name: "Spiegel", x: 604, y: 128, w: 84, h: 150, approach: 600 },
@@ -251,13 +252,9 @@ function drawCoffeeBody(ctx, state) {
   oval(ctx, x + 7, y + 6, 2, 2, state.coffeeDrunk ? "#7fe0a0" : "#ff9a5a", 0);
   shape(ctx, [[x + 12, y + 4], [x + 22, y + 4], [x + 22, y + 8], [x + 12, y + 8]], "#9ab8d8", 0);
   // Cup
-  const cx = state.coffeeDrunk ? x + 34 : x + 9;
-  const cy = state.coffeeDrunk ? y + 20 : y + 18;
-  shape(ctx, [[cx, cy], [cx + 9, cy], [cx + 8, cy + 9], [cx + 1, cy + 9]], "#f4efe6", 2.2);
-  ctx.beginPath();
-  ctx.arc(cx + 9, cy + 4, 2.5, -1.4, 1.4);
-  ink(ctx, 2);
-  if (!state.coffeeDrunk) {
+  const cupHere = !state.coffeeDrunk && !(state.drink != null && state.drink >= DRINK.grab);
+  if (cupHere) {
+    drawCup(ctx, x + 13, y + 21.5, 0, 1, 0, 0.62);
     const k = (state.t / 40) % 1;
     ctx.save();
     ctx.globalAlpha = 0.5 * (1 - k);
@@ -814,6 +811,17 @@ function film(ctx, W, H) {
   ctx.drawImage(filmLayer, 0, 0, W, H);
 }
 
+export function drawCornerCup(ctx) {
+  shadow(ctx, CUP_CORNER.x, CUP_CORNER.y + 8, 13, 3.5, 0.22);
+  drawCup(ctx, CUP_CORNER.x, CUP_CORNER.y, CUP_CORNER.a, 0, 0, 1.15);
+}
+
+function drawFlyingCup(ctx, state) {
+  const c = flyingCup(state, state.drink);
+  if (state.drink >= DRINK.land) shadow(ctx, c.x, CUP_CORNER.y + 8, 13, 3.5, 0.22);
+  drawCup(ctx, c.x, c.y, c.a, 0, 0, lerp(1, 1.15, clamp01((state.drink - DRINK.release) / (DRINK.land - DRINK.release))));
+}
+
 export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   const w = state.wake;
   const cam = cameraFor(w);
@@ -831,9 +839,11 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   stand(w == null || w > WAKE.phone)(ctx);
   layer(ctx, state, "phone", () => drawPhone(ctx, state));
   layer(ctx, state, "badge", () => drawBadge(ctx, state));
+  if (state.coffeeDrunk) drawCornerCup(ctx);
 
   if (w == null) {
     drawPlayer();
+    if (state.drink != null && state.drink >= DRINK.release) drawFlyingCup(ctx, state);
   } else if (w >= WAKE.out + 40) {
     const k = ease((w - WAKE.out - 40) / (WAKE.stand - WAKE.out - 40));
     const hop = Math.sin(clamp01((w - WAKE.out - 40) / 24) * Math.PI) * 3;

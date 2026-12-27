@@ -1,4 +1,5 @@
-import { INK, curve, fillInk, flat, ink, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-miserable";
+import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-miserable";
+import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose } from "./morning.js?v=fox-miserable";
 
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";
@@ -213,7 +214,7 @@ function drawEye(ctx, x, y, r, mood, blink, outer) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
   };
-  const lid = mood === "groggy" ? 0.62 : mood === "awake" ? 0.52 : mood === "talk" ? 0.5 : 0.56;
+  const lid = mood === "drink" ? 0.68 : mood === "groggy" ? 0.62 : mood === "awake" ? 0.52 : mood === "talk" ? 0.5 : 0.56;
   flat(ctx, eye, "#f3ece4", 2, () => {
     line(ctx, [[x - r, y + r * 0.4], [x - r * 0.4, y + r * 0.3]], "#d98a80", 1);
     line(ctx, [[x - r * 0.7, y + r * 0.8], [x - r * 0.3, y + r * 0.5]], "#d98a80", 1);
@@ -303,6 +304,8 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
       ctx.closePath();
     };
     flat(ctx, open, "#6a2e34", 2, () => oval(ctx, 28, 22.5, 7, 3, "#c46a6a", 0));
+  } else if (mood === "drink") {
+    oval(ctx, 34, 14, 6, 3.2, "#6a2e34", 1.8);
   } else if (mouthOpen) {
     oval(ctx, 29, 14, 5, 2.4, "#6a2e34", 1.8);
   } else if (mood === "asleep") {
@@ -332,16 +335,27 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
   ctx.restore();
 }
 
+function drawBentArm(ctx, sx, sy, ex, ey, hx, hy, color) {
+  noodle(ctx, [sx, sy], [(sx + ex) / 2, (sy + ey) / 2], [ex, ey], color, 4, 2.1);
+  noodle(ctx, [ex, ey], [(ex + hx) / 2, (ey + hy) / 2], [hx, hy], color, 4, 2.1);
+  oval(ctx, ex, ey, 2, 2, color, 0);
+  drawHand(ctx, hx, hy, Math.atan2(hy - ey, hx - ex));
+}
+
 export function drawFox(ctx, state, pose, drawItem) {
   const talking = Boolean(state.talking && state.speaker === "nix");
-  const phase = state.t / 3.8;
+  const slow = state.scene === "home";
+  const phase = state.t / (slow ? 6.6 : 3.8);
   const walk = state.walking ? Math.sin(phase) : 0;
-  const bob = state.walking ? -Math.abs(Math.cos(phase)) * 2 : Math.sin(state.t / 36) * 0.8;
+  const drink = state.drink != null ? drinkPose(state.drink) : null;
+  const scratch = !drink && state.scratch ? scratchPose(state.scratch.kind, state.scratch.t) : null;
+  const bob = drink ? 0 : state.walking ? -Math.abs(Math.cos(phase)) * (slow ? 1.4 : 2) : Math.sin(state.t / 36) * 0.8;
   const blink = state.t % 150 < 8;
-  const mood = state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
+  const mood = drink?.drinking ? "drink" : state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
   const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
   const gesture = talking ? Math.sin(state.t / 10) * 1.5 : 0;
   const sleep = Boolean(state.sleepwear ?? state.scene === "home");
+  if (drink) pose = null;
 
   if (!state.noShadow) shadow(ctx, state.playerX + 2, state.playerY + 3, 26, 5, 0.2);
 
@@ -349,19 +363,21 @@ export function drawFox(ctx, state, pose, drawItem) {
   ctx.translate(state.playerX, state.playerY + bob);
   ctx.scale(state.facing || 1, 1);
 
-  if (!state.noTail) drawTail(ctx, -0.4 + (state.walking ? walk * 0.06 : Math.sin(state.t / 30) * 0.03));
+  const stride = slow ? 8 : 11;
+  if (!state.noTail) drawTail(ctx, -0.4 + (state.walking ? walk * 0.06 : Math.sin(state.t / 30) * 0.03) - (scratch && state.scratch.kind === "butt" ? 0.25 * scratch.k : 0));
 
-  drawLeg(ctx, -5, -8 - walk * 11, Math.max(0, -walk) * 4, true, sleep);
-  drawLeg(ctx, 6, 9 + walk * 11, Math.max(0, walk) * 4, false, sleep);
+  drawLeg(ctx, -5, -8 - walk * stride, Math.max(0, -walk) * (slow ? 2.5 : 4), true, sleep);
+  drawLeg(ctx, 6, 9 + walk * stride, Math.max(0, walk) * (slow ? 2.5 : 4), false, sleep);
 
   // Slumped upper body, leaning forward from the hips.
   ctx.save();
   ctx.translate(0, -70);
-  ctx.rotate(state.armsUp ? 0.04 : 0.15);
+  ctx.rotate(drink ? drink.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : 0.15);
   ctx.translate(0, 72);
 
+  const backScratch = scratch && (pose || state.scratch.kind === "butt");
   if (state.armsUp) drawArm(ctx, -6, -120, -22, -92, true, -4, sleep);
-  else drawArm(ctx, -6, -120, -12 - walk * 7, -64 + gesture, true, -2, sleep);
+  else if (!backScratch) drawArm(ctx, -6, -120, -12 - walk * 7, -64 + gesture, true, -2, sleep);
 
   if (sleep) drawSleepTorso(ctx);
   else drawTorso(ctx);
@@ -373,10 +389,13 @@ export function drawFox(ctx, state, pose, drawItem) {
   ctx.lineTo(7, -126);
   ctx.closePath();
   fillInk(ctx, CREAM, 2);
+  if (drink?.drinking) oval(ctx, 6, -131 + drink.gulp * 1.5, 2.2, 1.6, "#e6d3b4", 0);
 
   let hx = 15 + walk * 7;
   let hy = -64 - gesture;
-  if (pose) {
+  if (drink) {
+    [hx, hy] = drink.hand;
+  } else if (pose) {
     hx = pose.handX - 6;
     hy = pose.handY - 52;
   } else if (state.armsUp) {
@@ -392,6 +411,17 @@ export function drawFox(ctx, state, pose, drawItem) {
     if (pose.tag) drawItem(ctx, state, hx + 8, hy - 2, pose.rot);
   }
 
+  const scratchArm = (sx, sy, rx, ry, color) => {
+    const k = scratch.k;
+    const tx = lerp(rx, scratch.hand[0], k);
+    const ty = lerp(ry, scratch.hand[1], k);
+    const ex = lerp((sx + rx) / 2, scratch.elbow[0], k);
+    const ey = lerp((sy + ry) / 2, scratch.elbow[1], k);
+    drawBentArm(ctx, sx, sy, ex, ey, tx, ty, color);
+    drawScratchMarks(ctx, scratch.marks[0], scratch.marks[1], state.scratch.t, k);
+  };
+  if (backScratch) scratchArm(-6, -120, -12, -64, FUR_DARK);
+
   if (!sleep) drawBowTie(ctx);
   ctx.save();
   ctx.translate(8, -146);
@@ -400,11 +430,28 @@ export function drawFox(ctx, state, pose, drawItem) {
     blink: mood === "neutral" || mood === "talk" ? blink : false,
     mouthOpen,
     glasses: state.glasses ?? !sleep,
-    tilt: (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
+    tilt: drink ? drink.head : scratch ? scratch.head : (state.headTilt || 0) + (state.armsUp ? 0 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
   });
   ctx.restore();
 
-  if (!behind) {
+  if (drink) {
+    const raised = Math.max(0, Math.min(1, (-64 - hy) / 50));
+    const ex = lerp(hx + 2, 30, raised);
+    const ey = lerp((hy - 116) / 2, -98, raised);
+    drawBentArm(ctx, 11, -116, ex, ey, hx, hy, FUR);
+    if (drink.cup && state.drink < DRINK.release) {
+      const [cx, cy] = drink.cup.cup;
+      drawCup(ctx, cx, cy, drink.cup.a, drink.fill, drink.slosh);
+      if (drink.slosh) drawSwirlMarks(ctx, cx, cy, drink.slosh);
+      if (state.drink > DRINK.last + 30 && state.drink < DRINK.lastEnd) {
+        const a = drink.head;
+        drawDrip(ctx, 8 + 40 * Math.cos(a) - 13 * Math.sin(a), -146 + 40 * Math.sin(a) + 13 * Math.cos(a) - 4, state.drink);
+      }
+      drawHand(ctx, hx, hy, drink.cup.a - 0.4);
+    }
+  } else if (scratch && !backScratch) {
+    scratchArm(11, -116, hx, hy, FUR);
+  } else if (!behind) {
     drawArm(ctx, 11, -116, hx, hy, false, pose ? 0 : 3, sleep);
     if (pose && pose.tag) {
       drawItem(ctx, state, hx + 10, hy - 2, pose.rot);

@@ -39,7 +39,7 @@ function card(item, animate) {
   const wrap = document.createElement("article");
   wrap.className = "card";
   const canvas = document.createElement("canvas");
-  const wide = item.id.startsWith("shot-") || item.id === "fox-wake";
+  const wide = item.id.startsWith("shot-") || item.id.startsWith("frame-cup-") || item.id === "fox-wake" || item.id === "fox-coffee";
   const fullScene = item.id === "scene-home" || item.id === "scene-first" || item.id === "scene-next" || item.id === "scene-third";
   canvas.width = fullScene ? 960 : wide ? 480 : 320;
   canvas.height = fullScene ? 540 : wide ? 270 : 220;
@@ -121,6 +121,7 @@ function loop() {
 fillGroup("characters", false);
 fillGroup("homeScene", false);
 fillGroup("cutscene", false);
+fillGroup("morning", false);
 fillGroup("firstScene", false);
 fillGroup("nextScene", false);
 fillGroup("thirdScene", false);
@@ -132,6 +133,7 @@ requestAnimationFrame(loop);
 window.__assetInspector = () => ({
   characters: assetCatalog.characters.map((item) => item.id),
   cutscene: assetCatalog.cutscene.map((item) => item.id),
+  morning: assetCatalog.morning.map((item) => item.id),
   homeScene: assetCatalog.homeScene.map((item) => item.id),
   firstScene: assetCatalog.firstScene.map((item) => item.id),
   nextScene: assetCatalog.nextScene.map((item) => item.id),

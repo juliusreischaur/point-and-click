@@ -1,4 +1,5 @@
 import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 import {
   audioState,
   debugAudio,
@@ -147,6 +148,8 @@ const state = {
   badgeTaken: false,
   mirrorUsed: false,
   coffeeDrunk: false,
+  drink: null,
+  scratch: null,
   exitOpen: false,
   selectedItem: null,
   heldItem: null,
@@ -429,8 +432,12 @@ function inCutscene() {
   return state.wake != null;
 }
 
+function busyAnimating() {
+  return state.drink != null;
+}
+
 function openInventory() {
-  if (dialogueActive() || inCutscene()) return;
+  if (dialogueActive() || inCutscene() || busyAnimating()) return;
   closeMoreMenu();
   inventoryView.hidden = false;
   syncInventory();
@@ -883,10 +890,15 @@ function performHomeSpot(spot) {
       say(coffeeAgain, "narrator");
       return;
     }
-    state.coffeeDrunk = true;
+    state.facing = 1;
+    state.walking = false;
+    state.scratch = null;
+    state.drink = 0;
+    state.hover = null;
+    state.hoverBox = null;
+    hideSpeech();
+    closeInventory();
     playEffect("use");
-    say(coffeeDrunk, "narrator");
-    setAction(coffeeDrunk);
     return;
   }
   if (spot.id === "mirror") {
@@ -1207,7 +1219,7 @@ function hoverBoxFor(spot) {
 }
 
 function setHoverFromPoint(p) {
-  if (inCutscene()) return;
+  if (inCutscene() || busyAnimating()) return;
   const spot = hitTest(p.x, p.y);
   state.hover = spot;
   state.hoverBox = hoverBoxFor(spot);
@@ -1258,7 +1270,7 @@ function onCanvasTap(event) {
   if (now - lastCanvasTap < 80) return;
   lastCanvasTap = now;
   if (paused || !gameStarted) return;
-  if (inCutscene()) {
+  if (inCutscene() || busyAnimating()) {
     closeMoreMenu();
     unlockAudio();
     return;
@@ -1343,7 +1355,7 @@ canvas.addEventListener("pointercancel", (event) => {
 
 inventoryBtn.addEventListener("click", (event) => {
   event.stopPropagation();
-  if (paused || !gameStarted || dialogueActive() || inCutscene()) return;
+  if (paused || !gameStarted || dialogueActive() || inCutscene() || busyAnimating()) return;
   unlockAudio();
   if (inventoryView.hidden) openInventory();
   else closeInventory();
@@ -1420,11 +1432,57 @@ function updateWake(frames) {
   }
 }
 
+function updateDrink(frames) {
+  const before = state.drink;
+  state.drink = Math.min(DRINK.end, before + frames);
+  const crossed = (at) => before < at && state.drink >= at;
+  if (crossed(DRINK.grab)) playEffect("pickup");
+  if (crossed(DRINK.land)) playEffect("footstep");
+  if (state.drink >= DRINK.end) {
+    state.drink = null;
+    state.coffeeDrunk = true;
+    say(coffeeDrunk, "narrator");
+    setAction(coffeeDrunk);
+  }
+}
+
+let idleFor = 0;
+let nextScratchAt = 150;
+let nextScratch = "belly";
+
+function updateScratch(frames) {
+  const picking = (state.tagPickup != null && state.tagPickup < 1) || (state.tagPull != null && state.tagPull < 1);
+  if (state.scene !== "home" || state.walking || dialogueActive() || picking) {
+    state.scratch = null;
+    idleFor = 0;
+    return;
+  }
+  if (state.scratch) {
+    state.scratch.t += frames;
+    if (state.scratch.t >= SCRATCH_LEN) {
+      state.scratch = null;
+      idleFor = 0;
+      nextScratchAt = 240 + Math.random() * 180;
+    }
+    return;
+  }
+  idleFor += frames;
+  if (idleFor >= nextScratchAt) {
+    state.scratch = { kind: nextScratch, t: 0 };
+    nextScratch = nextScratch === "belly" ? "butt" : "belly";
+  }
+}
+
 function update(frames) {
   if (inCutscene()) {
     updateWake(frames);
     return;
   }
+  if (busyAnimating()) {
+    updateDrink(frames);
+    return;
+  }
+  updateScratch(frames);
   if (state.maraLeaving) {
     state.maraX += 3.2 * frames;
     if (state.maraX >= 848) {
@@ -1442,10 +1500,11 @@ function update(frames) {
   }
   if (state.walking) {
     const dx = state.targetX - state.playerX;
-    const step = 3.4 * frames;
+    const slow = state.scene === "home";
+    const step = (slow ? 1.9 : 3.4) * frames;
     if (performance.now() >= nextStepAt) {
       playEffect("footstep");
-      nextStepAt = performance.now() + 260 / gameSpeed;
+      nextStepAt = performance.now() + (slow ? 460 : 260) / gameSpeed;
     }
     if (Math.abs(dx) <= step) {
       finishWalk();
@@ -1491,6 +1550,8 @@ window.__firstSceneState = () => ({
   badgeTaken: state.badgeTaken,
   mirrorUsed: state.mirrorUsed,
   coffeeDrunk: state.coffeeDrunk,
+  drink: state.drink,
+  scratch: state.scratch ? { ...state.scratch } : null,
   exitOpen: state.exitOpen,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,

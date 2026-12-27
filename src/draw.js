@@ -1,5 +1,16 @@
 import { drawFox } from "./fox.js?v=fox-miserable";
 import * as home from "./home.js?v=fox-miserable";
+import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
+
+const MORNING_FRAMES = {
+  "frame-belly": { scratch: { kind: "belly", t: 50 } },
+  "frame-butt": { scratch: { kind: "butt", t: 50 } },
+  "frame-grab": { drink: DRINK.grab + 6 },
+  "frame-sip": { drink: DRINK.sip + 40 },
+  "frame-swirl": { drink: DRINK.lower + 38 },
+  "frame-last": { drink: DRINK.last + 45 },
+  "frame-throw": { drink: DRINK.release - 4 },
+};
 
 export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
@@ -705,6 +716,42 @@ export function drawInspectable(ctx, W, H, id, state) {
     ctx.scale(scale, scale);
     ctx.translate(-cx, -cy);
     draw();
+    ctx.restore();
+    return;
+  }
+  const morning = { ...state, scene: "home", wake: null, sleepwear: true, facing: 1 };
+  const frame = MORNING_FRAMES[id];
+  const looped = {
+    "fox-scratch-belly": { scratch: { kind: "belly", t: state.t % SCRATCH_LEN } },
+    "fox-scratch-butt": { scratch: { kind: "butt", t: state.t % SCRATCH_LEN } },
+    "fox-slow-walk": { walking: true },
+  }[id];
+  if (frame || looped) {
+    previewBackdrop(ctx, W, H, true);
+    drawNix(ctx, { ...morning, ...(frame ? { t: 40 } : {}), playerX: W / 2 - 10, playerY: H - 12, ...(frame || looped) });
+    return;
+  }
+  const roomFrame = { "frame-cup-fly": DRINK.release + 24, "frame-cup-corner": null }[id];
+  if (id === "fox-coffee" || roomFrame !== undefined) {
+    const t = id === "fox-coffee" ? state.t % (DRINK.end + 60) : roomFrame;
+    const done = t == null || t >= DRINK.end;
+    const shotState = { ...morning, playerX: 448, drink: done ? null : t, coffeeDrunk: done };
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
+    home.drawHome(ctx, 960, 540, shotState, drawLayer, () => drawNix(ctx, shotState));
+    ctx.restore();
+    return;
+  }
+  if (id === "cup") {
+    ctx.fillStyle = "#e3e2d8";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#d2b48c";
+    ctx.fillRect(0, H / 2 + 10, W, H);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(4, 4);
+    ctx.translate(-CUP_CORNER.x, -CUP_CORNER.y);
+    home.drawCornerCup(ctx);
     ctx.restore();
     return;
   }
