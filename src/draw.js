@@ -558,21 +558,20 @@ function buildGlow(near, glowFn, entry) {
   glowFn(m);
   m.restore();
   m.globalCompositeOperation = "source-in";
-  m.fillStyle = "#ffe48a";
+  m.fillStyle = "#f3e6c4";
   m.fillRect(0, 0, w, h);
 
   if (!entry || entry.canvas.width !== w || entry.canvas.height !== h) entry = { canvas: glowCanvas(w, h) };
   const g = entry.canvas.getContext("2d");
   g.clearRect(0, 0, w, h);
   g.save();
-  g.shadowColor = "#ffb52e";
-  g.shadowBlur = 16;
-  g.drawImage(glowMask, 0, 0, w, h, 0, 0, w, h);
+  g.shadowColor = "#f0d9a8";
+  g.shadowBlur = 7;
   g.drawImage(glowMask, 0, 0, w, h, 0, 0, w, h);
   g.restore();
   for (let i = 0; i < 8; i++) {
     const t = (i / 8) * Math.PI * 2;
-    g.drawImage(glowMask, 0, 0, w, h, Math.cos(t) * 3, Math.sin(t) * 3, w, h);
+    g.drawImage(glowMask, 0, 0, w, h, Math.cos(t) * 1.5, Math.sin(t) * 1.5, w, h);
   }
   entry.x0 = x0;
   entry.y0 = y0;
@@ -591,15 +590,16 @@ function drawSilhouetteGlow(ctx, state, id, near, glowFn) {
     glowCache.set(key, entry);
   }
   ctx.save();
-  ctx.globalAlpha = 0.6 + 0.4 * near.k;
+  ctx.globalAlpha = 0.3 + 0.3 * near.k;
   ctx.drawImage(entry.canvas, entry.x0, entry.y0);
   ctx.restore();
+  return entry;
 }
 
 function drawLayer(ctx, state, id, drawFn, glowFn = drawFn) {
   const near = state.nearby?.[id];
   if (near) {
-    drawSilhouetteGlow(ctx, state, id, hoveredId(state) === id ? { ...near, k: 1 } : near, glowFn);
+    near.glow = drawSilhouetteGlow(ctx, state, id, hoveredId(state) === id ? { ...near, k: 1 } : near, glowFn);
   } else if (hoveredId(state) === id) {
     ctx.save();
     ctx.shadowColor = "rgba(255, 214, 90, 0.95)";

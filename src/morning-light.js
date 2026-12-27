@@ -101,14 +101,14 @@ function liftForGlow(map, nearby) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(map, 0, 0);
   g.setTransform(0.5, 0, 0, 0.5, PAD / 2, PAD / 2);
+  g.globalCompositeOperation = "lighten";
   for (const n of Object.values(nearby)) {
-    const a = 0.5 + 0.5 * n.k;
-    g.save();
-    g.translate(n.x, n.y);
-    g.scale(1, (n.h + 50) / (n.w + 50));
-    radial(g, 0, 0, n.w / 2 + 25, [[0, `rgba(255, 244, 220, ${a})`], [0.7, `rgba(255, 244, 220, ${a * 0.85})`], [1, "rgba(255, 244, 220, 0)"]]);
-    g.restore();
+    if (!n.glow) continue;
+    g.globalAlpha = 0.45 + 0.35 * n.k;
+    g.drawImage(n.glow.canvas, n.glow.x0, n.glow.y0);
   }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
   return lifted;
 }
 

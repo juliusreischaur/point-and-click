@@ -601,7 +601,7 @@ function sceneSpots() {
         ];
 }
 
-const PROBE_RADIUS = 110;
+const PROBE_RADIUS = 60;
 
 function canProbe() {
   return gameStarted && !paused && !inCutscene() && !busyAnimating() && !dialogueActive() && inventoryView.hidden && moreMenu.hidden;
