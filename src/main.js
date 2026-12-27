@@ -1,4 +1,4 @@
-import { drawScene, WAKE } from "./draw.js?v=fox-home";
+import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-art";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-home";
+} from "./audio.js?v=fox-art";
 import {
   backFromThird,
   badgeLabel,
@@ -54,7 +54,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-home";
+} from "./lines.js?v=fox-art";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -84,19 +84,16 @@ const homeGuideDismiss = document.getElementById("home-guide-dismiss");
 
 const W = canvas.width;
 const H = canvas.height;
+const RENDER_SCALE = 2;
+canvas.width = W * RENDER_SCALE;
+canvas.height = H * RENDER_SCALE;
+ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
 const FLOOR_Y = 392;
 const WALK_MIN = 78;
 const WALK_MAX = 860;
 
-const HOME_START_X = 250;
-
 const homeHotspots = [
-  { id: "badge", name: "Dienstausweis", x: 516, y: 430, w: 72, h: 44, approach: 520 },
-  { id: "alarm", name: "Wecker", x: 362, y: 246, w: 52, h: 58, approach: 360 },
-  { id: "books", name: "Bücher", x: 470, y: 168, w: 120, h: 94, approach: 470 },
-  { id: "mirror", name: "Spiegel", x: 630, y: 150, w: 90, h: 150, approach: 610 },
-  { id: "exit", name: "Tür", x: 780, y: 140, w: 140, h: 246, approach: 760 },
-  { id: "bed", name: "Bett", x: 30, y: 236, w: 298, h: 150, approach: 250 },
+  ...HOME_SPOTS,
   { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
@@ -452,7 +449,7 @@ function closeMoreMenu() {
 }
 
 function playerBox() {
-  return { x: state.playerX - 58, y: state.playerY - 128, w: 116, h: 158 };
+  return { x: state.playerX - 60, y: state.playerY - 176, w: 120, h: 190 };
 }
 
 function liveHotspot(id) {
@@ -472,7 +469,7 @@ function hitTest(px, py) {
   if (state.scene === "home") {
     const inside = (spot, pad = 6) =>
       px >= spot.x - pad && px <= spot.x + spot.w + pad && py >= spot.y - pad && py <= spot.y + spot.h + pad;
-    const fox = { id: "nix", name: "Fox", x: state.playerX - 30, y: state.playerY - 124, w: 64, h: 136 };
+    const fox = { id: "nix", name: "Fox", x: state.playerX - 28, y: state.playerY - 170, w: 60, h: 176 };
     if (inside(fox, 0)) return { id: "nix", name: "Fox", ...pb, visible: true };
     for (const spot of homeHotspots) {
       if (spot.id === "nix" || (spot.id === "badge" && state.badgeTaken)) continue;
@@ -558,7 +555,7 @@ function speakerAnchor(who) {
     const x = state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
     return canvasToFrame(x, 236);
   }
-  return canvasToFrame(state.playerX, state.playerY - 128);
+  return canvasToFrame(state.playerX, state.playerY - 176);
 }
 
 function positionNarration() {
@@ -1401,13 +1398,13 @@ function updateWake(frames) {
   state.wake = Math.min(WAKE.end, state.wake + frames);
   const now = state.wake;
   const crossed = (at) => before < at && now >= at;
-  if (before === 0) showCaption(wakeSleep);
-  if (crossed(WAKE.alarm)) showCaption(wakeAlarm);
+  if (crossed(30)) showCaption(wakeSleep);
+  if (crossed(WAKE.phone)) showCaption(wakeAlarm);
   if (crossed(WAKE.sit)) showCaption(wakeUp);
-  if (now >= WAKE.alarm && now < WAKE.sit && Math.floor(before / 24) !== Math.floor(now / 24)) {
+  if (now >= WAKE.phone && now < WAKE.sit && Math.floor(before / 30) !== Math.floor(now / 30)) {
     playEffect("alarm");
   }
-  if (crossed(WAKE.fadeOut)) hideNarration();
+  if (crossed(WAKE.out + 40)) hideNarration();
   if (now >= WAKE.end) {
     state.wake = null;
     inventoryBtn.hidden = false;

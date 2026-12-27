@@ -388,8 +388,9 @@ export function playEffect(name) {
     return;
   }
   if (name === "alarm") {
-    tone(1320, 0.07, "square", 0.025);
-    tone(1760, 0.09, "square", 0.018);
+    tone(880, 0.12, "sine", 0.06);
+    tone(1320, 0.16, "triangle", 0.035);
+    tone(1760, 0.1, "sine", 0.02);
     return;
   }
   if (name === "use") {

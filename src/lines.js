@@ -324,7 +324,7 @@ function thirdUse(id, state) {
 }
 
 export const wakeSleep = "Früher Morgen. Fox schläft wie jemand, der alles im Griff hat.";
-export const wakeAlarm = "Der Wecker klingelt. Fox hatte ihn auf eine kluge Uhrzeit gestellt. Auf jetzt.";
+export const wakeAlarm = "Der Handywecker klingelt. Fox hatte ihn auf eine kluge Uhrzeit gestellt. Auf jetzt.";
 export const wakeUp = "Fox ist Hausmeister in einem großen Konzern. Er wäre gern als kluger Fuchs bekannt.";
 export const homeOpening = "Mach dich für die Arbeit fertig. Nimm deinen Dienstausweis und geh dann durch die Tür.";
 export const homeNothing = "Nichts da. Nur Wand, und die hat keine Fragen.";
@@ -348,15 +348,15 @@ function homeLook(id, state) {
   const lines = {
     nix: "Das ist Fox. Hausmeister. Möchte als kluger Fuchs gelten. Bisher klappt vor allem der Teil mit dem Fuchs.",
     bed: "Dein Bett. Hier hat Fox schon viele geniale Pläne geschmiedet. Aufgeschrieben hat er keinen.",
-    alarm: "Der Wecker. Fox stellt ihn jeden Abend auf eine strategische Zeit. Morgens wirkt die Strategie weniger durchdacht.",
+    phone: "Dein Handy. Fox stellt den Wecker jeden Abend auf eine strategische Zeit. Morgens wirkt die Strategie weniger durchdacht.",
     books: "Ein Stapel sehr dicker Bücher. Fox besitzt sie, damit Besucher beeindruckt sind. Gelesen hat er die Rückseiten.",
     mirror: state.mirrorUsed
-      ? "Der Spiegel. Der kluge Blick von vorhin ist schon wieder weg."
-      : "Ein Spiegel. Hier übt Fox jeden Morgen, klug auszusehen.",
+      ? "Der smarte Spiegel zeigt IQ ?. Fox hält das für ein Kompliment."
+      : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox übt hier jeden Morgen, klug auszusehen.",
     badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
     exit: state.exitOpen
       ? homeDoorAlready
-      : "Die Tür nach draußen. Dahinter geht es zur Arbeit.",
+      : "Die Tür mit dem smarten Schloss. Dahinter geht es zur Arbeit.",
   };
   return lines[id] || "Es ist ein Ding in deinem Schlafzimmer.";
 }

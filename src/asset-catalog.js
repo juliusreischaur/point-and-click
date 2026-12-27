@@ -1,17 +1,24 @@
 export const assetCatalog = {
   characters: [
-    { id: "nix", name: "Fox", detail: "Fuchs und Hausmeister bei einem großen Konzern. Jacke, Ohren, Schwanz und ein flacher Blick." },
+    { id: "nix", name: "Fox", detail: "Hausmeister bei einem großen Konzern. Overall, Strickweste, Fliege, Brille und ein Bleistift hinter dem Ohr." },
     { id: "mara", name: "Mara", detail: "Krähe mit Kopfhörer. Steckt hinter der Luke, wartet danach drinnen." },
   ],
   homeScene: [
-    { id: "scene-home", name: "Schlafzimmer", detail: "Fox' Schlafzimmer am Morgen." },
-    { id: "bed", name: "Bett", detail: "Holzbett mit Kissen und blauer Decke." },
-    { id: "alarm", name: "Wecker", detail: "Roter Wecker auf dem Nachttisch." },
-    { id: "window", name: "Fenster", detail: "Morgenlicht über den Häusern draußen." },
-    { id: "books", name: "Bücher", detail: "Regal mit dicken, ungelesenen Büchern." },
-    { id: "mirror", name: "Spiegel", detail: "Wandspiegel, vor dem Fox klug aussehen übt." },
-    { id: "badge", name: "Dienstausweis", detail: "Ausweis mit Band, den Fox für die Arbeit braucht." },
-    { id: "exit", name: "Tür", detail: "Tür aus dem Schlafzimmer auf dem Weg zur Arbeit." },
+    { id: "scene-home", name: "Schlafzimmer", detail: "Fox' bescheidenes, modernes Schlafzimmer im Jahr 2030." },
+    { id: "bed", name: "Bett", detail: "Bett mit gepolstertem Kopfteil und Decke." },
+    { id: "phone", name: "Handy", detail: "Smartphone auf der Ladestation am Nachttisch, daneben ein smarter Lautsprecher." },
+    { id: "window", name: "Fenster", detail: "Fenster mit automatischem Rollo und Blick auf die Stadt." },
+    { id: "books", name: "Bücher", detail: "Regal mit dicken, ungelesenen Büchern und einem E-Reader." },
+    { id: "mirror", name: "Spiegel", detail: "Smarter Spiegel mit kleiner Anzeige." },
+    { id: "badge", name: "Dienstausweis", detail: "Ausweis mit Chip und Band, den Fox für die Arbeit braucht." },
+    { id: "exit", name: "Tür", detail: "Tür mit smartem Schloss auf dem Weg zur Arbeit." },
+  ],
+  cutscene: [
+    { id: "shot-room", name: "Zimmer am Morgen", detail: "Die Kamera fährt langsam auf das Bett zu." },
+    { id: "shot-phone", name: "Handywecker", detail: "Nahaufnahme des klingelnden Handys." },
+    { id: "shot-face", name: "Fox schreckt auf", detail: "Nahaufnahme, als Fox die Augen aufreißt." },
+    { id: "shot-yawn", name: "Fox gähnt", detail: "Fox sitzt im Bett und streckt sich." },
+    { id: "shot-out", name: "Fox steht auf", detail: "Die Kamera zieht zurück, während Fox vor das Bett tritt." },
   ],
   firstScene: [
     { id: "scene-first", name: "Draußen im Regen", detail: "Nachtfrachthof im Regen." },
@@ -37,8 +44,8 @@ export const assetCatalog = {
     { id: "pipe", name: "Rohr", detail: "Rohr an der Wand, das tropft." },
   ],
   animations: [
-    { id: "fox-wake", name: "Fox wacht auf", detail: "Fox schläft, der Wecker klingelt, Fox setzt sich auf und steht dann vor dem Bett." },
-    { id: "alarm-ring", name: "Wecker klingelt", detail: "Der Wecker wackelt beim Klingeln." },
+    { id: "fox-wake", name: "Fox wacht auf", detail: "Die ganze Aufwachszene mit Kamerafahrten." },
+    { id: "phone-ring", name: "Handy klingelt", detail: "Das Handy vibriert, während der Wecker läuft." },
     { id: "fox-badge-hold", name: "Fox hält den Dienstausweis", detail: "Fox hält den Dienstausweis in der Hand, nach links und nach rechts." },
     { id: "exit-open", name: "Tür öffnet sich", detail: "Geschlossene und offene Schlafzimmertür." },
     { id: "nix-walk", name: "Fox läuft", detail: "Wippen und Schritte, während Fox läuft." },
@@ -58,7 +65,7 @@ export const assetCatalog = {
   sounds: [
     { id: "ambient-outside", name: "Nacht draußen", detail: "Regen, Zischen, tiefes Grollen, Lampensummen, Brummen und Tropfen.", kind: "ambient", indoors: false },
     { id: "ambient-inside", name: "Raum drinnen", detail: "Dieselbe Nachtkulisse, mit leiserem Regen.", kind: "ambient", indoors: true },
-    { id: "alarm", name: "Wecker", detail: "Piepen des Weckers, während Fox aufwacht.", kind: "effect" },
+    { id: "alarm", name: "Handywecker", detail: "Klingelton des Handys, während Fox aufwacht.", kind: "effect" },
     { id: "footstep", name: "Schritt", detail: "Klarer Schritt auf nassem Beton. Läuft, während Fox geht.", kind: "effect" },
     { id: "pickup", name: "Aufheben", detail: "Läuft, wenn der Frachtanhänger genommen wird.", kind: "effect" },
     { id: "hatch", name: "Luke", detail: "Läuft, wenn der Frachtanhänger die Luke öffnet.", kind: "effect" },
