@@ -1,4 +1,4 @@
-import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-film";
+import { drawScene, WAKE, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-tired";
 import {
   audioState,
   debugAudio,
@@ -12,7 +12,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-film";
+} from "./audio.js?v=fox-tired";
 import {
   backFromThird,
   badgeLabel,
@@ -22,6 +22,9 @@ import {
   badgeTaken,
   badgeTakenStatus,
   carriesBadge,
+  coffeeAgain,
+  coffeeDrunk,
+  homeDoorCoffee,
   homeDoorAlready,
   homeDoorLocked,
   homeDoorOpen,
@@ -54,7 +57,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-film";
+} from "./lines.js?v=fox-tired";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -146,6 +149,7 @@ const state = {
   hasBadge: false,
   badgeTaken: false,
   mirrorUsed: false,
+  coffeeDrunk: false,
   exitOpen: false,
   selectedItem: null,
   heldItem: null,
@@ -855,6 +859,7 @@ function hoverLabel(spot) {
   if (state.scene === "home") {
     if (spot.id === "badge") return "Dienstausweis aufheben";
     if (spot.id === "mirror") return "In den Spiegel schauen";
+    if (spot.id === "coffee") return "Kaffee trinken";
     if (spot.id === "exit") return "Zur Arbeit gehen";
   }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
@@ -875,6 +880,18 @@ function performHomeSpot(spot) {
     takeSpot(spot);
     return;
   }
+  if (spot.id === "coffee") {
+    if (state.coffeeDrunk) {
+      playEffect("look");
+      say(coffeeAgain, "narrator");
+      return;
+    }
+    state.coffeeDrunk = true;
+    playEffect("use");
+    say(coffeeDrunk, "narrator");
+    setAction(coffeeDrunk);
+    return;
+  }
   if (spot.id === "mirror") {
     state.mirrorUsed = true;
     playEffect("use");
@@ -885,6 +902,11 @@ function performHomeSpot(spot) {
     if (state.exitOpen) {
       playEffect("look");
       say(homeDoorAlready, "narrator");
+      return;
+    }
+    if (!state.coffeeDrunk) {
+      playEffect("use");
+      say(homeDoorCoffee, "narrator");
       return;
     }
     if (!carriesBadge(state)) {
@@ -1484,6 +1506,7 @@ window.__firstSceneState = () => ({
   hasBadge: state.hasBadge,
   badgeTaken: state.badgeTaken,
   mirrorUsed: state.mirrorUsed,
+  coffeeDrunk: state.coffeeDrunk,
   exitOpen: state.exitOpen,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,

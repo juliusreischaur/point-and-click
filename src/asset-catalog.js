@@ -1,12 +1,14 @@
 export const assetCatalog = {
   characters: [
-    { id: "nix", name: "Fox", detail: "Hausmeister bei einem großen Konzern. Overall, Strickweste, Fliege, Brille und ein Bleistift hinter dem Ohr." },
+    { id: "nix", name: "Fox", detail: "Müder, genervter Hausmeister bei einem großen Konzern. Overall, Strickweste, Fliege, Brille und ein Bleistift hinter dem Ohr." },
+    { id: "fox-sleepwear", name: "Fox am Morgen", detail: "Fox in Boxershorts, verschlafen und schlecht gelaunt." },
     { id: "mara", name: "Mara", detail: "Krähe mit Kopfhörer. Steckt hinter der Luke, wartet danach drinnen." },
   ],
   homeScene: [
     { id: "scene-home", name: "Schlafzimmer", detail: "Fox' bescheidenes, modernes Schlafzimmer im Jahr 2030." },
     { id: "bed", name: "Bett", detail: "Bett mit gepolstertem Kopfteil und Decke." },
     { id: "phone", name: "Handy", detail: "Smartphone auf der Ladestation am Nachttisch, daneben ein smarter Lautsprecher." },
+    { id: "coffee", name: "Kaffeemaschine", detail: "Kleine smarte Kaffeemaschine auf der Kommode." },
     { id: "window", name: "Fenster", detail: "Fenster mit automatischem Rollo und Blick auf die Stadt." },
     { id: "books", name: "Bücher", detail: "Regal mit dicken, ungelesenen Büchern und einem E-Reader." },
     { id: "mirror", name: "Spiegel", detail: "Smarter Spiegel mit kleiner Anzeige." },

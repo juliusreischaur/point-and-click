@@ -1,5 +1,5 @@
-import { drawFox } from "./fox.js?v=fox-film";
-import * as home from "./home.js?v=fox-film";
+import { drawFox } from "./fox.js?v=fox-tired";
+import * as home from "./home.js?v=fox-tired";
 
 export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
@@ -686,7 +686,8 @@ export function drawInspectable(ctx, W, H, id, state) {
     bed: [200, 290, 0.85, () => home.drawBed(ctx, { ...state, wake: null })],
     phone: [400, 320, 1.5, () => { home.drawPaleNightstand(ctx, { ...state, wake: null }); home.drawPhone(ctx, { ...state, wake: null }); }],
     "phone-ring": [394, 284, 2.6, () => home.drawPhone(ctx, { ...state, wake: WAKE.phone + (state.t % 100) })],
-    books: [522, 218, 1.6, () => home.drawBooks(ctx)],
+    books: [522, 188, 1.6, () => home.drawBooks(ctx)],
+    coffee: [500, 262, 2.4, () => home.drawCoffee(ctx, state)],
     mirror: [646, 203, 1.2, () => home.drawMirror(ctx, state)],
     badge: [552, 460, 2, () => home.drawBadge(ctx, { ...state, badgeTaken: false })],
     exit: [778, 216, 0.85, () => home.drawExit(ctx, { ...state, exitOpen: false })],
@@ -707,6 +708,11 @@ export function drawInspectable(ctx, W, H, id, state) {
     ctx.restore();
     return;
   }
+  if (id === "fox-sleepwear") {
+    previewBackdrop(ctx, W, H, true);
+    drawNix(ctx, { ...state, playerX: W / 2, playerY: H - 14, facing: 1, sleepwear: true });
+    return;
+  }
   if (id === "fox-badge-hold") {
     previewBackdrop(ctx, W, H, true);
     drawNix(ctx, {
@@ -714,6 +720,7 @@ export function drawInspectable(ctx, W, H, id, state) {
       playerX: W / 2,
       playerY: H - 14,
       facing: state.t % 120 >= 60 ? -1 : 1,
+      sleepwear: true,
       heldItem: "badge",
       selectedItem: "badge",
       tagPull: 1,

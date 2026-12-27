@@ -1,4 +1,4 @@
-import { INK, curve, fillInk, flat, ink, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-film";
+import { INK, curve, fillInk, flat, ink, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=fox-tired";
 
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";
@@ -34,12 +34,23 @@ function drawTail(ctx, sway) {
   ctx.restore();
 }
 
-function drawLeg(ctx, hipX, footX, lift, back) {
-  const color = back ? SUIT_DARK : SUIT;
+function drawLeg(ctx, hipX, footX, lift, back, sleep) {
+  const color = sleep ? (back ? FUR_DARK : FUR) : back ? SUIT_DARK : SUIT;
   const fy = -4 - lift;
-  noodle(ctx, [hipX, -72], [(hipX + footX) / 2 + 2, -38 - lift / 2], [footX, fy - 4], color, 5, 2.2);
+  noodle(ctx, [hipX, -72], [(hipX + footX) / 2 + 3, -38 - lift / 2], [footX, fy - 4], color, sleep ? 4.2 : 5, 2.2);
   ctx.save();
   ctx.translate(footX, fy);
+  if (sleep) {
+    ctx.beginPath();
+    ctx.moveTo(-4, -3);
+    ctx.quadraticCurveTo(4, -4, 12, 0);
+    ctx.quadraticCurveTo(15, 5, 10, 5);
+    ctx.lineTo(-4, 5);
+    ctx.closePath();
+    fillInk(ctx, PAW, 2);
+    ctx.restore();
+    return;
+  }
   ctx.beginPath();
   ctx.moveTo(-5, -6);
   ctx.lineTo(4, -6);
@@ -88,6 +99,47 @@ function drawTorso(ctx) {
   shape(ctx, [[-10, -74], [-3, -74], [-4, -60], [-7, -62], [-9, -59]], "#e4dcc4", 1.6);
 }
 
+function drawSleepTorso(ctx) {
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(-9, -128);
+    ctx.quadraticCurveTo(2, -132, 11, -127);
+    ctx.bezierCurveTo(16, -108, 18, -86, 13, -68);
+    ctx.quadraticCurveTo(1, -64, -11, -68);
+    ctx.bezierCurveTo(-15, -88, -14, -110, -9, -128);
+    ctx.closePath();
+  };
+  flat(ctx, body, FUR, L, () => {
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.ellipse(8, -100, 9, 28, 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    curve(ctx, [-8, -112], [-6, -108], [-7, -104], FUR_DARK, 1.4);
+    curve(ctx, [-10, -96], [-8, -92], [-9, -88], FUR_DARK, 1.4);
+    softShade(ctx, body, 12, -120, -14, -70, 0.2);
+  });
+  // Boxer shorts.
+  const shorts = () => {
+    ctx.beginPath();
+    ctx.moveTo(-13, -84);
+    ctx.quadraticCurveTo(2, -81, 16, -84);
+    ctx.lineTo(18, -58);
+    ctx.lineTo(4, -57);
+    ctx.lineTo(2, -64);
+    ctx.lineTo(0, -57);
+    ctx.lineTo(-14, -58);
+    ctx.closePath();
+  };
+  flat(ctx, shorts, "#8fa3c4", L, () => {
+    ctx.fillStyle = "#c9d4e6";
+    for (let x = -14; x < 20; x += 6) ctx.fillRect(x, -86, 2.2, 32);
+    ctx.fillStyle = "#6f84a8";
+    ctx.fillRect(-16, -86, 36, 6);
+    line(ctx, [[-16, -80], [20, -80]], INK, 1.4);
+    softShade(ctx, shorts, 16, -84, -14, -58, 0.18);
+  });
+}
+
 function drawBowTie(ctx) {
   shape(ctx, [[3, -124], [-5, -129], [-5, -119]], "#b83a32", 1.8);
   shape(ctx, [[3, -124], [11, -129], [11, -119]], "#b83a32", 1.8);
@@ -111,10 +163,14 @@ function drawHand(ctx, x, y, angle) {
   ctx.restore();
 }
 
-function drawArm(ctx, sx, sy, hx, hy, back, bend = 5) {
+function drawArm(ctx, sx, sy, hx, hy, back, bend = 5, sleep = false) {
   const cx = (sx + hx) / 2 + bend;
   const cy = (sy + hy) / 2;
-  noodle(ctx, [sx, sy], [cx, cy], [hx, hy], FUR, 4, 2.1);
+  noodle(ctx, [sx, sy], [cx, cy], [hx, hy], back && sleep ? FUR_DARK : FUR, 4, 2.1);
+  if (sleep) {
+    drawHand(ctx, hx, hy, Math.atan2(hy - cy, hx - cx));
+    return;
+  }
   const mx = 0.25 * sx + 0.5 * cx + 0.25 * hx;
   const my = 0.25 * sy + 0.5 * cy + 0.25 * hy;
   noodle(ctx, [sx, sy], [(sx + cx) / 2, (sy + cy) / 2], [mx, my], back ? SUIT_DARK : SUIT, 6.5, 2.1);
@@ -160,8 +216,13 @@ function drawEye(ctx, x, y, r, mood, blink) {
     ctx.beginPath();
     ctx.arc(x, y, rr, 0, Math.PI * 2);
   };
-  const lid = wide ? 0 : mood === "groggy" ? 0.6 : mood === "talk" ? 0.25 : 0.38;
-  flat(ctx, eye, "#ffffff", 2, () => {
+  // Eye bags.
+  curve(ctx, [x - rr * 0.8, y + rr * 1.05], [x, y + rr * 1.75], [x + rr * 0.8, y + rr * 1.05], "#8a4a2a", 1.8);
+  curve(ctx, [x - rr * 0.5, y + rr * 1.6], [x, y + rr * 2.1], [x + rr * 0.5, y + rr * 1.6], "#a85a30", 1.3);
+  const lid = wide ? 0 : mood === "groggy" ? 0.7 : mood === "talk" ? 0.5 : 0.6;
+  flat(ctx, eye, "#fbf3ea", 2, () => {
+    line(ctx, [[x - rr, y + rr * 0.4], [x - rr * 0.4, y + rr * 0.3]], "#d98a80", 1);
+    line(ctx, [[x - rr * 0.7, y + rr * 0.8], [x - rr * 0.3, y + rr * 0.5]], "#d98a80", 1);
     oval(ctx, x + rr * 0.35, y + rr * 0.15, wide ? 1.3 : 1.7, wide ? 1.3 : 1.7, INK, 0);
     if (lid) {
       const ly = y - rr + rr * 2 * lid;
@@ -175,7 +236,7 @@ function drawEye(ctx, x, y, r, mood, blink) {
 export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = false, glasses = true, tilt = 0 } = {}) {
   ctx.save();
   ctx.rotate(tilt);
-  const droop = mood === "asleep" || mood === "groggy" ? 0.3 : mood === "startled" ? -0.12 : 0;
+  const droop = mood === "asleep" || mood === "groggy" ? 0.45 : mood === "startled" ? -0.12 : 0.28;
   drawEar(ctx, 8, -14, 0.22 + droop * 0.4);
   drawEar(ctx, -10, -12, -0.32 - droop);
 
@@ -215,12 +276,20 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
     softShade(ctx, skull, 20, -20, -10, 22, 0.16);
   });
 
+  // Messy, flattened tuft.
   ctx.beginPath();
-  ctx.moveTo(-6, -22);
-  ctx.quadraticCurveTo(2, -31, 13, -25);
-  ctx.quadraticCurveTo(7, -25, 5, -21);
+  ctx.moveTo(-10, -21);
+  ctx.lineTo(-8, -29);
+  ctx.lineTo(-3, -24);
+  ctx.lineTo(1, -31);
+  ctx.lineTo(4, -24);
+  ctx.lineTo(11, -27);
+  ctx.lineTo(8, -21);
   ctx.closePath();
   fillInk(ctx, FUR_DARK, 1.8);
+  // Worn cheek lines.
+  curve(ctx, [-14, 0], [-11, 4], [-12, 8], FUR_DARK, 1.4);
+  curve(ctx, [-17, -6], [-14, -3], [-15, 1], FUR_DARK, 1.3);
 
   oval(ctx, 49, 6, 4.4, 3.6, "#2a201c", 1.6);
 
@@ -241,14 +310,24 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
   } else if (mood === "asleep") {
     curve(ctx, [22, 13], [29, 16], [36, 13], INK, 1.8);
   } else {
-    curve(ctx, [20, 13], [29, 15], [38, 11], INK, 1.9);
+    curve(ctx, [19, 15], [28, 10], [38, 13], INK, 2.1);
+    line(ctx, [[19, 15], [17, 17]], INK, 1.6);
   }
 
   drawEye(ctx, 18, -8, 5.6, mood, blink);
   drawEye(ctx, 4, -7, 6.8, mood, blink);
-  const lift = mood === "startled" ? -5 : mood === "groggy" ? 1.5 : 0;
-  line(ctx, [[-3, -17 + lift], [10, -17 + lift + (mood === "neutral" ? 1.5 : 0)]], INK, 2);
-  line(ctx, [[14, -16 + lift], [23, -15 + lift]], INK, 1.8);
+  if (mood === "startled") {
+    line(ctx, [[-3, -22], [10, -23]], INK, 2.2);
+    line(ctx, [[14, -21], [23, -20]], INK, 2);
+  } else if (mood === "asleep") {
+    line(ctx, [[-3, -15], [10, -15]], INK, 2);
+    line(ctx, [[14, -14], [23, -14]], INK, 1.8);
+  } else {
+    // Grumpy, furrowed brows.
+    line(ctx, [[-4, -17], [11, -12]], INK, 2.6);
+    line(ctx, [[13, -12], [24, -16]], INK, 2.3);
+    line(ctx, [[11, -19], [12, -15]], FUR_DARK, 1.4);
+  }
 
   if (glasses) {
     const slide = mood === "groggy" ? 2.5 : 0;
@@ -265,13 +344,14 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
 
 export function drawFox(ctx, state, pose, drawItem) {
   const talking = Boolean(state.talking && state.speaker === "nix");
-  const phase = state.t / 3.4;
+  const phase = state.t / 3.8;
   const walk = state.walking ? Math.sin(phase) : 0;
-  const bob = state.walking ? -Math.abs(Math.cos(phase)) * 3 : talking ? Math.sin(state.t / 5) * 1.2 : Math.sin(state.t / 30) * 0.6;
-  const blink = state.t % 150 < 6;
+  const bob = state.walking ? -Math.abs(Math.cos(phase)) * 2 : talking ? Math.sin(state.t / 5) * 1 : Math.sin(state.t / 36) * 0.8;
+  const blink = state.t % 150 < 8;
   const mood = state.mood || (state.eyesClosed ? "asleep" : state.yawn ? "yawn" : talking ? "talk" : "neutral");
   const mouthOpen = talking && Math.floor(state.t / 5) % 2 === 0;
-  const gesture = talking ? Math.sin(state.t / 6) * 8 : 0;
+  const gesture = talking ? Math.sin(state.t / 6) * 5 : 0;
+  const sleep = Boolean(state.sleepwear ?? state.scene === "home");
 
   if (!state.noShadow) shadow(ctx, state.playerX + 2, state.playerY + 3, 26, 5, 0.2);
 
@@ -279,59 +359,68 @@ export function drawFox(ctx, state, pose, drawItem) {
   ctx.translate(state.playerX, state.playerY + bob);
   ctx.scale(state.facing || 1, 1);
 
-  if (!state.noTail) drawTail(ctx, state.walking ? walk * 0.08 : Math.sin(state.t / 25) * 0.04);
+  if (!state.noTail) drawTail(ctx, -0.28 + (state.walking ? walk * 0.06 : Math.sin(state.t / 30) * 0.03));
 
-  if (state.armsUp) drawArm(ctx, -6, -120, -40, -150, true, -8);
-  else drawArm(ctx, -6, -120, -20 - walk * 10 - (talking ? 8 : 0), -72 + gesture - (talking ? 10 : 0), true, -4);
+  drawLeg(ctx, -5, -8 - walk * 11, Math.max(0, -walk) * 4, true, sleep);
+  drawLeg(ctx, 6, 9 + walk * 11, Math.max(0, walk) * 4, false, sleep);
 
-  drawLeg(ctx, -5, -8 - walk * 13, Math.max(0, -walk) * 6, true);
-  drawLeg(ctx, 6, 9 + walk * 13, Math.max(0, walk) * 6, false);
-  drawTorso(ctx);
+  // Slumped upper body, leaning forward from the hips.
+  ctx.save();
+  ctx.translate(0, -70);
+  ctx.rotate(state.armsUp ? 0 : 0.13);
+  ctx.translate(0, 72);
+
+  if (state.armsUp) drawArm(ctx, -6, -120, -40, -150, true, -8, sleep);
+  else drawArm(ctx, -6, -120, -14 - walk * 7 - (talking ? 6 : 0), -66 + gesture - (talking ? 6 : 0), true, -2, sleep);
+
+  if (sleep) drawSleepTorso(ctx);
+  else drawTorso(ctx);
 
   ctx.beginPath();
   ctx.moveTo(-4, -126);
-  ctx.lineTo(-3, -140);
-  ctx.lineTo(7, -140);
+  ctx.lineTo(0, -138);
+  ctx.lineTo(10, -137);
   ctx.lineTo(7, -126);
   ctx.closePath();
   fillInk(ctx, CREAM, 2);
 
-  let hx = 24 + walk * 10;
-  let hy = -72 - gesture;
+  let hx = 18 + walk * 7;
+  let hy = -66 - gesture;
   if (pose) {
-    hx = pose.handX;
+    hx = pose.handX - 6;
     hy = pose.handY - 52;
   } else if (state.armsUp) {
     hx = 50;
     hy = -118;
   } else if (talking) {
-    hx = 30;
-    hy = -92 - gesture;
+    hx = 26;
+    hy = -84 - gesture;
   }
   const behind = pose && pose.behind;
   if (behind) {
-    drawArm(ctx, 8, -120, hx, hy, false, 4);
+    drawArm(ctx, 8, -120, hx, hy, false, 4, sleep);
     if (pose.tag) drawItem(ctx, state, hx + 8, hy - 2, pose.rot);
   }
 
-  drawBowTie(ctx);
+  if (!sleep) drawBowTie(ctx);
   ctx.save();
-  ctx.translate(3, -150);
+  ctx.translate(8, -146);
   drawFoxHead(ctx, {
     mood,
     blink: mood === "neutral" || mood === "talk" ? blink : false,
     mouthOpen,
-    glasses: state.glasses !== false,
-    tilt: (state.headTilt || 0) + (talking ? Math.sin(state.t / 7) * 0.04 : 0),
+    glasses: state.glasses ?? !sleep,
+    tilt: (state.headTilt || 0) + (state.armsUp ? 0 : 0.08) + (talking ? Math.sin(state.t / 7) * 0.03 : 0),
   });
   ctx.restore();
 
   if (!behind) {
-    drawArm(ctx, 11, -116, hx, hy, false, pose ? 0 : 6);
+    drawArm(ctx, 11, -116, hx, hy, false, pose ? 0 : 3, sleep);
     if (pose && pose.tag) {
       drawItem(ctx, state, hx + 10, hy - 2, pose.rot);
       drawHand(ctx, hx, hy, 0);
     }
   }
+  ctx.restore();
   ctx.restore();
 }

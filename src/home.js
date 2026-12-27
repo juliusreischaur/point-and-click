@@ -1,5 +1,5 @@
-import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-film";
-import { drawFox, drawFoxHead } from "./fox.js?v=fox-film";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-tired";
+import { drawFox, drawFoxHead } from "./fox.js?v=fox-tired";
 
 export const HOME_START_X = 270;
 
@@ -22,8 +22,9 @@ export const SHOTS = {
 
 export const HOME_SPOTS = [
   { id: "badge", name: "Dienstausweis", x: 520, y: 438, w: 76, h: 44, approach: 520 },
+  { id: "coffee", name: "Kaffeemaschine", x: 474, y: 240, w: 62, h: 48, approach: 450 },
   { id: "phone", name: "Handy", x: 372, y: 262, w: 50, h: 52, approach: 360 },
-  { id: "books", name: "Bücher", x: 462, y: 168, w: 118, h: 92, approach: 480 },
+  { id: "books", name: "Bücher", x: 462, y: 138, w: 118, h: 88, approach: 560 },
   { id: "mirror", name: "Spiegel", x: 604, y: 128, w: 84, h: 150, approach: 600 },
   { id: "exit", name: "Tür", x: 724, y: 112, w: 112, h: 222, approach: 740 },
   { id: "bed", name: "Bett", x: 40, y: 214, w: 310, h: 170, approach: 260 },
@@ -234,6 +235,37 @@ function drawBedBody(ctx, state) {
   if (w != null && w < WAKE.phone) drawSnore(ctx, w);
 }
 
+export function drawCoffee(ctx, state) {
+  ctx.save();
+  ctx.translate(476, 286);
+  ctx.scale(1.35, 1.35);
+  ctx.translate(-476, -286);
+  withInk(BG_INK, 0.42, () => drawCoffeeBody(ctx, state));
+  ctx.restore();
+}
+
+function drawCoffeeBody(ctx, state) {
+  const x = 476, y = 256;
+  box(ctx, x, y, 26, 30, 5, -4, ["#4a5058", "#5e656e", "#3a3f46"], 3);
+  shape(ctx, [[x + 4, y + 12], [x + 22, y + 12], [x + 22, y + 27], [x + 4, y + 27]], "#2e3238", 2.2);
+  oval(ctx, x + 7, y + 6, 2, 2, state.coffeeDrunk ? "#7fe0a0" : "#ff9a5a", 0);
+  shape(ctx, [[x + 12, y + 4], [x + 22, y + 4], [x + 22, y + 8], [x + 12, y + 8]], "#9ab8d8", 0);
+  // Cup
+  const cx = state.coffeeDrunk ? x + 34 : x + 9;
+  const cy = state.coffeeDrunk ? y + 20 : y + 18;
+  shape(ctx, [[cx, cy], [cx + 9, cy], [cx + 8, cy + 9], [cx + 1, cy + 9]], "#f4efe6", 2.2);
+  ctx.beginPath();
+  ctx.arc(cx + 9, cy + 4, 2.5, -1.4, 1.4);
+  ink(ctx, 2);
+  if (!state.coffeeDrunk) {
+    const k = (state.t / 40) % 1;
+    ctx.save();
+    ctx.globalAlpha = 0.5 * (1 - k);
+    curve(ctx, [x + 14, y - 6 - k * 6], [x + 10, y - 12 - k * 6], [x + 15, y - 18 - k * 6], "#ffffff", 2.4);
+    ctx.restore();
+  }
+}
+
 function foxMood(w) {
   if (w < WAKE.face + 40) return "asleep";
   if (w < WAKE.sit) return "startled";
@@ -274,7 +306,8 @@ function drawFoxInBed(ctx, state, w) {
     noShadow: true,
     noTail: true,
     mood,
-    glasses: w > WAKE.sit + 150,
+    glasses: false,
+    sleepwear: true,
     armsUp: mood === "yawn",
     headTilt: mood === "yawn" ? -0.18 : 0.06,
   }, null, () => {});
@@ -415,6 +448,13 @@ export function drawBooks(ctx) {
 }
 
 function drawBooksBody(ctx) {
+  ctx.save();
+  ctx.translate(0, -30);
+  drawShelf(ctx);
+  ctx.restore();
+}
+
+function drawShelf(ctx) {
   // Floating shelf
   box(ctx, 464, 244, 114, 10, 6, -8, ["#e8e2d6", "#f6f2ea", "#c8c0b2"], 3.5);
   const books = [
@@ -564,13 +604,7 @@ function drawDecorBody(ctx, state) {
     fillInk(ctx, "#cdbfa6", 2.5);
     line(ctx, [[508, y + 9], [528, y + 9]], null, 3);
   }
-  // Mug and a small desk lamp on the dresser
-  ctx.beginPath();
-  ctx.rect(478, 270, 14, 16);
-  fillInk(ctx, "#e8e2d6", 2.5);
-  ctx.beginPath();
-  ctx.arc(493, 278, 4, -1.4, 1.4);
-  ink(ctx, 2.2);
+  // Small desk lamp on the dresser
   oval(ctx, 556, 284, 10, 3.5, "#3c4248", 2.5);
   line(ctx, [[556, 282], [556, 266]], null, 4);
   oval(ctx, 556, 262, 11, 7, "#f6e6c0", 2.8);
@@ -791,7 +825,8 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer) {
   drawPaleWindow(ctx, state);
   const exitKey = `exit-${Boolean(state.exitOpen)}-${Boolean(state.badgeTaken)}`;
   layer(ctx, state, "exit", () => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(ctx));
-  layer(ctx, state, "books", () => cached("books", 455, 165, 140, 100, drawBooks)(ctx));
+  layer(ctx, state, "books", () => cached("books", 455, 133, 140, 100, drawBooks)(ctx));
+  layer(ctx, state, "coffee", () => drawCoffee(ctx, state));
   layer(ctx, state, "mirror", () => cached(`mirror-${Boolean(state.mirrorUsed)}`, 600, 124, 92, 158, (g) => drawMirror(g, state))(ctx));
   layer(ctx, state, "bed", () => (w != null ? drawBed(ctx, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(ctx)));
   stand(w == null || w > WAKE.phone)(ctx);
