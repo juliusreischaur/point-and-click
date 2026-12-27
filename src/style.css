@@ -311,7 +311,15 @@ body {
   left: auto;
   right: max(8px, var(--safe-right));
   transform: none;
-  justify-content: flex-end;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 6px;
+  width: 140px;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
 }
 
 #choices[hidden],
@@ -343,6 +351,19 @@ body {
 #item-tag.selected {
   background: #f3e6d0;
   color: var(--ink);
+}
+
+#inventory-view button,
+#empty-pockets {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  hyphens: manual;
+  overflow-wrap: break-word;
 }
 
 #empty-pockets {
@@ -558,10 +579,20 @@ html.phone-landscape #home-guide-steps svg {
   height: 32px;
 }
 
-html.phone-landscape #choices,
-html.phone-landscape #inventory-view {
+html.phone-landscape #choices {
   width: min(520px, calc(100% - 24px - var(--safe-left) - var(--safe-right)));
   bottom: max(58px, calc(var(--safe-bottom) + 52px));
+}
+
+html.phone-landscape #inventory-view button,
+html.phone-landscape #empty-pockets {
+  font-size: 13px;
+  padding: 6px;
+}
+
+html.phone-landscape.short-phone #inventory-view button,
+html.phone-landscape.short-phone #empty-pockets {
+  font-size: 12px;
 }
 
 html.phone-landscape #scene {

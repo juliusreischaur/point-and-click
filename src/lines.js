@@ -19,7 +19,7 @@ export function lookLine(id, state) {
       : state.hatchOpen
         ? "Die Luke ist offen. Warme Luft kommt raus, als hätte das Gebäude gerade geseufzt."
         : "Eine Frachtluke mit rotem Leser. Das Licht blinkt, als hätte es ein persönliches Problem mit dir.",
-    tag: "Ein Frachtanhänger liegt mit dem Gesicht im Abfluss und hofft, dass niemand Blickkontakt sucht.",
+    tag: "Ein Frachtanhänger liegt auf der Kiste und hofft, dass niemand Blickkontakt sucht.",
     crate: "Eine verbeulte Kiste. Die Schablone sagt MIT GEFÜHLEN BEHANDELN. Die Beule sagt, niemand hat das getan.",
     lamp: "Die Laterne summt ein Lied, dessen Text sie nicht kennt.",
     sign: "ERSTE SZENE. Nur Nachtfracht. Der Regen gewinnt, und er strengt sich nicht mal an.",
@@ -41,7 +41,7 @@ export function talkLine(id, state) {
     if (carriesTag(state)) {
       return "Mara: Du hast einen Anhänger gefunden. Super. Tu ihn an die Luke, bevor er Arbeitslosengeld beantragt.";
     }
-    return "Mara: Die Luke klemmt. Das Magnetschloss will einen Frachtanhänger. Schau im Abfluss. Zeug fällt runter. Das ist Physik. Oder Faulheit.";
+    return "Mara: Die Luke klemmt. Das Magnetschloss will einen Frachtanhänger. Schau auf der Kiste. Zeug wird abgestellt. Das ist Physik. Oder Faulheit.";
   }
   if (id === "nix") {
     return "Fox: Wenn jemand fragt, ich bin in Pause. Ich bin in Pause, seit der Regen angefangen hat.";
@@ -182,7 +182,7 @@ export function maraChoices(state) {
     spokenChoice("Was ist mit der Luke los?", [
       "Die Luke klemmt.",
       "Das Magnetschloss will einen Frachtanhänger.",
-      "Schau im Abfluss. Zeug fällt runter. Das ist Physik. Oder Faulheit.",
+      "Schau auf der Kiste. Zeug wird abgestellt. Das ist Physik. Oder Faulheit.",
     ]),
     spokenChoice("Brauchst du Hilfe?", ["Finde einen Frachtanhänger. Dann können wir über Hilfe reden."]),
     nevermindChoice(),
@@ -363,7 +363,7 @@ function homeLook(id, state) {
       ? "Der smarte Spiegel zeigt IQ ?. Fox zuckt nicht mal."
       : "Ein smarter Spiegel. Er zeigt die Uhrzeit. Fox sieht sie. Na ja.",
     desklamp: state.lampOn ? "Eine kleine Lampe auf der Kommode. Sie ist an." : "Eine kleine Lampe auf der Kommode. Sie ist aus.",
-    badge: "Dein Dienstausweis liegt auf dem Boden. Ohne ihn kommst du nicht in den Konzern.",
+    badge: "Dein Dienstausweis hängt an der Wand. Ohne ihn kommst du nicht in den Konzern.",
     exit: state.exitOpen ? homeDoorAlready : "Die Tür mit dem smarten Schloss. Dahinter geht es zur Arbeit.",
   };
   return lines[id] || "Es ist ein Ding in deinem Schlafzimmer.";

@@ -309,8 +309,8 @@ function drawPuddle(ctx) {
 function drawTag(ctx, state) {
   if (state.tagTaken) return;
   ctx.save();
-  ctx.translate(314, 462);
-  ctx.rotate(-0.18);
+  ctx.translate(220, 288);
+  ctx.rotate(-0.08);
   ctx.beginPath();
   ctx.rect(-24, -12, 52, 26);
   strokeFill(ctx, "#e6d38a", 4);
@@ -490,8 +490,8 @@ function holdPose(state) {
   if (!holding) return null;
   const pickup = state.tagPickup;
   const pull = state.tagPull;
-  if (pickup != null && pickup < 1 && (state.heldItem || state.selectedItem) === "phone") {
-    // The phone sits on the nightstand, so Fox reaches out for it.
+  if (pickup != null && pickup < 1) {
+    // Pickups sit at hand height, so Fox reaches out for them.
     const t = Math.max(0, Math.min(1, pickup));
     const out = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6;
     return {
@@ -500,18 +500,6 @@ function holdPose(state) {
       tag: t > 0.4,
       behind: false,
       rot: -0.18 - out * 0.3,
-    };
-  }
-  if (pickup != null && pickup < 1) {
-    const t = Math.max(0, Math.min(1, pickup));
-    const reach = t < 0.45 ? t / 0.45 : 1;
-    const lift = t < 0.45 ? 0 : (t - 0.45) / 0.55;
-    return {
-      handX: 28 + lift * 16,
-      handY: -6 + reach * 18 - lift * 48,
-      tag: t > 0.28,
-      behind: false,
-      rot: -0.4 + lift * 0.2,
     };
   }
   if (pull != null && pull < 1) {
@@ -870,7 +858,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     desklamp: [560, 262, 2.6, () => home.drawDeskLamp(ctx, { ...state, lampOn: state.t % 120 >= 60 })],
     mirror: [646, 203, 1.2, () => home.drawMirror(ctx, state)],
     cupboard: [895, 260, 0.62, () => home.drawCupboard(ctx, { ...state, dressed: false })],
-    badge: [552, 460, 2, () => home.drawBadge(ctx, { ...state, badgeTaken: false })],
+    badge: [427, 162, 2, () => { home.drawBadgeHook(ctx); home.drawBadge(ctx, { ...state, badgeTaken: false }); }],
     exit: [778, 216, 0.85, () => home.drawExit(ctx, { ...state, exitOpen: false })],
     "exit-open": [778, 222, 0.8, () => home.drawExit(ctx, { ...state, exitOpen: state.t % 120 >= 60 })],
     window: [284, 136, 1.15, () => home.drawPaleWindow(ctx, { ...state, wake: null })],
@@ -1031,7 +1019,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     ctx.translate(W / 2 - 530, H / 2 - 486);
     drawPuddle(ctx);
   } else if (id === "tag") {
-    ctx.translate(W / 2 - 314, H / 2 - 462);
+    ctx.translate(W / 2 - 220, H / 2 - 288);
     drawTag(ctx, { ...state, tagTaken: false });
   } else if (id === "hatch" || id === "hatch-open") {
     ctx.translate(W / 2 - 830, H / 2 - 281);

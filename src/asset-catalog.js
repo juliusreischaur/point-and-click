@@ -60,7 +60,7 @@ export const assetCatalog = {
     { id: "lamp", name: "Straßenlaterne", detail: "Stehlaterne an der Wand, der Mast reicht bis zum Boden." },
     { id: "crate", name: "Verbeulte Kiste", detail: "Die Schablone sagt MIT GEFÜHLEN BEHANDELN." },
     { id: "hatch", name: "Frachtluke", detail: "Verschlossene Tür mit rotem Leser." },
-    { id: "tag", name: "Frachtanhänger", detail: "Feuchter Anhänger im Abfluss." },
+    { id: "tag", name: "Frachtanhänger", detail: "Feuchter Anhänger auf der Kiste." },
     { id: "puddle", name: "Ölpfütze", detail: "Pfütze mit einer zerdrückten Dose." },
   ],
   nextScene: [

@@ -113,7 +113,7 @@ const firstHotspots = [
   { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
   { id: "mara", name: "Mara", x: 612, y: 228, w: 108, h: 168 },
   { id: "hatch", name: "Frachtluke", x: 742, y: 158, w: 176, h: 246 },
-  { id: "tag", name: "Frachtanhänger", x: 268, y: 432, w: 96, h: 58 },
+  { id: "tag", name: "Frachtanhänger", x: 190, y: 268, w: 64, h: 36 },
   { id: "crate", name: "verbeulte Kiste", x: 158, y: 300, w: 122, h: 78 },
   { id: "lamp", name: "Straßenlaterne", x: 450, y: 136, w: 74, h: 226 },
   { id: "sign", name: "Schild", x: 36, y: 86, w: 168, h: 82 },
@@ -467,6 +467,10 @@ function holdTag({ pull = false, pickup = false, item = "tag" } = {}) {
   state.tagPickup = pickup ? 0 : null;
 }
 
+function wrapLabel(text) {
+  return text.replace("Frachtanhänger", "Fracht\u00adanhänger").replace("Dienstausweis", "Dienst\u00adausweis");
+}
+
 function syncInventory() {
   const holding = holdingTag() || holdingBadge() || holdingPhone();
   const stored = state.hasTag || state.hasBadge;
@@ -477,8 +481,8 @@ function syncInventory() {
   emptyPockets.hidden = stored || state.hasPhone || holding;
   itemBtn.classList.toggle("selected", holding);
   inventoryBtn.classList.toggle("selected", holding);
-  itemBtn.textContent = state.hasBadge ? badgeLabel : "Frachtanhänger";
-  putTagBtn.textContent = holdingPhone() ? phonePutLabel : holdingBadge() ? badgePutLabel : tagPutLabel;
+  itemBtn.textContent = wrapLabel(state.hasBadge ? badgeLabel : "Frachtanhänger");
+  putTagBtn.textContent = wrapLabel(holdingPhone() ? phonePutLabel : holdingBadge() ? badgePutLabel : tagPutLabel);
 }
 
 function closeInventory() {
@@ -680,16 +684,24 @@ function safeInset(side) {
   return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0;
 }
 
-function positionInventory() {
+function inventoryLayout() {
   const frame = frameEl.getBoundingClientRect();
   const content = canvasContentRect();
-  const right = Math.max(frame.right - (content.left + content.width) + 8, safeInset("right"));
-  const bottom = Math.max(frame.bottom - (content.top + content.height) + 8, safeInset("bottom"));
-  inventoryBtn.style.right = `${Math.round(right)}px`;
-  inventoryBtn.style.bottom = `${Math.round(bottom)}px`;
-  inventoryView.style.right = `${Math.round(right)}px`;
-  inventoryView.style.bottom = `${Math.round(bottom + 54)}px`;
-  inventoryView.style.maxWidth = `${Math.max(140, Math.round(content.width - 16))}px`;
+  const right = Math.round(Math.max(frame.right - (content.left + content.width) + 8, safeInset("right")));
+  const bottom = Math.round(Math.max(frame.bottom - (content.top + content.height) + 8, safeInset("bottom")));
+  const width = Math.round(Math.max(124, Math.min(156, content.width * 0.18)));
+  return { frame, content, right, bottom, width };
+}
+
+function positionInventory() {
+  const { frame, content, right, bottom, width } = inventoryLayout();
+  inventoryBtn.style.right = `${right}px`;
+  inventoryBtn.style.bottom = `${bottom}px`;
+  inventoryView.style.right = `${right}px`;
+  inventoryView.style.bottom = `${bottom + 54}px`;
+  inventoryView.style.width = `${width}px`;
+  const top = content.top - frame.top + 60;
+  inventoryView.style.maxHeight = `${Math.max(60, Math.round(frame.height - bottom - 54 - top))}px`;
 }
 
 function positionNarration() {
@@ -703,8 +715,9 @@ function positionNarration() {
   const gameRight = gameLeft + content.width;
   const gameBottom = gameTop + content.height;
   const minLeft = Math.max(gameLeft + inset, safeInset("left"));
-  const buttonLeft = inventoryBtn.hidden ? gameRight - inset - 44 : inventoryBtn.getBoundingClientRect().left - frame.left;
-  const maxRight = Math.min(gameRight - inset, buttonLeft - gap);
+  const inv = inventoryLayout();
+  const columnLeft = frame.width - inv.right - inv.width;
+  const maxRight = Math.min(gameRight - inset, columnLeft - gap);
   const maxWidth = Math.max(140, maxRight - minLeft);
   narrationEl.style.width = "max-content";
   narrationEl.style.maxWidth = `${maxWidth}px`;
@@ -712,8 +725,7 @@ function positionNarration() {
   const boxHeight = narrationEl.offsetHeight;
   let left = gameLeft + (content.width - boxWidth) / 2;
   left = Math.max(minLeft, Math.min(left, maxRight - boxWidth));
-  let bottom = Math.min(gameBottom - inset, frame.height - safeInset("bottom"));
-  if (!inventoryView.hidden) bottom = Math.min(bottom, inventoryView.getBoundingClientRect().top - frame.top - gap);
+  const bottom = Math.min(gameBottom - inset, frame.height - safeInset("bottom"));
   narrationEl.style.left = `${Math.round(left)}px`;
   narrationEl.style.top = `${Math.round(Math.max(gameTop + inset, bottom - boxHeight))}px`;
 }
@@ -812,7 +824,7 @@ function approachX(spot) {
     return spot.x + spot.w / 2;
   }
   if (spot.id === "hatch") return state.hatchOpen ? 820 : 700;
-  if (spot.id === "tag") return 310;
+  if (spot.id === "tag") return 270;
   if (spot.id === "crate") return 216;
   if (spot.id === "lamp") return 468;
   if (spot.id === "sign") return 130;
@@ -946,6 +958,7 @@ function takeSpot(spot) {
     return;
   }
   if (spot.id === "tag" && !state.tagTaken) {
+    faceToward(spot.x + spot.w / 2);
     state.tagTaken = true;
     holdTag({ pickup: true });
     state.hoverBox = null;

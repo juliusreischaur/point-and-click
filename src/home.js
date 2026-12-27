@@ -26,7 +26,7 @@ export const SHOTS = {
 };
 
 export const HOME_SPOTS = [
-  { id: "badge", name: "Dienstausweis", x: 520, y: 438, w: 76, h: 44, approach: 520 },
+  { id: "badge", name: "Dienstausweis", x: 404, y: 126, w: 46, h: 68, approach: 462 },
   { id: "coffee", name: "Kaffeemaschine", x: 474, y: 240, w: 62, h: 48, approach: 448 },
   { id: "desklamp", name: "Lampe", x: 544, y: 234, w: 34, h: 54, approach: LAMP_X },
   { id: "phone", name: "Handy", x: 372, y: 262, w: 50, h: 52, approach: 360 },
@@ -541,23 +541,37 @@ export function drawBadgeShape(ctx, scale = 1) {
   ctx.restore();
 }
 
+export function drawBadgeHook(ctx) {
+  withInk(BG_INK, 0.5, () => {
+    oval(ctx, 427, 128, 5, 5, "#8a7a64", 2.5);
+    oval(ctx, 427, 127, 2, 2, "#c8b89c", 0);
+  });
+}
+
 export function drawBadge(ctx, state) {
   if (state.badgeTaken) return;
-  shadow(ctx, 562, 470, 30, 7, 0.16);
   ctx.save();
-  ctx.translate(562, 460);
-  ctx.scale(1, 0.72);
-  ctx.rotate(-0.25);
+  ctx.translate(427, 128);
+  ctx.rotate(0.06);
+  ctx.lineJoin = "round";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 4.5 * LINE;
   ctx.beginPath();
-  ctx.moveTo(-20, -6);
-  ctx.bezierCurveTo(-50, -24, -52, 18, -20, 6);
+  ctx.moveTo(-8, 34);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(8, 34);
   ctx.stroke();
   ctx.strokeStyle = "#3a6ea8";
   ctx.lineWidth = 2.2 * LINE;
   ctx.stroke();
-  drawBadgeShape(ctx, 1.6);
+  ctx.translate(0, 48);
+  ctx.fillStyle = "rgba(60,45,30,0.16)";
+  ctx.beginPath();
+  ctx.roundRect(-17, -12, 40, 30, 4);
+  ctx.fill();
+  drawBadgeShape(ctx, 1.35);
+  ctx.fillStyle = "#8a9098";
+  ctx.fillRect(-3, -18, 6, 6);
   ctx.restore();
 }
 
@@ -923,6 +937,7 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
   layer(ctx, state, "bed", (c = ctx) => (w != null ? drawBed(c, state) : cached("bed", 0, 180, 400, 230, (g) => drawBed(g, state))(c)));
   stand(w == null || w > WAKE.phone)(ctx);
   layer(ctx, state, "phone", (c = ctx) => drawPhone(c, state));
+  drawBadgeHook(ctx);
   layer(ctx, state, "badge", (c = ctx) => drawBadge(c, state));
   if (state.coffeeDrunk) drawCornerCup(ctx);
 
