@@ -342,6 +342,208 @@ function drawBentArm(ctx, sx, sy, ex, ey, hx, hy, color) {
   drawHand(ctx, hx, hy, Math.atan2(hy - ey, hx - ex));
 }
 
+function drawFrontHead(ctx, { mood, blink, mouthOpen, glasses, tilt }) {
+  ctx.save();
+  ctx.rotate(tilt);
+  drawEar(ctx, -15, -12, -0.85);
+  drawEar(ctx, 15, -12, 0.85);
+  if (glasses) {
+    ctx.save();
+    ctx.translate(-22, -12);
+    ctx.rotate(-0.35);
+    ctx.beginPath();
+    ctx.rect(-12, -2, 18, 4);
+    fillInk(ctx, "#f2c94c", 1.4);
+    shape(ctx, [[6, -2], [11, 0], [6, 2]], "#ecd0aa", 1.1);
+    ctx.restore();
+  }
+  const skull = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.bezierCurveTo(16, -24, 25, -14, 25, -2);
+    ctx.lineTo(31, 6);
+    ctx.lineTo(24, 9);
+    ctx.lineTo(27, 15);
+    ctx.lineTo(19, 14);
+    ctx.bezierCurveTo(12, 22, 6, 25, 0, 25);
+    ctx.bezierCurveTo(-6, 25, -12, 22, -19, 14);
+    ctx.lineTo(-27, 15);
+    ctx.lineTo(-24, 9);
+    ctx.lineTo(-31, 6);
+    ctx.lineTo(-25, -2);
+    ctx.bezierCurveTo(-25, -14, -16, -24, 0, -24);
+    ctx.closePath();
+  };
+  flat(ctx, skull, FUR, L, () => {
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.moveTo(-36, 4);
+    ctx.quadraticCurveTo(-16, 10, -7, 2);
+    ctx.quadraticCurveTo(0, -2, 7, 2);
+    ctx.quadraticCurveTo(16, 10, 36, 4);
+    ctx.lineTo(36, 32);
+    ctx.lineTo(-36, 32);
+    ctx.fill();
+    softShade(ctx, skull, 16, -22, -16, 24, 0.16);
+  });
+  ctx.beginPath();
+  ctx.moveTo(-9, -22);
+  ctx.quadraticCurveTo(-11, -28, -16, -27);
+  ctx.quadraticCurveTo(-8, -31, -1, -25);
+  ctx.quadraticCurveTo(1, -30, -4, -32);
+  ctx.quadraticCurveTo(5, -32, 7, -23);
+  ctx.closePath();
+  fillInk(ctx, FUR_DARK, 1.8);
+  curve(ctx, [-20, 1], [-17, 5], [-18, 9], FUR_DARK, 1.4);
+  curve(ctx, [20, 1], [17, 5], [18, 9], FUR_DARK, 1.4);
+
+  // Snout pointing at the viewer.
+  curve(ctx, [-6, -1], [-7, 4], [-9, 8], FUR_DARK, 1.3);
+  curve(ctx, [6, -1], [7, 4], [9, 8], FUR_DARK, 1.3);
+  oval(ctx, 0, 8, 5, 3.6, "#2a201c", 1.6);
+  if (mouthOpen) {
+    oval(ctx, 0, 17, 5.5, 2.8, "#6a2e34", 1.8);
+  } else {
+    curve(ctx, [-7, 18], [0, 14.5], [7, 18], INK, 1.9);
+  }
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.translate(side * 11, -7);
+    ctx.scale(-side, 1);
+    drawEye(ctx, 0, 0, 6.4, mood, blink, -1);
+    ctx.restore();
+    curve(ctx, [side * 18, -13], [side * 12, -15], [side * 7, -18.5], INK, 1.9);
+    if (glasses) {
+      ctx.beginPath();
+      ctx.arc(side * 11, -6, 9, 0, Math.PI * 2);
+      ink(ctx, 2);
+      line(ctx, [[side * 20, -8], [side * 25, -9]], INK, 1.7);
+    }
+  }
+  if (glasses) curve(ctx, [-2, -8], [0, -10], [2, -8], INK, 1.7);
+  ctx.restore();
+}
+
+function drawFrontTorso(ctx, sleep) {
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(-13, -126);
+    ctx.quadraticCurveTo(0, -132, 13, -126);
+    ctx.bezierCurveTo(18, -108, 18, -86, 14, -68);
+    ctx.quadraticCurveTo(0, -64, -14, -68);
+    ctx.bezierCurveTo(-18, -86, -18, -108, -13, -126);
+    ctx.closePath();
+  };
+  flat(ctx, body, sleep ? FUR : SUIT, L, () => {
+    if (sleep) {
+      ctx.fillStyle = CREAM;
+      ctx.beginPath();
+      ctx.ellipse(0, -102, 10, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      curve(ctx, [-13, -110], [-11, -106], [-12, -102], FUR_DARK, 1.4);
+      curve(ctx, [13, -100], [11, -96], [12, -92], FUR_DARK, 1.4);
+    } else {
+      ctx.fillStyle = VEST;
+      ctx.beginPath();
+      ctx.moveTo(-22, -132);
+      ctx.lineTo(-8, -128);
+      ctx.lineTo(0, -108);
+      ctx.lineTo(8, -128);
+      ctx.lineTo(22, -132);
+      ctx.lineTo(22, -82);
+      ctx.quadraticCurveTo(0, -78, -22, -82);
+      ctx.closePath();
+      ctx.fill();
+      ink(ctx, 1.8);
+      line(ctx, [[0, -108], [0, -80]], INK, 1.4);
+      for (const y of [-101, -91]) oval(ctx, 2.5, y, 1.4, 1.4, "#f3e2b8", 0.8);
+      ctx.fillStyle = "#7a5636";
+      ctx.fillRect(-22, -79, 44, 6);
+      line(ctx, [[-22, -79], [22, -79]], INK, 1.4);
+      line(ctx, [[-22, -73], [22, -73]], INK, 1.4);
+      ctx.beginPath();
+      ctx.rect(-3, -79.5, 6, 7);
+      fillInk(ctx, "#e0c878", 1.2);
+    }
+    softShade(ctx, body, 14, -120, -16, -70, 0.2);
+  });
+  if (sleep) {
+    const shorts = () => {
+      ctx.beginPath();
+      ctx.moveTo(-16, -84);
+      ctx.quadraticCurveTo(0, -81, 16, -84);
+      ctx.lineTo(18, -58);
+      ctx.lineTo(2, -57);
+      ctx.lineTo(0, -65);
+      ctx.lineTo(-2, -57);
+      ctx.lineTo(-18, -58);
+      ctx.closePath();
+    };
+    flat(ctx, shorts, "#8fa3c4", L, () => {
+      ctx.fillStyle = "#c9d4e6";
+      for (let x = -18; x < 20; x += 6) ctx.fillRect(x, -86, 2.2, 32);
+      ctx.fillStyle = "#6f84a8";
+      ctx.fillRect(-20, -86, 40, 6);
+      line(ctx, [[-20, -80], [20, -80]], INK, 1.4);
+      softShade(ctx, shorts, 16, -84, -16, -58, 0.18);
+    });
+  } else {
+    ctx.save();
+    ctx.translate(-3, 6);
+    drawBowTie(ctx);
+    ctx.restore();
+  }
+}
+
+function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gesture, sleep, talking }) {
+  if (!state.noTail) {
+    ctx.save();
+    ctx.scale(state.facing || 1, 1);
+    drawTail(ctx, -0.5 + Math.sin(state.t / 30) * 0.03);
+    ctx.restore();
+  }
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    noodle(ctx, [7, -72], [9, -38], [9, -8], sleep ? FUR : SUIT, sleep ? 4.2 : 5, 2.2);
+    if (sleep) oval(ctx, 11, -2, 6.5, 4, PAW, 2);
+    else oval(ctx, 11.5, -2.5, 7.5, 5, "#5a4434", 2.2);
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.rect(-5, -138, 10, 14);
+  fillInk(ctx, CREAM, 2);
+  drawFrontTorso(ctx, sleep);
+
+  ctx.save();
+  ctx.scale(-1, 1);
+  drawArm(ctx, 13, -120, 21, -66 + gesture, false, 4, sleep);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(0, -146);
+  drawFrontHead(ctx, {
+    mood,
+    blink,
+    mouthOpen,
+    glasses: state.glasses ?? !sleep,
+    tilt: talking ? Math.sin(state.t / 12) * 0.015 : 0,
+  });
+  ctx.restore();
+
+  let hx = talking ? 24 : 21;
+  let hy = (talking ? -72 : -66) - gesture;
+  if (pose) {
+    hx = Math.max(18, pose.handX - 10);
+    hy = pose.handY - 52;
+  }
+  drawArm(ctx, 13, -120, hx, hy, false, 4, sleep);
+  if (pose && pose.tag) {
+    drawItem(ctx, state, hx + 10, hy - 2, pose.rot);
+    drawHand(ctx, hx, hy, 0);
+  }
+}
+
 export function drawFox(ctx, state, pose, drawItem) {
   const talking = Boolean(state.talking && state.speaker === "nix");
   const slow = state.scene === "home";
@@ -361,6 +563,25 @@ export function drawFox(ctx, state, pose, drawItem) {
 
   ctx.save();
   ctx.translate(state.playerX, state.playerY + bob);
+
+  // A quick squeeze sells the turn between the side view and the front view.
+  const turn = state.nixTurnAt == null ? 1 : (state.t - state.nixTurnAt) / 10;
+  const turning = turn >= 0 && turn < 1;
+  const front = turning && turn < 0.5 ? !state.nixFacesPlayer : Boolean(state.nixFacesPlayer);
+  if (turning) ctx.scale(0.72 + 0.28 * Math.abs(turn * 2 - 1), 1);
+  if (front) {
+    drawFrontFox(ctx, state, pose, drawItem, {
+      mood,
+      blink: mood === "neutral" || mood === "talk" ? blink : false,
+      mouthOpen,
+      gesture,
+      sleep,
+      talking,
+    });
+    ctx.restore();
+    return;
+  }
+
   ctx.scale(state.facing || 1, 1);
 
   const stride = slow ? 8 : 11;

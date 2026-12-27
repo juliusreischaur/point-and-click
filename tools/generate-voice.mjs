@@ -2,11 +2,8 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  backOutside,
   lookLine,
   maraBlocksDoor,
-  maraGoneLine,
-  nextOpening,
   takeLine,
   talkLine,
   useLine,
@@ -45,10 +42,7 @@ add("You pocket the tag. It is damp, like everything else in your life.", "nix")
 add("The lock clicks like it just remembered its job. The hatch grinds open. Mara steps out like this was always the plan.", "narrator");
 add(lookLine("hatch", gone), "narrator");
 add(useLine("hatch", gone), "narrator");
-add(maraGoneLine, "narrator");
 add(maraBlocksDoor, "narrator");
-add(nextOpening, "narrator");
-add(backOutside, "narrator");
 for (const id of nextIds) {
   add(lookLine(id, next), "narrator");
   add(talkLine(id, next), id === "mara" ? "mara" : id === "nix" ? "nix" : "narrator");

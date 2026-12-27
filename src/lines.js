@@ -1,5 +1,3 @@
-export const opening = "Nachtschicht. Regen. Eine Luke, die sich für einen Tresorraum hält.";
-
 export function carriesTag(state) {
   return Boolean(state.hasTag || state.heldItem === "tag" || state.selectedItem === "tag");
 }
@@ -127,12 +125,7 @@ export const tagSelected = "Frachtanhänger in der Hand. Du kannst ihn behalten 
 export const tagPutAway = "Frachtanhänger im Rucksack. Er ist da drin immer noch feucht.";
 export const tagPutLabel = "Frachtanhänger in den Rucksack legen";
 export const soundHint = "Tipp oder klick einmal, damit der Ton startet.";
-export const maraGoneLine = "Mara geht durch die Luke. Der Durchgang bleibt offen.";
 export const maraBlocksDoor = "Mara steht noch im Durchgang. Rede zuerst mit ihr.";
-export const nextOpening = "Drinnen. Der Regen ist jetzt draußen, was für den Regen eine Beförderung ist.";
-export const backOutside = "Wieder im Regen. Die Nachtschicht ist nicht kürzer geworden.";
-export const thirdOpening = "Weiter draußen. Derselbe Regen, eine andere Wand.";
-export const backFromThird = "Zurück. Die Luke steht noch, und die Nacht auch.";
 export const thirdNothing = "Nichts da. Nur Regen, und die Wand macht weiter.";
 
 export function spokenText(text) {
@@ -323,7 +316,6 @@ function thirdUse(id, state) {
   return fails[id] || "Das klappt nicht. Der Regen macht weiter, natürlich.";
 }
 
-export const homeOpening = "Fox ist Hausmeister in einem großen Konzern. Er braucht dringend Kaffee. Die Maschine steht auf der Kommode.";
 export const homeNothing = "Nichts da. Fox schaut trotzdem kurz hin.";
 export const homeWalk = "Du schlurfst durch dein Schlafzimmer.";
 export const badgeTaken = "Du hebst deinen Dienstausweis auf. Darauf steht HAUSMEISTER. Fox hätte lieber STRATEGE gelesen.";

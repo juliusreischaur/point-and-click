@@ -15,7 +15,6 @@ import {
   toggleMute,
 } from "./audio.js?v=fox-miserable";
 import {
-  backFromThird,
   badgeLabel,
   badgePutAway,
   badgePutLabel,
@@ -30,18 +29,13 @@ import {
   homeDoorLocked,
   homeDoorOpen,
   homeNothing,
-  homeOpening,
   homeWalk,
   lampTurnedOn,
   mirrorDone,
-  backOutside,
   hatchOpenStatus,
   lookLine,
   maraBlocksDoor,
-  maraGoneLine,
-  nextOpening,
   nothingThere,
-  opening,
   soundHint,
   tagPutAway,
   tagSelected,
@@ -52,7 +46,6 @@ import {
   takeLine,
   talkLine,
   thirdNothing,
-  thirdOpening,
   useLine,
   useTalk,
   walkLine,
@@ -128,8 +121,7 @@ const nextHotspots = [
 ];
 
 const startOutside = new URLSearchParams(window.location.search).get("start") === "draussen";
-const startLine = startOutside ? opening : homeOpening;
-let lastAction = startLine;
+let lastAction = "";
 let nextStepAt = 0;
 let gameStarted = false;
 let paused = false;
@@ -173,6 +165,8 @@ const state = {
   facing: 1,
   nixRestFacing: 1,
   nixTalkingTo: false,
+  nixFacesPlayer: false,
+  nixTurnAt: -100,
   walking: false,
   hover: null,
   hoverBox: null,
@@ -292,7 +286,27 @@ function beginMaraTalk() {
   faceMara();
 }
 
+function setNixFacesPlayer(on) {
+  if (state.nixFacesPlayer === on) return;
+  state.nixFacesPlayer = on;
+  state.nixTurnAt = state.t;
+}
+
+function facePlayerForSolo(lines) {
+  const solo = lines.length > 0 && lines.every((line) => line.who === "nix") && !state.maraTalkingTo;
+  if (!solo) {
+    setNixFacesPlayer(false);
+    return;
+  }
+  if (state.nixFacesPlayer) return;
+  state.nixTalkingTo = false;
+  state.walking = false;
+  state.targetX = state.playerX;
+  setNixFacesPlayer(true);
+}
+
 function endMaraTalk() {
+  setNixFacesPlayer(false);
   if (state.maraTalkingTo) {
     state.maraFacing = state.maraRestFacing ?? 1;
     state.maraTalkingTo = false;
@@ -326,6 +340,7 @@ function showLine(line) {
 function say(text, kind = "narrator") {
   dialogueQueue = [];
   afterDialogue = null;
+  facePlayerForSolo([{ who: kind, text }]);
   showLine({ who: kind, text });
 }
 
@@ -336,6 +351,7 @@ function startConversation(lines, onDone) {
     finishDialogue();
     return;
   }
+  facePlayerForSolo(lines);
   showLine(lines[0]);
 }
 
@@ -641,6 +657,7 @@ function walkTo(x) {
 }
 
 function keepTalkFacing() {
+  if (state.nixFacesPlayer) return;
   if (!dialogueActive() && !state.maraTalkingTo) return;
   if (!maraPresent()) return;
   state.maraFacing = state.playerX <= maraWorldX() ? -1 : 1;
@@ -697,6 +714,17 @@ function approachX(spot) {
   return spot.x + spot.w / 2;
 }
 
+function clearSceneText() {
+  hideChoices();
+  hideSpeech();
+  state.nixTalkingTo = false;
+  state.nixFacesPlayer = false;
+  state.nixTurnAt = -100;
+  dialogueQueue = [];
+  afterDialogue = null;
+  setAction("");
+}
+
 function enterNextScene() {
   state.scene = "next";
   state.playerX = 180;
@@ -713,8 +741,7 @@ function enterNextScene() {
   canvas.setAttribute("aria-label", "Die nächste Szene");
   setIndoors(true);
   playEffect("door");
-  say(nextOpening, "narrator");
-  setAction(nextOpening);
+  clearSceneText();
 }
 
 function enterThirdScene() {
@@ -731,7 +758,7 @@ function enterThirdScene() {
   holdSceneChange = false;
   canvas.setAttribute("aria-label", "Weiter draußen");
   setIndoors(false);
-  setAction(thirdOpening);
+  clearSceneText();
 }
 
 function leaveThirdScene() {
@@ -748,7 +775,7 @@ function leaveThirdScene() {
   holdSceneChange = false;
   canvas.setAttribute("aria-label", "Die erste Szene");
   setIndoors(false);
-  setAction(backFromThird);
+  clearSceneText();
 }
 
 function leaveNextScene() {
@@ -767,8 +794,7 @@ function leaveNextScene() {
   canvas.setAttribute("aria-label", "Die erste Szene");
   setIndoors(false);
   playEffect("door");
-  say(backOutside, "narrator");
-  setAction(backOutside);
+  clearSceneText();
 }
 
 function startMaraLeave() {
@@ -1220,7 +1246,7 @@ function unlockAudio() {
   if (paused || !gameStarted) return;
   startAudio();
   if (!audioState.started) return;
-  if (statusEl.textContent === soundHint) setAction(startLine);
+  if (statusEl.textContent === soundHint) setAction("");
 }
 
 function hoverBoxFor(spot) {
@@ -1413,7 +1439,7 @@ muteBtn.addEventListener("click", (event) => {
     startAudio();
     setMuted(false);
     syncMute();
-    if (statusEl.textContent.includes(soundHint)) setAction(startLine);
+    if (statusEl.textContent.includes(soundHint)) setAction("");
     return;
   }
   toggleMute();
@@ -1439,8 +1465,6 @@ function updateWake(frames) {
     state.wake = null;
     inventoryBtn.hidden = false;
     canvas.style.cursor = "crosshair";
-    say(homeOpening, "narrator");
-    setAction(homeOpening);
   }
 }
 
@@ -1500,8 +1524,6 @@ function update(frames) {
     if (state.maraX >= 848) {
       state.maraLeaving = false;
       state.maraGone = true;
-      say(maraGoneLine, "narrator");
-      setAction(maraGoneLine);
     }
   }
   if (state.tagPickup != null && state.tagPickup < 1) {
@@ -1582,6 +1604,7 @@ window.__firstSceneState = () => ({
   playerX: state.playerX,
   facing: state.facing,
   nixTalkingTo: state.nixTalkingTo,
+  nixFacesPlayer: state.nixFacesPlayer,
   walking: state.walking,
   pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
@@ -1626,7 +1649,7 @@ syncInventory();
 syncMute();
 setAudioSpeed(gameSpeed);
 syncSpeedButtons();
-setAction(startOutside ? `${startLine} ${soundHint}` : "");
+setAction(startOutside ? soundHint : "");
 if (startOutside) {
   canvas.setAttribute("aria-label", "Die erste Szene");
 } else {
