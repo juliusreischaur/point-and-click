@@ -1,5 +1,5 @@
 import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
-import { drawFoxHead, OVERALL } from "./fox.js?v=elevator-press";
+import { drawFoxHead, OVERALL } from "./fox.js?v=phone-back";
 
 export const FOX_CAR = { body: "#7d9a90", light: "#9aafa6", dark: "#647d75", worn: true };
 

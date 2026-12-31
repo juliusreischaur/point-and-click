@@ -741,9 +741,11 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
     }
   } else {
     const hand = smokeHandPose(smoke) || [32, -120];
-    // Origin is the filter, so the fingers close on that end.
-    ctx.translate(hand[0], hand[1]);
-    ctx.rotate(phase === "take" ? -1.25 : phase === "mouth" || phase === "smoking" ? -1.05 : -0.55);
+    const hold = phase === "take" ? -1.25 : phase === "mouth" || phase === "smoking" ? -1.05 : -0.55;
+    // Seat the tan filter in the fingers. The cigarette is drawn over the paw so that end stays visible.
+    const grip = 11;
+    ctx.translate(hand[0] + Math.cos(hold) * grip, hand[1] + Math.sin(hold) * grip);
+    ctx.rotate(hold);
   }
   ctx.beginPath();
   ctx.rect(0, -2.3, 28, 4.6);
@@ -754,6 +756,12 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
   ctx.stroke();
   ctx.fillStyle = "#d8b07a";
   ctx.fillRect(0, -2.3, 6.2, 4.6);
+  ctx.strokeStyle = "#b08958";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(6.2, -2.3);
+  ctx.lineTo(6.2, 2.3);
+  ctx.stroke();
   if (litNow) {
     ctx.beginPath();
     ctx.ellipse(28.6, 0, 2.8, 2.8, 0, 0, Math.PI * 2);
@@ -1061,6 +1069,18 @@ export function drawFox(ctx, state, pose, drawItem) {
       drawItem(ctx, state, hx + 10, hy - 2, pose.rot);
       drawHand(ctx, hx, hy, 0);
     }
+  }
+  const smokeHandPhase = smoke?.phase;
+  const holdingCig = smokeHand && !drink && !dress && !reach && !scratch && !pose && (
+    (smokeHandPhase === "take" && (smoke.t || 0) > 48)
+    || (smokeHandPhase === "mouth" && (smoke.t || 0) <= 42)
+    || (smokeHandPhase === "smoking" && (smoke.drag || 0) > 0.28)
+    || (smokeHandPhase === "toss" && (smoke.t || 0) < 16)
+  );
+  if (holdingCig) {
+    const hold = smokeHandPhase === "take" ? -1.25 : smokeHandPhase === "mouth" || smokeHandPhase === "smoking" ? -1.05 : -0.55;
+    // Close the fingers on the filter end, the end that goes in the mouth.
+    drawHand(ctx, hx + Math.cos(hold) * 14, hy + Math.sin(hold) * 14, hold);
   }
   drawFoxCigarette(ctx, state, smoke);
   ctx.restore();

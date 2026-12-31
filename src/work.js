@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=elevator-press";
+import { drawFox } from "./fox.js?v=phone-back";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -313,7 +313,7 @@ function smokeBeat(t, state) {
   const smoke = state?.smoke;
   const phase = smoke?.phase;
   const uHand = ((t % SMOKE_CYCLE) + SMOKE_CYCLE) % SMOKE_CYCLE;
-  // Phone sits lower and a little out, screen turned up toward his face.
+  // Phone sits lower and a little out. The back faces the camera while he looks down at the screen.
   const phone = [11, -98];
   const rest = [18, -96];
   const pocket = [8, -82];
@@ -566,18 +566,22 @@ function drawPack(ctx, x, y, stick) {
 function drawPhone(ctx, x, y, t) {
   ctx.save();
   ctx.translate(x, y);
-  // Front of the phone, tilted up toward his downward look.
-  ctx.rotate(-0.95);
-  rect(ctx, -7.2, -11.6, 14.4, 21.4, "#1a2026", 1.35);
-  rect(ctx, -6.1, -10.4, 12.2, 19, "#243038", 0);
-  const pulse = 0.5 + 0.5 * Math.sin(t / 16);
-  rect(ctx, -5, -8.2, 10, 15.2, pulse > 0.55 ? "#9fd0dc" : "#74b0c2", 0);
-  rect(ctx, -1.8, -9.6, 3.6, 1, "#e7eef2", 0);
-  rect(ctx, -3.2, -6.2, 6.2, 1.3, "rgba(244,247,250,0.9)", 0);
-  rect(ctx, -3.2, -3.8, 4.8, 1.2, "rgba(244,247,250,0.6)", 0);
-  rect(ctx, -3.2, -1.5, 3.6, 1.2, "rgba(244,247,250,0.42)", 0);
-  ctx.fillStyle = "rgba(255,255,255,0.32)";
-  ctx.fillRect(-4.4, -7.4, 1.7, 12.6);
+  // Back of the phone faces the camera. The top tilts up toward his downward look.
+  ctx.rotate(-0.78);
+  rect(ctx, -7.4, -12.2, 14.8, 22.2, "#2a3138", 1.4);
+  rect(ctx, -6.2, -11, 12.4, 19.8, "#3d4650", 0);
+  rect(ctx, -5.2, -9.6, 6.4, 6.2, "#1c2228", 1.05);
+  oval(ctx, -3.4, -7.8, 1.55, 1.55, "#8aa0ae", 0.7);
+  oval(ctx, -3.4, -7.8, 0.7, 0.7, "#d5e2ea", 0);
+  oval(ctx, -0.7, -7.8, 1.35, 1.35, "#6d8492", 0.7);
+  oval(ctx, -0.7, -7.8, 0.55, 0.55, "#c5d4de", 0);
+  oval(ctx, -2.05, -5.15, 0.7, 0.7, "#e7d27a", 0);
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  ctx.fillRect(3.4, -9.2, 1.5, 16.4);
+  const pulse = 0.45 + 0.2 * Math.sin(t / 18);
+  ctx.globalAlpha = pulse;
+  oval(ctx, 3.6, 6.8, 1.1, 1.1, "#9eb0bc", 0);
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
 

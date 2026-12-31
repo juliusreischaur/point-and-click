@@ -1,10 +1,10 @@
 import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=live-check";
-import { drawFox, drawFoxHead } from "./fox.js?v=elevator-press";
+import { drawFox, drawFoxHead } from "./fox.js?v=phone-back";
 import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=live-check";
 import { DRESS, dressX, dressPose } from "./dressing.js?v=live-check";
 import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
-import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=elevator-press";
-export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=elevator-press";
+import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=phone-back";
+export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=phone-back";
 
 export const HOME_START_X = 270;
 
