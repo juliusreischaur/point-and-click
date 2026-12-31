@@ -440,11 +440,11 @@ function catBeat(t) {
     } else if (p < 176) {
       mode = "talk";
       phone = 1;
-      mouth = Math.floor(t / 5) % 2;
       nod = 0.28 * Math.sin(t / 11);
       look = -0.18;
       const w = p - 90;
       words = w < 42 ? "Ja, Empfang." : w < 86 ? "Einen Moment." : "";
+      mouth = words ? 1 : Math.floor(t / 5) % 2;
     } else if (p < 208) {
       mode = "hang";
       phone = 1 - ease((p - 176) / 32);
@@ -469,198 +469,250 @@ function catHand(ctx, x, y, angle) {
   ctx.translate(x, y);
   ctx.rotate(angle);
   ctx.beginPath();
-  ctx.moveTo(-3, -3);
-  ctx.quadraticCurveTo(6, -5, 8, 0);
-  ctx.lineTo(11, 1);
-  ctx.lineTo(7.4, 2.1);
-  ctx.lineTo(9.4, 5);
-  ctx.lineTo(4.2, 4.1);
-  ctx.quadraticCurveTo(-2.2, 5, -3.2, 2.8);
+  ctx.moveTo(-3.2, -3.2);
+  ctx.quadraticCurveTo(6.2, -5.4, 8.4, -0.2);
+  ctx.lineTo(11.4, 0.8);
+  ctx.lineTo(7.6, 2.1);
+  ctx.lineTo(9.6, 5.2);
+  ctx.lineTo(4.4, 4.2);
+  ctx.quadraticCurveTo(-2.2, 5.2, -3.4, 2.8);
   ctx.closePath();
-  fillInk(ctx, CAT.paw, 1.7);
+  fillInk(ctx, CAT.paw, 1.8);
   ctx.restore();
 }
 
 function catArm(ctx, sx, sy, hx, hy, back) {
-  const bend = back ? -5 : 6;
+  const bend = back ? -6 : 7;
   const cx = (sx + hx) / 2 + bend;
   const cy = (sy + hy) / 2 + 1;
-  noodle(ctx, [sx, sy], [cx, cy], [hx, hy], back ? CAT.dark : CAT.fur, 4, 2.1);
-  const sleeveEnd = 0.7;
+  noodle(ctx, [sx, sy], [cx, cy], [hx, hy], back ? CAT.dark : CAT.fur, 4.1, 2.1);
+  const sleeveEnd = 0.72;
   const qx = sx + (cx - sx) * sleeveEnd;
   const qy = sy + (cy - sy) * sleeveEnd;
   const ex = (1 - sleeveEnd) * (1 - sleeveEnd) * sx + 2 * (1 - sleeveEnd) * sleeveEnd * cx + sleeveEnd * sleeveEnd * hx;
   const ey = (1 - sleeveEnd) * (1 - sleeveEnd) * sy + 2 * (1 - sleeveEnd) * sleeveEnd * cy + sleeveEnd * sleeveEnd * hy;
-  noodle(ctx, [sx, sy], [qx, qy], [ex, ey], back ? CAT.shirtDark : CAT.shirt, 6.8, 2.1);
-  oval(ctx, ex, ey, 3.2, 3, back ? CAT.shirtDark : CAT.shirt, 1.3);
+  noodle(ctx, [sx, sy], [qx, qy], [ex, ey], back ? CAT.shirtDark : CAT.shirt, 7.1, 2.1);
+  oval(ctx, ex, ey, 3.4, 3.2, back ? CAT.shirtDark : CAT.shirt, 1.4);
+  if (!back) oval(ctx, (sx + ex) / 2, (sy + ey) / 2, 2.4, 3.2, CAT.shirtDark, 0);
   catHand(ctx, hx, hy, Math.atan2(hy - cy, hx - cx));
+}
+
+function drawCatEye(ctx, x, y, r, blink) {
+  curve(ctx, [x - r * 0.7, y + r * 1.05], [x, y + r * 1.45], [x + r * 0.7, y + r * 1.05], "#8a7468", 1.3);
+  if (blink) {
+    curve(ctx, [x - r, y + 0.4], [x, y + r * 0.7], [x + r, y + 0.4], INK, 1.9);
+    return;
+  }
+  const eye = () => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+  };
+  flat(ctx, eye, "#f4f0e8", 1.6, () => {
+    oval(ctx, x + r * 0.18, y + r * 0.12, r * 0.34, r * 0.38, INK, 0);
+    oval(ctx, x + r * 0.32, y - r * 0.18, r * 0.16, r * 0.16, "#f7f4ee", 0);
+    ctx.fillStyle = CAT.fur;
+    ctx.beginPath();
+    ctx.moveTo(x - r - 1, y - r - 1);
+    ctx.lineTo(x + r + 1, y - r - 1);
+    ctx.lineTo(x + r + 1, y - r * 0.28);
+    ctx.lineTo(x - r - 1, y - r * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    line(ctx, [[x - r, y - r * 0.18], [x + r, y - r * 0.28]], INK, 1.5);
+  });
 }
 
 function drawCatHead(ctx, beat) {
   ctx.save();
-  ctx.translate(2, -108);
-  ctx.rotate(beat.look * 0.2 + beat.nod * 0.38);
+  ctx.translate(3, -118);
+  ctx.rotate(beat.look * 0.16 + beat.nod * 0.46);
+  ctx.translate(0, beat.nod * 5);
   const ear = (x, tilt) => {
     ctx.save();
-    ctx.translate(x, -14);
+    ctx.translate(x, -16);
     ctx.rotate(tilt);
     const path = () => {
       ctx.beginPath();
-      ctx.moveTo(-9, 5);
-      ctx.quadraticCurveTo(-7, -14, 1, -26);
-      ctx.quadraticCurveTo(9, -12, 8, 5);
+      ctx.moveTo(-10, 6);
+      ctx.quadraticCurveTo(-8, -16, 1, -30);
+      ctx.quadraticCurveTo(10, -14, 9, 6);
       ctx.closePath();
     };
     flat(ctx, path, CAT.fur, 2.2, () => {
-      ctx.fillStyle = "#e8c4b4";
+      ctx.fillStyle = CAT.dark;
+      ctx.fillRect(-12, -8, 24, 8);
+      ctx.fillStyle = "#e4b8ac";
       ctx.beginPath();
-      ctx.moveTo(-3.4, 3);
-      ctx.quadraticCurveTo(-2, -8, 1, -16);
-      ctx.quadraticCurveTo(4.2, -7, 4, 3);
+      ctx.moveTo(-4, 4);
+      ctx.quadraticCurveTo(-2.4, -10, 1, -20);
+      ctx.quadraticCurveTo(4.6, -9, 4.4, 4);
       ctx.fill();
+      softShade(ctx, path, 6, -24, -6, 6, 0.16);
     });
     ctx.restore();
   };
-  ear(-13, -0.22);
-  ear(11, 0.28);
+  ear(-14, -0.28);
+  ear(12, 0.32);
   const skull = () => {
     ctx.beginPath();
-    ctx.moveTo(-20, 8);
-    ctx.bezierCurveTo(-24, -10, -12, -24, 2, -24);
-    ctx.bezierCurveTo(16, -24, 24, -14, 24, -2);
-    ctx.bezierCurveTo(30, 1, 36, 5, 36, 10);
-    ctx.bezierCurveTo(34, 17, 22, 20, 10, 20);
-    ctx.bezierCurveTo(-2, 22, -14, 18, -20, 12);
+    ctx.moveTo(-22, 8);
+    ctx.bezierCurveTo(-26, -12, -12, -26, 3, -25);
+    ctx.bezierCurveTo(18, -24, 26, -13, 26, -2);
+    ctx.bezierCurveTo(34, 0, 42, 4, 43, 10);
+    ctx.bezierCurveTo(41, 17, 30, 20, 17, 21);
+    ctx.bezierCurveTo(4, 23, -12, 20, -20, 13);
     ctx.closePath();
   };
   flat(ctx, skull, CAT.fur, 2.4, () => {
     ctx.fillStyle = CAT.cream;
     ctx.beginPath();
     ctx.moveTo(-16, 9);
-    ctx.quadraticCurveTo(4, 17, 16, 10);
-    ctx.quadraticCurveTo(26, 9, 36, 12);
-    ctx.lineTo(36, 26);
-    ctx.lineTo(-18, 26);
+    ctx.quadraticCurveTo(6, 18, 20, 10);
+    ctx.quadraticCurveTo(32, 9, 44, 12);
+    ctx.lineTo(44, 28);
+    ctx.lineTo(-18, 28);
     ctx.fill();
-    curve(ctx, [-10, -10], [-6, -4], [-10, 2], CAT.dark, 1.35);
-    curve(ctx, [-16, -6], [-12, 0], [-16, 6], CAT.dark, 1.25);
-    curve(ctx, [2, -18], [6, -12], [2, -6], CAT.dark, 1.2);
-    curve(ctx, [10, -16], [14, -10], [10, -4], CAT.dark, 1.15);
-    softShade(ctx, skull, 16, -18, -14, 16, 0.16);
+    curve(ctx, [-12, -11], [-7, -4], [-12, 3], CAT.dark, 1.4);
+    curve(ctx, [-18, -6], [-13, 1], [-18, 7], CAT.dark, 1.3);
+    curve(ctx, [1, -19], [6, -12], [1, -5], CAT.dark, 1.25);
+    curve(ctx, [10, -17], [15, -10], [10, -3], CAT.dark, 1.2);
+    curve(ctx, [-8, 2], [-4, 6], [-7, 10], CAT.dark, 1.2);
+    softShade(ctx, skull, 18, -20, -14, 18, 0.18);
   });
-  oval(ctx, 35, 10, 3.2, 2.5, "#3a2a28", 1.5);
-  if (beat.blink) {
-    line(ctx, [[0, -5], [8, -5]], INK, 1.7);
-    line(ctx, [[12, -6], [20, -6]], INK, 1.7);
+  oval(ctx, 41, 10, 3.8, 3, "#3a2a28", 1.6);
+  oval(ctx, 40.2, 8.8, 1.1, 0.8, "#6a5850", 0);
+  drawCatEye(ctx, 5.2, -5.4, 5.6, beat.blink);
+  drawCatEye(ctx, 17.4, -6.2, 5.1, beat.blink);
+  const lift = beat.read ? -0.8 : 0;
+  curve(ctx, [-0.6, -12.4 + lift], [5.2, -14.8 + lift], [11, -12.6 + lift], INK, 1.35);
+  curve(ctx, [12.2, -13.4 + lift], [17, -15.2 + lift], [21.6, -13 + lift], INK, 1.35);
+  if (beat.mouth) {
+    oval(ctx, 27, 14.4, 4.6, 2.6, "#6a2e34", 1.6);
+    oval(ctx, 27, 15.1, 2.4, 1.1, "#c46a6a", 0);
   } else {
-    oval(ctx, 4.4, -5.2, 5.2, 5.8, "#f4f0e8", 1.45);
-    oval(ctx, 16.2, -6, 4.8, 5.4, "#f4f0e8", 1.45);
-    oval(ctx, 5.6, -4.3, 1.8, 2.1, INK, 0);
-    oval(ctx, 17.2, -5.1, 1.7, 2, INK, 0);
-    curve(ctx, [-0.4, -12], [4.6, -14.4], [9.8, -12.2], INK, 1.3);
-    curve(ctx, [11.6, -13], [15.8, -14.8], [20.2, -12.6], INK, 1.3);
+    curve(ctx, [18, 14.2], [26, 12.2], [34, 13.8], INK, 1.8);
   }
-  if (beat.mouth) oval(ctx, 24, 14.2, 4.2, 2.3, "#6a2e34", 1.5);
-  else curve(ctx, [16, 13.8], [23, 12.4], [30, 13.6], INK, 1.7);
-  line(ctx, [[30, 9.2], [46, 5.4]], INK, 1.1);
-  line(ctx, [[30, 11.6], [47, 12.2]], INK, 1.1);
-  line(ctx, [[29, 14.4], [44, 18.2]], INK, 1.1);
-  line(ctx, [[28, 9], [12, 4.6]], INK, 1.05);
-  line(ctx, [[28, 11.4], [11, 12]], INK, 1.05);
-  curve(ctx, [-6, -22], [8, -30], [20, -20], "#2e3238", 2.1);
-  oval(ctx, -8, -16, 4.2, 5.2, "#3c4248", 1.5);
-  oval(ctx, 18, -18, 4, 5, "#3c4248", 1.5);
-  curve(ctx, [18, -14], [24, -6], [26, 8], "#2e3238", 1.5);
-  oval(ctx, 26, 9, 2.2, 1.8, "#3c4248", 1.2);
+  line(ctx, [[34, 9.2], [52, 4.4]], INK, 1.15);
+  line(ctx, [[34, 11.6], [53, 12.4]], INK, 1.15);
+  line(ctx, [[33, 14.6], [50, 19]], INK, 1.15);
+  line(ctx, [[32, 9], [14, 3.8]], INK, 1.1);
+  line(ctx, [[32, 11.4], [13, 12.2]], INK, 1.1);
+  curve(ctx, [-8, -24], [8, -33], [22, -22], "#2e3238", 2.3);
+  oval(ctx, -10, -17, 5, 6.2, "#3c4248", 1.6);
+  oval(ctx, 20, -19, 4.8, 6, "#3c4248", 1.6);
+  oval(ctx, -10, -17, 2.2, 2.8, "#5a626a", 0);
+  oval(ctx, 20, -19, 2.1, 2.6, "#5a626a", 0);
+  curve(ctx, [20, -14], [28, -4], [30, 10], "#2e3238", 1.6);
+  oval(ctx, 30, 11, 2.6, 2.1, "#3c4248", 1.3);
   ctx.restore();
 }
 
 function drawReceiver(ctx, x, y, held) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(held ? -0.7 : -0.2);
-  shape(ctx, [[-8, -3], [8, -3], [10, 3], [-10, 3]], "#2e3238", 1.5);
-  oval(ctx, -8, 0, 3.4, 4.2, "#3c4248", 1.3);
-  oval(ctx, 8, 0, 3.4, 4.2, "#3c4248", 1.3);
+  ctx.rotate(held ? -0.85 : -0.15);
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(-13, -4.6);
+    ctx.quadraticCurveTo(0, -7, 13, -4.6);
+    ctx.lineTo(15, 4.6);
+    ctx.quadraticCurveTo(0, 7, -15, 4.6);
+    ctx.closePath();
+  };
+  flat(ctx, body, "#2a3036", 1.7, () => {
+    softShade(ctx, body, 10, -5, -10, 5, 0.22);
+  });
+  oval(ctx, -13, 0, 5, 6.2, "#454c54", 1.5);
+  oval(ctx, 13, 0, 5, 6.2, "#454c54", 1.5);
+  oval(ctx, -13, 0, 2, 2.4, "#1c2024", 0);
+  oval(ctx, 13, 0, 2, 2.4, "#1c2024", 0);
   ctx.restore();
 }
 
 function catHands(state, beat) {
-  const restL = [-16, -40];
-  const restR = [20, -38];
-  const keyL = [36, -42];
-  const keyR = [50, -40];
-  const mouse = [64, -40];
-  const phoneHold = [-10, -112];
-  const phoneRest = [-58, -50];
+  const restL = [-18, -46];
+  const restR = [22, -44];
+  const keyL = [34, -48];
+  const keyR = [50, -46];
+  const mouse = [66, -44];
+  const paper = [-8, -58];
+  const phoneHold = [-16, -128];
+  const phoneRest = [-62, -54];
   let left = restL;
   let right = restR;
   if (beat.type) {
     const tap = Math.sin(state.t / 2.4);
-    left = [keyL[0] + tap * 2.2, keyL[1] + Math.abs(tap) * 1.6];
-    right = [keyR[0] - tap * 2.2, keyR[1] + Math.abs(Math.cos(state.t / 2.6)) * 1.6];
+    left = [keyL[0] + tap * 2.4, keyL[1] + Math.abs(tap) * 1.8];
+    right = [keyR[0] - tap * 2.4, keyR[1] + Math.abs(Math.cos(state.t / 2.6)) * 1.8];
   } else if (beat.read) {
-    right = [mouse[0] + Math.sin(state.t / 16) * 3.2, mouse[1]];
-    left = restL;
+    right = [mouse[0] + Math.sin(state.t / 16) * 3.4, mouse[1]];
+    left = [paper[0], paper[1] + Math.sin(state.t / 22) * 1.2];
   }
   if (beat.phone > 0.05) left = mix(phoneRest, phoneHold, beat.phone);
   return { left, right };
 }
 
 function withCat(ctx, state, fn) {
-  const bob = Math.sin(state.t / 38) * 0.6;
+  const bob = Math.sin(state.t / 38) * 0.7;
   ctx.save();
-  ctx.translate(468, 318 + bob);
-  ctx.scale(1.14, 1.14);
+  ctx.translate(468, 312 + bob);
+  ctx.scale(1.22, 1.22);
   prop(fn);
   ctx.restore();
 }
 
 function drawCatBody(ctx, state, beat) {
   withCat(ctx, state, () => {
-    shape(ctx, [[-24, -86], [26, -86], [24, -6], [-22, -6]], "#8a9098", 2.3);
-    shape(ctx, [[-18, -78], [20, -78], [18, -16], [-16, -16]], "#6e7680", 0);
+    shape(ctx, [[-26, -92], [28, -92], [26, -4], [-24, -4]], "#8a9098", 2.3);
+    shape(ctx, [[-20, -84], [22, -84], [20, -14], [-18, -14]], "#6e7680", 0);
+    line(ctx, [[-18, -70], [20, -70]], "#5c646c", 1.4);
     const tail = () => {
       ctx.beginPath();
-      ctx.moveTo(-16, -22);
-      ctx.bezierCurveTo(-36, -30, -46, -12, -38, 2);
-      ctx.bezierCurveTo(-28, -4, -22, -12, -14, -16);
+      ctx.moveTo(-16, -24);
+      ctx.bezierCurveTo(-40, -34, -52, -12, -42, 4);
+      ctx.bezierCurveTo(-30, -2, -22, -12, -14, -16);
       ctx.closePath();
     };
-    flat(ctx, tail, CAT.dark, 1.9, () => {
+    flat(ctx, tail, CAT.dark, 2, () => {
       ctx.fillStyle = CAT.cream;
       ctx.beginPath();
-      ctx.moveTo(-36, -12);
-      ctx.quadraticCurveTo(-32, -4, -36, 2);
-      ctx.lineTo(-42, 2);
-      ctx.lineTo(-42, -12);
+      ctx.moveTo(-40, -12);
+      ctx.quadraticCurveTo(-36, -2, -40, 4);
+      ctx.lineTo(-48, 4);
+      ctx.lineTo(-48, -12);
       ctx.fill();
+      curve(ctx, [-28, -22], [-34, -14], [-30, -6], CAT.fur, 1.3);
+      softShade(ctx, tail, -16, -28, -46, 4, 0.16);
     });
     const body = () => {
       ctx.beginPath();
-      ctx.moveTo(-13, -78);
-      ctx.quadraticCurveTo(2, -82, 15, -77);
-      ctx.bezierCurveTo(21, -60, 21, -40, 16, -18);
-      ctx.quadraticCurveTo(2, -12, -15, -18);
-      ctx.bezierCurveTo(-19, -42, -18, -62, -13, -78);
+      ctx.moveTo(-14, -84);
+      ctx.quadraticCurveTo(2, -89, 16, -83);
+      ctx.bezierCurveTo(23, -64, 23, -42, 17, -16);
+      ctx.quadraticCurveTo(2, -10, -16, -16);
+      ctx.bezierCurveTo(-21, -44, -20, -66, -14, -84);
       ctx.closePath();
     };
-    flat(ctx, body, CAT.shirt, 2.3, () => {
+    flat(ctx, body, CAT.shirt, 2.4, () => {
       ctx.fillStyle = "#e8eef4";
-      ctx.fillRect(-8, -76, 18, 10);
-      line(ctx, [[4, -76], [5, -20]], INK, 1.15);
+      ctx.fillRect(-9, -82, 20, 11);
+      line(ctx, [[4, -82], [5, -18]], INK, 1.25);
+      line(ctx, [[5.6, -80], [6.6, -20]], "#8aa6c0", 0.9);
       ctx.beginPath();
-      ctx.rect(6, -64, 8, 6);
-      fillInk(ctx, CAT.shirtDark, 1.05);
+      ctx.rect(7, -68, 8.5, 6.5);
+      fillInk(ctx, CAT.shirtDark, 1.1);
       ctx.beginPath();
-      ctx.rect(-10, -62, 8, 5);
-      fillInk(ctx, "#f4f0e6", 1);
-      line(ctx, [[-8.4, -59.6], [-4, -59.6]], "#8a3030", 1.05);
-      softShade(ctx, body, 14, -74, -14, -20, 0.16);
+      ctx.rect(-11, -66, 9, 5.5);
+      fillInk(ctx, "#f4f0e6", 1.05);
+      line(ctx, [[-9.2, -63.4], [-4.2, -63.4]], "#8a3030", 1.15);
+      oval(ctx, -6, -48, 4.2, 6, "rgba(90,120,150,0.28)", 0);
+      oval(ctx, 10, -34, 3.4, 2.4, "rgba(40,40,40,0.22)", 0);
+      softShade(ctx, body, 16, -80, -16, -18, 0.18);
     });
-    shape(ctx, [[-8, -79], [3, -76], [0, -70], [-10, -74]], CAT.shirtDark, 1.4);
-    shape(ctx, [[13, -78], [5, -76], [10, -70], [14, -75]], CAT.shirtDark, 1.4);
-    oval(ctx, 3, -82, 5.6, 4.6, CAT.fur, 1.6);
+    shape(ctx, [[-9, -86], [4, -82], [0, -75], [-11, -80]], CAT.shirtDark, 1.5);
+    shape(ctx, [[15, -85], [6, -82], [11, -75], [16, -81]], CAT.shirtDark, 1.5);
+    oval(ctx, 3, -90, 6.4, 5.2, CAT.fur, 1.7);
+    oval(ctx, 3, -88, 3.2, 2.2, CAT.cream, 0);
     drawCatHead(ctx, beat);
   });
 }
@@ -668,9 +720,22 @@ function drawCatBody(ctx, state, beat) {
 function drawCatArms(ctx, state, beat) {
   const hands = catHands(state, beat);
   withCat(ctx, state, () => {
-    catArm(ctx, -10, -66, hands.left[0], hands.left[1], true);
-    catArm(ctx, 13, -66, hands.right[0], hands.right[1], false);
-    if (beat.phone > 0.2) drawReceiver(ctx, hands.left[0] + 2, hands.left[1] - 2, true);
+    if (beat.phone > 0.15) {
+      curve(ctx, [-62, -50], [-48, -70], [hands.left[0] - 4, hands.left[1] + 6], "#2a2e32", 1.6);
+    }
+    catArm(ctx, -11, -72, hands.left[0], hands.left[1], true);
+    if (beat.read) {
+      ctx.save();
+      ctx.translate(hands.left[0] + 2, hands.left[1] - 8);
+      ctx.rotate(-0.18);
+      shape(ctx, [[-8, -12], [10, -14], [12, 10], [-7, 12]], "#f4f0e6", 1.4);
+      line(ctx, [[-4, -6], [6, -7]], "#8a8478", 1);
+      line(ctx, [[-4, -1], [7, -2]], "#8a8478", 1);
+      line(ctx, [[-4, 4], [5, 3]], "#8a8478", 1);
+      ctx.restore();
+    }
+    catArm(ctx, 14, -72, hands.right[0], hands.right[1], false);
+    if (beat.phone > 0.2) drawReceiver(ctx, hands.left[0] - 2, hands.left[1] - 6, true);
   });
 }
 
@@ -839,8 +904,10 @@ function drawDesk(ctx, state, beat) {
     rect(ctx, 500, 266, 64, 8, "#3c4248", 1.6);
     for (let i = 0; i < 8; i++) rect(ctx, 504 + i * 7, 267.5, 5, 5, beat.type && Math.floor(state.t / 3 + i) % 2 ? "#d8dce0" : "#8a9098", 0);
     oval(ctx, 570, 272, 6, 4, "#3c4248", 1.4);
-    rect(ctx, 368, 246, 36, 22, "#2e3238", 1.8);
-    if (beat.phone < 0.25) drawReceiver(ctx, 386, 244, false);
+    rect(ctx, 366, 242, 42, 24, "#2e3238", 1.8);
+    rect(ctx, 372, 248, 12, 8, "#4a5258", 0);
+    oval(ctx, 396, 252, 2.2, 2.2, beat.ring ? "#e0b450" : "#6a7278", 0);
+    if (beat.phone < 0.25) drawReceiver(ctx, 388, 240, false);
     if (beat.ring) {
       const shake = Math.sin(state.t / 1.6) * 2.2;
       ctx.save();
@@ -914,104 +981,157 @@ function walkerArm(ctx, look, sx, sy, hx, hy, back) {
   walkerHand(ctx, hx, hy, Math.atan2(hy - cy, hx - cx), look.dark);
 }
 
+function walkerBoot(ctx, footX, fy, look, back) {
+  ctx.save();
+  ctx.translate(footX, fy);
+  const boot = () => {
+    ctx.beginPath();
+    ctx.moveTo(-6, -11);
+    ctx.lineTo(5, -11);
+    ctx.lineTo(6, -4);
+    ctx.quadraticCurveTo(16, -3, 18, 2);
+    ctx.lineTo(18, 6);
+    ctx.lineTo(-7, 6);
+    ctx.closePath();
+  };
+  flat(ctx, boot, back ? "#161618" : look.shoe, 2.2, () => {
+    ctx.fillStyle = "#3a3a3e";
+    ctx.fillRect(-8, 3.2, 28, 4);
+    line(ctx, [[-8, 3.2], [20, 3.2]], "#55555a", 1);
+    curve(ctx, [11, -2.5], [9.5, 0.5], [11, 3], "#4a4a50", 1.2);
+    for (const y of [-8.5, -6, -3.5]) line(ctx, [[1.5, y], [5.5, y + 0.6]], "#6a6a70", 1.1);
+    line(ctx, [[-4, -8], [-3, -1]], "rgba(255,255,255,0.12)", 1.6);
+  });
+  ctx.restore();
+}
+
 function walkerLeg(ctx, look, hipX, footX, lift, back) {
   const fy = -4 - lift;
   const kx = (hipX + footX) / 2 + 3;
-  noodle(ctx, [hipX, -70], [kx, -36 - lift / 2], [footX, fy - 8], back ? look.pants : look.pants, 6.6, 2.1);
-  ctx.save();
-  ctx.translate(footX, fy);
-  ctx.beginPath();
-  ctx.moveTo(-5, -10);
-  ctx.lineTo(4, -10);
-  ctx.lineTo(5, -4);
-  ctx.quadraticCurveTo(14, -3, 16, 2);
-  ctx.lineTo(16, 5);
-  ctx.lineTo(-6, 5);
-  ctx.closePath();
-  fillInk(ctx, back ? "#161618" : look.shoe, 2);
-  ctx.restore();
+  const ky = -36 - lift / 2;
+  noodle(ctx, [hipX, -72], [kx, ky], [footX, fy - 8], back ? look.pants : look.pants, 7.2, 2.2);
+  if (!back) {
+    oval(ctx, kx, ky, 3, 4, "rgba(30,36,44,0.35)", 0);
+    line(ctx, [[footX - 3.6, fy - 12], [footX + 3.6, fy - 12]], "#2a3340", 1.3);
+  }
+  walkerBoot(ctx, footX, fy, look, back);
 }
 
 function drawWalkerHead(ctx, look, blink) {
   ctx.save();
-  ctx.translate(4, -148);
+  ctx.translate(4, -152);
   if (look.kind === "hare") {
-    oval(ctx, -8, -28, 6, 22, look.fur, 2);
-    oval(ctx, 8, -30, 6.4, 24, look.fur, 2);
-    oval(ctx, -8, -28, 2.6, 14, "#e8c8c0", 0);
-    oval(ctx, 8, -30, 2.8, 15, "#e8c8c0", 0);
+    const ear = (x, y, tilt, tall) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+      const path = () => {
+        ctx.beginPath();
+        ctx.moveTo(-6, 8);
+        ctx.quadraticCurveTo(-7, -tall * 0.45, 0, -tall);
+        ctx.quadraticCurveTo(7, -tall * 0.4, 6, 8);
+        ctx.closePath();
+      };
+      flat(ctx, path, look.fur, 2, () => {
+        ctx.fillStyle = "#e8c8c0";
+        ctx.beginPath();
+        ctx.moveTo(-2.4, 6);
+        ctx.quadraticCurveTo(-2, -tall * 0.35, 0, -tall + 6);
+        ctx.quadraticCurveTo(2.4, -tall * 0.3, 2.2, 6);
+        ctx.fill();
+      });
+      ctx.restore();
+    };
+    ear(-8, -18, -0.12, 28);
+    ear(8, -20, 0.16, 30);
   } else if (look.kind === "dog") {
     ctx.save();
-    ctx.translate(-8, -10);
-    ctx.rotate(-0.5);
-    oval(ctx, 0, 8, 7, 14, look.dark, 2);
+    ctx.translate(-10, -8);
+    ctx.rotate(-0.55);
+    const flap = () => {
+      ctx.beginPath();
+      ctx.moveTo(-6, -4);
+      ctx.quadraticCurveTo(-10, 10, -4, 22);
+      ctx.quadraticCurveTo(6, 18, 7, 4);
+      ctx.closePath();
+    };
+    flat(ctx, flap, look.dark, 2, () => softShade(ctx, flap, 4, -2, -6, 18, 0.16));
     ctx.restore();
     ctx.save();
-    ctx.translate(8, -12);
-    ctx.rotate(0.35);
-    oval(ctx, 0, 8, 6.4, 13, look.fur, 2);
+    ctx.translate(9, -12);
+    ctx.rotate(0.4);
+    oval(ctx, 0, 10, 6.6, 14, look.fur, 2);
+    oval(ctx, 0.4, 11, 3, 8, "#e0b898", 0);
     ctx.restore();
   } else if (look.kind === "bird") {
-    shape(ctx, [[-4, -22], [2, -34], [8, -20]], look.dark, 1.8);
+    shape(ctx, [[-6, -20], [1, -36], [10, -18]], look.dark, 1.8);
+    shape(ctx, [[-2, -20], [3, -30], [7, -18]], look.fur, 1.2);
   } else {
-    oval(ctx, -10, -16, 8, 9, look.fur, 2);
-    oval(ctx, 10, -17, 8.4, 9.4, look.fur, 2);
+    oval(ctx, -11, -16, 9, 10, look.fur, 2);
+    oval(ctx, 11, -18, 9.4, 10.4, look.fur, 2);
+    oval(ctx, -11, -16, 4.4, 5, "#e8b8b0", 0);
+    oval(ctx, 11, -18, 4.6, 5.2, "#e8b8b0", 0);
   }
   const skull = () => {
     ctx.beginPath();
-    ctx.moveTo(-18, 6);
-    ctx.bezierCurveTo(-22, -12, -10, -24, 4, -23);
-    ctx.bezierCurveTo(16, -22, 22, -12, 22, -2);
+    ctx.moveTo(-19, 7);
+    ctx.bezierCurveTo(-23, -12, -11, -25, 4, -24);
+    ctx.bezierCurveTo(17, -23, 23, -13, 23, -2);
     if (look.kind === "bird") {
-      ctx.lineTo(30, 2);
-      ctx.lineTo(48, 8);
-      ctx.lineTo(30, 14);
+      ctx.lineTo(32, 2);
+      ctx.lineTo(50, 8);
+      ctx.lineTo(32, 15);
     } else if (look.kind === "pig") {
-      ctx.bezierCurveTo(34, 2, 42, 6, 40, 12);
-      ctx.bezierCurveTo(36, 18, 24, 18, 16, 18);
+      ctx.bezierCurveTo(34, 2, 44, 6, 42, 13);
+      ctx.bezierCurveTo(36, 19, 24, 19, 16, 19);
     } else {
-      ctx.bezierCurveTo(32, 0, 44, 4, 46, 9);
-      ctx.bezierCurveTo(44, 16, 30, 19, 16, 20);
+      ctx.bezierCurveTo(33, 0, 45, 4, 47, 9);
+      ctx.bezierCurveTo(45, 16, 31, 19, 17, 20);
     }
-    ctx.bezierCurveTo(2, 22, -12, 18, -18, 12);
+    ctx.bezierCurveTo(3, 22, -12, 19, -18, 13);
     ctx.closePath();
   };
-  flat(ctx, skull, look.fur, 2.3, () => {
+  flat(ctx, skull, look.fur, 2.4, () => {
     ctx.fillStyle = look.cream;
     ctx.beginPath();
-    ctx.moveTo(-14, 8);
-    ctx.quadraticCurveTo(8, 16, 20, 9);
-    ctx.lineTo(40, 12);
-    ctx.lineTo(40, 26);
-    ctx.lineTo(-16, 26);
+    ctx.moveTo(-15, 8);
+    ctx.quadraticCurveTo(8, 17, 20, 9);
+    ctx.quadraticCurveTo(34, 8, 46, 12);
+    ctx.lineTo(46, 28);
+    ctx.lineTo(-17, 28);
     ctx.fill();
-    softShade(ctx, skull, 16, -18, -12, 16, 0.16);
+    if (look.kind === "dog") curve(ctx, [-8, -8], [-4, -2], [-8, 4], look.dark, 1.3);
+    softShade(ctx, skull, 18, -20, -14, 18, 0.16);
   });
   if (look.kind === "bird") {
-    shape(ctx, [[28, 4], [48, 8], [28, 12]], "#d8a24a", 1.5);
+    shape(ctx, [[30, 4], [50, 8], [30, 13]], "#d8a24a", 1.6);
+    line(ctx, [[34, 8], [46, 8.4]], "#a87830", 1);
   } else if (look.kind === "pig") {
-    oval(ctx, 38, 10, 7, 5.4, look.dark, 1.6);
-    oval(ctx, 36, 9, 1.2, 1.4, INK, 0);
-    oval(ctx, 41, 9.4, 1.2, 1.4, INK, 0);
+    oval(ctx, 39, 10, 7.4, 5.6, look.dark, 1.6);
+    oval(ctx, 36.6, 9.2, 1.3, 1.5, INK, 0);
+    oval(ctx, 42, 9.6, 1.3, 1.5, INK, 0);
   } else {
-    oval(ctx, look.kind === "hare" ? 42 : 45, 9, 3.4, 2.7, "#3a2a28", 1.5);
+    oval(ctx, look.kind === "hare" ? 43 : 46, 9, 3.6, 2.9, "#3a2a28", 1.6);
   }
   if (blink) {
-    line(ctx, [[1, -5], [9, -5]], INK, 1.7);
-    line(ctx, [[13, -6], [21, -6]], INK, 1.7);
+    curve(ctx, [0, -5], [5, -2.4], [10, -5], INK, 1.8);
+    curve(ctx, [12.4, -6], [17, -3.4], [21.4, -6], INK, 1.8);
   } else {
-    oval(ctx, 5, -5.4, 4.8, 5.4, "#f4f0e8", 1.4);
-    oval(ctx, 16.6, -6.2, 4.4, 5, "#f4f0e8", 1.4);
-    oval(ctx, 6.2, -4.5, 1.7, 1.9, INK, 0);
-    oval(ctx, 17.6, -5.3, 1.6, 1.8, INK, 0);
-    curve(ctx, [0.4, -11.8], [5.2, -14], [10.4, -12], INK, 1.25);
-    curve(ctx, [12.2, -12.8], [16.4, -14.4], [20.8, -12.4], INK, 1.25);
+    oval(ctx, 5.2, -5.6, 5.2, 5.8, "#f4f0e8", 1.5);
+    oval(ctx, 17.2, -6.4, 4.7, 5.3, "#f4f0e8", 1.5);
+    oval(ctx, 6.4, -4.6, 1.9, 2.1, INK, 0);
+    oval(ctx, 18.2, -5.4, 1.8, 2, INK, 0);
+    oval(ctx, 7.1, -5.4, 0.7, 0.7, "#f7f4ee", 0);
+    curve(ctx, [0.2, -12.2], [5.4, -14.6], [10.8, -12.4], INK, 1.35);
+    curve(ctx, [12.4, -13.2], [16.8, -14.8], [21.2, -12.8], INK, 1.35);
   }
   if (look.kind === "hare") {
-    line(ctx, [[34, 14], [34, 18]], INK, 1.2);
-    line(ctx, [[38, 14], [38, 18]], INK, 1.2);
+    line(ctx, [[34, 14], [34, 18.5]], INK, 1.25);
+    line(ctx, [[38.4, 14], [38.4, 18.5]], INK, 1.25);
+    line(ctx, [[36, 8], [52, 3]], INK, 1.05);
+    line(ctx, [[36, 11], [53, 12]], INK, 1.05);
   } else if (look.kind !== "bird") {
-    curve(ctx, [20, 13.8], [28, 12.4], [36, 13.4], INK, 1.6);
+    curve(ctx, [20, 14], [28, 12.2], [36, 13.6], INK, 1.7);
   }
   ctx.restore();
 }
@@ -1039,8 +1159,9 @@ function drawWalker(ctx, actor) {
       ctx.bezierCurveTo(-17, -86, -16, -108, -11, -126);
       ctx.closePath();
     };
-    flat(ctx, body, look.shirt, 2.3, () => {
-      line(ctx, [[4, -124], [5, -62]], INK, 1.15);
+    flat(ctx, body, look.shirt, 2.4, () => {
+      line(ctx, [[4, -124], [5, -62]], INK, 1.25);
+      line(ctx, [[5.6, -122], [6.6, -64]], "rgba(255,255,255,0.22)", 0.9);
       ctx.beginPath();
       ctx.rect(6, -112, 8, 6);
       fillInk(ctx, look.shirtDark, 1.05);
@@ -1048,7 +1169,9 @@ function drawWalker(ctx, actor) {
       ctx.rect(-9, -110, 8, 5);
       fillInk(ctx, "#f4f0e6", 1);
       line(ctx, [[-7.4, -107.6], [-3, -107.6]], "#8a3030", 1.05);
-      softShade(ctx, body, 13, -120, -13, -64, 0.16);
+      oval(ctx, -5, -92, 4, 6, "rgba(255,255,255,0.12)", 0);
+      oval(ctx, 9, -78, 3.2, 2.2, "rgba(30,30,30,0.18)", 0);
+      softShade(ctx, body, 14, -122, -14, -64, 0.18);
     });
     shape(ctx, [[-8, -127], [3, -124], [0, -118], [-10, -122]], look.shirtDark, 1.4);
     shape(ctx, [[12, -126], [4, -124], [9, -118], [13, -123]], look.shirtDark, 1.4);
@@ -1098,20 +1221,20 @@ function addDoorTrip(list, t, start, kind, door, fromX, y, goingIn) {
     } else {
       const k = (t - start - walk) / slip;
       x = doorX;
-      scale = lerp(1, 0.62, k);
-      alpha = k < 0.62 ? 1 : 1 - (k - 0.62) / 0.38;
-      ay = lerp(y, y - 34, k);
-      doorOpen = k < 0.72 ? 1 : 1 - (k - 0.72) / 0.28;
-      walking = k < 0.85;
+      scale = lerp(1, 0.78, k);
+      alpha = k < 0.78 ? 1 : 1 - (k - 0.78) / 0.22;
+      ay = lerp(y, y - 16, k);
+      doorOpen = k < 0.78 ? 1 : 1 - (k - 0.78) / 0.22;
+      walking = k < 0.7;
     }
   } else if (t < start + slip) {
     const k = (t - start) / slip;
     x = doorX;
-    scale = lerp(0.62, 1, k);
-    alpha = k < 0.28 ? k / 0.28 : 1;
-    ay = lerp(y - 34, y, k);
-    doorOpen = k < 0.35 ? k / 0.35 : 1;
-    walking = k > 0.2;
+    scale = lerp(0.78, 1, k);
+    alpha = k < 0.18 ? k / 0.18 : 1;
+    ay = lerp(y - 16, y, k);
+    doorOpen = k < 0.4 ? k / 0.4 : 1;
+    walking = k > 0.25;
   } else {
     const k = (t - start - slip) / walk;
     x = lerp(doorX, fromX, k);
@@ -1153,7 +1276,9 @@ function drawCorridorRoom(ctx) {
     ctx.restore();
     weather(ctx, () => poly(ctx, [[0, 0], [W, 0], [W, H], [0, H]]), 0, 0, W, H, 1.02);
     softShade(ctx, () => poly(ctx, [[120, 56], [840, 56], [840, 318], [120, 318]]), 120, 56, 120, 318, 0.08);
-    softShade(ctx, () => poly(ctx, floor), 480, H, 480, 318, 0.12);
+    softShade(ctx, () => poly(ctx, floor), 480, H, 480, 318, 0.16);
+    softShade(ctx, () => poly(ctx, [[0, 0], [120, 56], [120, 318], [0, 430]]), 0, 200, 120, 240, 0.1);
+    softShade(ctx, () => poly(ctx, [[W, 0], [840, 56], [840, 318], [W, 430]]), W, 200, 840, 240, 0.12);
     shape(ctx, [[120, 308], [840, 308], [840, 318], [120, 318]], "#ece7dc", 2.3);
     line(ctx, [[0, 0], [120, 56], [120, 318]], null, 3.1);
     line(ctx, [[W, 0], [840, 56], [840, 318]], null, 3.1);
@@ -1242,7 +1367,10 @@ export function drawCorridor(ctx, state, layer, drawPlayer) {
   }
   drawCorridorRoom(ctx);
   layer(ctx, state, "empfang", (c = ctx) => drawCorridorExit(c));
-  SIDE_DOORS.forEach((door, i) => drawPaleDoor(ctx, door, opens[i]));
+  SIDE_DOORS.forEach((door, i) => {
+    shadow(ctx, door.x + door.w / 2, door.y + door.h + 8, door.w * 0.55, 7, 0.16);
+    drawPaleDoor(ctx, door, opens[i]);
+  });
   layer(ctx, state, "buero", (c = ctx) => drawOfficeDoor(c, state.doorOpen || 0));
   const ordered = [...actors].sort((a, b) => a.y - b.y);
   for (const actor of ordered) drawWalker(ctx, actor);
