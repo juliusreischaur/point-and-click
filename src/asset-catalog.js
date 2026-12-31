@@ -45,7 +45,7 @@ export const assetCatalog = {
     { id: "scene-car", name: "Im Auto", detail: "Fox' Blick durch die Windschutzscheibe, mit dem Seitenfenster und der Fahrertür links und dem Bildschirm in der Mitte." },
     { id: "scene-lot", name: "Parkplatz beim Konzern", detail: "Der Parkplatz vor dem Konzern am frühen Morgen." },
     { id: "entrance", name: "Eingang", detail: "Der Eingang zum Konzern mit einem Leser für den Dienstausweis." },
-    { id: "labor", name: "Laborantin", detail: "Eine Laborantin auf dem Parkplatz, mit Zigarette in der Pause." },
+    { id: "labor", name: "Laborantin", detail: "Eine Laborantin auf dem Parkplatz. Sie raucht und schaut aufs Handy." },
     { id: "scene-reception", name: "Empfang", detail: "Der Empfang hinter dem Haupteingang, mit Tresen und einer Figur dahinter." },
     { id: "scene-corridor", name: "Flur", detail: "Der Flur im Seitenflügel, der zum Hausmeisterbüro führt." },
     { id: "charger", name: "Ladesäule", detail: "Eine Ladesäule auf dem Parkplatz." },

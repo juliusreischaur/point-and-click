@@ -671,6 +671,85 @@ function drawFrontTorso(ctx, sleep, work = false) {
   }
 }
 
+function lotSmoke(state) {
+  return state.scene === "lot" ? state.smoke : null;
+}
+
+function smokeHandPose(smoke) {
+  if (!smoke) return null;
+  const phase = smoke.phase;
+  const u = smoke.t || 0;
+  const drag = smoke.drag || 0;
+  if (phase === "take") {
+    const k = Math.min(1, u / 70);
+    return [lerp(22, 74, k), lerp(-78, -114, k)];
+  }
+  if (phase === "mouth") {
+    const k = Math.min(1, u / 56);
+    return [lerp(74, 32, k), lerp(-114, -136, k)];
+  }
+  if (phase === "smoking" && drag > 0.02) return [lerp(20, 34, drag), lerp(-70, -128, drag)];
+  if (phase === "toss") {
+    const k = Math.min(1, u / 36);
+    if (k < 0.45) return [lerp(30, 38, k / 0.45), lerp(-132, -98, k / 0.45)];
+    return [lerp(38, 52, (k - 0.45) / 0.55), lerp(-98, -72, (k - 0.45) / 0.55)];
+  }
+  return null;
+}
+
+function drawFoxCigarette(ctx, state, smoke) {
+  if (!smoke) return;
+  const phase = smoke.phase;
+  const u = smoke.t || 0;
+  let mode = "none";
+  if (phase === "take" && u > 48) mode = "hand";
+  else if (phase === "mouth") mode = u > 42 ? "mouth" : "hand";
+  else if (phase === "lean" || phase === "light") mode = "mouth";
+  else if (phase === "smoking") mode = (smoke.drag || 0) > 0.28 ? "hand" : "mouth";
+  else if (phase === "toss" && u < 16) mode = "hand";
+  if (mode === "none") return;
+  const litNow = phase === "smoking" || (phase === "light" && u > 58) || (phase === "toss" && u < 16);
+  ctx.save();
+  if (mode === "mouth") {
+    ctx.translate(50, state.coffeeDrunk ? -134 : -130);
+    ctx.rotate(-0.04);
+  } else {
+    const hand = smokeHandPose(smoke) || [32, -120];
+    ctx.translate(hand[0] + 2, hand[1] - 2);
+    ctx.rotate(phase === "mouth" || phase === "smoking" ? -0.9 : -0.2);
+  }
+  ctx.beginPath();
+  ctx.rect(0, -2.3, 28, 4.6);
+  ctx.fillStyle = "#f4efe4";
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = "#d8b07a";
+  ctx.fillRect(0, -2.3, 6.2, 4.6);
+  if (litNow) {
+    ctx.beginPath();
+    ctx.ellipse(28.6, 0, 2.8, 2.8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#e07040";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(29.2, 0, 1.2, 1.2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#f0c14a";
+    ctx.fill();
+  }
+  ctx.restore();
+  if (litNow && (smoke.puff || 0) > 0) {
+    const p = smoke.puff;
+    ctx.save();
+    ctx.globalAlpha = 0.4 * (1 - p * 0.3);
+    ctx.fillStyle = "#d8dde2";
+    ctx.beginPath();
+    ctx.ellipse(68 + p * 10, -150 - p * 14, 5 + p * 4, 3.6 + p * 2.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gesture, sleep, work, talking }) {
   const arm = work ? drawWorkArm : drawArm;
   if (!state.noTail) {
@@ -731,6 +810,7 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
     tilt: talking ? Math.sin(state.t / 12) * 0.015 : state.coffeeDrunk ? -0.04 : 0.04,
   });
   ctx.restore();
+  drawFoxCigarette(ctx, state, lotSmoke(state));
 
   let hx = talking ? 24 : 21;
   let hy = (talking ? -72 : -66) - gesture;
@@ -793,6 +873,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   }
 
   ctx.scale(state.facing || 1, 1);
+  const smoke = lotSmoke(state);
 
   const stride = slow ? 8 : 11;
   if (!state.noTail) drawTail(ctx, -0.4 + (state.walking ? walk * 0.06 : Math.sin(state.t / 30) * 0.03) - (scratch && state.scratch.kind === "butt" ? 0.25 * scratch.k : 0));
@@ -819,7 +900,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   // Slumped upper body, leaning forward from the hips.
   ctx.save();
   ctx.translate(0, -70);
-  ctx.rotate(dress ? dress.lean : drink ? drink.lean : reach ? reach.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : state.coffeeDrunk ? -0.02 : 0.15);
+  ctx.rotate((dress ? dress.lean : drink ? drink.lean : reach ? reach.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : state.coffeeDrunk ? -0.02 : 0.15) + (smoke?.lean || 0) * 0.22);
   ctx.translate(0, 72);
 
   const backScratch = scratch && (pose || state.scratch.kind === "butt");
@@ -889,6 +970,11 @@ export function drawFox(ctx, state, pose, drawItem) {
     hx = 19;
     hy = -68 - gesture;
   }
+  const smokeHand = smokeHandPose(smoke);
+  if (smokeHand && !drink && !dress && !reach && !scratch && !pose) {
+    hx = smokeHand[0];
+    hy = smokeHand[1];
+  }
   const behind = pose && pose.behind;
   if (behind) {
     arm(ctx, 8, -120, hx, hy, false, 4, sleep);
@@ -916,7 +1002,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
     yawnOpen: yawning ? yawn.open : 1,
-    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
+    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08,
   });
   ctx.restore();
 
@@ -949,6 +1035,7 @@ export function drawFox(ctx, state, pose, drawItem) {
       drawHand(ctx, hx, hy, 0);
     }
   }
+  drawFoxCigarette(ctx, state, smoke);
   ctx.restore();
   ctx.restore();
 }

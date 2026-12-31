@@ -1,6 +1,6 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=coffee-awake";
-import { drawLotFolk } from "./work.js?v=desk-back";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-phone";
+import { drawLotFolk, drawLotHandoff } from "./work.js?v=smoker-phone";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js?v=coffee-awake";
 
 const W = 960, H = 540;
@@ -1744,6 +1744,7 @@ function drawLotScene(ctx, state, layer, carOpts, drawPlayer) {
   layer(ctx, state, "car", (c = ctx) => drawCar(c, carOpts.x ?? LOT_CAR.x, carOpts.y ?? LOT_CAR.y, { scale: LOT_CAR.scale, t: state.t, ...carOpts }));
   if (!carOpts.hideFolk) drawLotFolk(ctx, state);
   drawPlayer();
+  if (!carOpts.hideFolk) drawLotHandoff(ctx, state);
   if (carOpts.deferDoor) drawCarDoor(ctx, carOpts.x ?? LOT_CAR.x, carOpts.y ?? LOT_CAR.y, { scale: LOT_CAR.scale, door: carOpts.door || 0 });
   lotLight(ctx, state.nearby);
 }

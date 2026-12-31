@@ -1,5 +1,5 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=desk-back";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X } from "./work.js?v=desk-back";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoker-phone";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke } from "./work.js?v=smoker-phone";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";
@@ -33,7 +33,7 @@ import {
   UP,
   UP_SOUNDS,
   carButton,
-} from "./commute.js?v=coffee-awake";
+} from "./commute.js?v=smoker-phone";
 import {
   audioState,
   debugAudio,
@@ -93,6 +93,8 @@ import {
   tagSelected,
   tagTakenStatus,
   maraChoices,
+  laborChoices,
+  laborBusyLine,
   spokenText,
   tagPutLabel,
   takeLine,
@@ -101,7 +103,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=live-check";
+} from "./lines.js?v=smoker-phone";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -264,6 +266,7 @@ const state = {
     s: 6 + Math.random() * 8,
   })),
   t: 0,
+  smoke: null,
 };
 
 function setStatus(text) {
@@ -276,7 +279,7 @@ function setAction(text) {
 }
 
 function isSpoken(kind) {
-  return kind === "mara" || kind === "nix";
+  return kind === "mara" || kind === "nix" || kind === "labor";
 }
 
 function clearNarrationTimer() {
@@ -491,7 +494,7 @@ function showChoices(options) {
         endMaraTalk();
         return;
       }
-      startConversation(option.lines, option.leave ? startMaraLeave : null);
+      startConversation(option.lines, option.askCigarette ? () => beginCigaretteHandoff(state) : option.leave ? startMaraLeave : null);
     });
     choicesEl.append(button);
   }
@@ -801,6 +804,7 @@ function speakerAnchor(who) {
     const x = state.scene === "next" ? 548 : (state.maraX ?? (state.hatchOpen ? 708 : 662));
     return canvasToFrame(x, 236);
   }
+  if (who === "labor") return canvasToFrame(40, 220);
   return canvasToFrame(state.playerX, state.playerY - 196);
 }
 
@@ -858,7 +862,7 @@ function positionSpeechBubble() {
   if (speechBubble.hidden) return;
   const frame = frameEl.getBoundingClientRect();
   const content = canvasContentRect();
-  const speaker = state.speaker === "mara" ? "mara" : "nix";
+  const speaker = state.speaker === "mara" || state.speaker === "labor" ? state.speaker : "nix";
   const anchor = speakerAnchor(speaker);
   const maxWidth = Math.min(280, Math.min(frame.width, content.width) - 24);
   speechBubble.style.width = "max-content";
@@ -1069,6 +1073,12 @@ function talkTo(spot) {
     showChoices(maraChoices(state));
     return;
   }
+  if (spot.id === "labor") {
+    const choices = laborChoices(state);
+    if (choices) showChoices(choices);
+    else say(laborBusyLine(state), "labor");
+    return;
+  }
   say(talkLine(spot.id, state), spot.id === "nix" ? "nix" : "narrator");
 }
 
@@ -1181,7 +1191,7 @@ function hoverLabel(spot) {
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) return "Durch die Frachtluke gehen";
   if (state.scene === "next" && spot.id === "door") return "Nach draußen gehen";
   if (holdingTag() && spot.id === "hatch" && !state.hatchOpen) return "Frachtanhänger bei der Luke benutzen";
-  if (spot.id === "nix" || spot.id === "mara") return `Mit ${spot.name} reden`;
+  if (spot.id === "nix" || spot.id === "mara" || spot.id === "labor") return `Mit ${spot.name} reden`;
   if (spot.id === "tag" && !state.tagTaken) return "Frachtanhänger aufheben";
   return `${spot.name} ansehen`;
 }
@@ -1684,7 +1694,7 @@ function performSpot(spot) {
     useOn(spot);
     return;
   }
-  if (spot.id === "nix" || spot.id === "mara") {
+  if (spot.id === "nix" || spot.id === "mara" || spot.id === "labor") {
     talkTo(spot);
     return;
   }
@@ -2368,6 +2378,7 @@ function update(frames) {
   if (state.tagPull != null && state.tagPull < 1) {
     state.tagPull = Math.min(1, state.tagPull + frames / 42);
   }
+  updateLotSmoke(state, frames);
   if (state.walking) {
     const dx = state.targetX - state.playerX;
     const slow = tiredPace();
@@ -2459,6 +2470,7 @@ window.__firstSceneState = () => ({
   nixTalkingTo: state.nixTalkingTo,
   nixFacesPlayer: state.nixFacesPlayer,
   walking: state.walking,
+  smoke: state.smoke ? { phase: state.smoke.phase, drags: state.smoke.drags, t: state.smoke.t, drag: state.smoke.drag, butt: state.smoke.butt, fly: Boolean(state.smoke.fly) } : null,
   pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
   speaker: state.speaker,

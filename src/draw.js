@@ -1,10 +1,10 @@
-import { drawFox } from "./fox.js?v=coffee-awake";
+import { drawFox } from "./fox.js?v=smoker-phone";
 import * as home from "./home.js?v=coffee-awake";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=live-check";
-import * as commute from "./commute.js?v=coffee-awake";
+import * as commute from "./commute.js?v=smoker-phone";
 import * as office from "./office.js?v=live-check";
-import * as work from "./work.js?v=desk-back";
+import * as work from "./work.js?v=smoker-phone";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js?v=coffee-awake";
 
 const MORNING_FRAMES = {
@@ -616,7 +616,9 @@ function holdPose(state) {
 }
 
 function drawNix(ctx, state) {
-  drawFox(ctx, state, holdPose(state), drawHeldItem);
+  const lean = state.scene === "lot" ? state.smoke?.lean || 0 : 0;
+  const drawn = lean ? { ...state, playerX: state.playerX - lean * 26, headTilt: (state.headTilt || 0) + lean * 0.06 } : state;
+  drawFox(ctx, drawn, holdPose(state), drawHeldItem);
 }
 
 function drawRain(ctx, W, H, state) {

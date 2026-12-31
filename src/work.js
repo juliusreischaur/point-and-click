@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=coffee-awake";
+import { drawFox } from "./fox.js?v=smoker-phone";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -12,9 +12,10 @@ export const LOT_EXIT_X = 760;
 // Left of the parked car. The rear bumper sits near x 100, so she and the cigarette stay left of that.
 export const SMOKER_X = 36;
 export const SMOKER_Y = 392;
+export const SMOKE_APPROACH = 176;
 
 export const LOT_FOLK = [
-  { id: "labor", name: "Laborantin", x: 2, y: 196, w: 78, h: 204, approach: 108 },
+  { id: "labor", name: "Laborantin", x: 2, y: 196, w: 78, h: 204, approach: SMOKE_APPROACH },
 ];
 
 export const RECEPTION_SPOTS = [
@@ -89,66 +90,234 @@ const COAT = "#e7eef2";
 const COAT_DARK = "#c5d0d8";
 const PANTS = "#4a5564";
 const PANTS_DARK = "#3b4552";
-const SMOKE_CYCLE = 780;
+const SMOKE_CYCLE = 520;
 
 function mix(a, b, t) {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 }
 
-function smokeBeat(t) {
-  const u = ((t % SMOKE_CYCLE) + SMOKE_CYCLE) % SMOKE_CYCLE;
-  const pocket = [6, -84];
-  const chest = [16, -104];
-  const mouth = [26, -136];
-  const hold = [20, -102];
-  const lighterDown = [2, -86];
-  const lighterUp = [36, -128];
-  let cigHand = pocket;
-  let lightHand = lighterDown;
-  let cigOut = 0;
-  let lit = 0;
+const HANDOFF = {
+  offer: 120,
+  take: 96,
+  mouth: 84,
+  lean: 72,
+  light: 150,
+};
+
+function foxNearSmoker(state) {
+  return Math.abs(state.playerX - SMOKE_APPROACH) <= 42;
+}
+
+export function foxSmokeView(state) {
+  const smoke = state.smoke;
+  if (!smoke || state.scene !== "lot") return null;
+  const phase = smoke.phase;
+  const u = smoke.t;
+  let cig = "none";
+  let hand = null;
+  let drag = smoke.drag || 0;
+  let lean = 0;
+  let puff = smoke.puff || 0;
+  if (phase === "take") {
+    const k = ease(Math.min(1, u / 70));
+    hand = mix([22, -78], [74, -114], k);
+    cig = u > 48 ? "hand" : "none";
+  } else if (phase === "mouth") {
+    const k = ease(Math.min(1, u / 56));
+    hand = mix([74, -114], [30, -138], k);
+    cig = k > 0.78 ? "mouth" : "hand";
+  } else if (phase === "lean" || phase === "light") {
+    cig = "mouth";
+    lean = phase === "lean" ? ease(Math.min(1, u / 36)) : 1;
+    hand = [20, -78];
+  } else if (phase === "smoking") {
+    cig = "mouth";
+    if (drag > 0.02) hand = mix([20, -70], [34, -128], drag);
+  } else if (phase === "toss") {
+    const k = clamp01(u / 36);
+    if (k < 0.45) {
+      cig = "hand";
+      hand = mix([28, -132], [36, -96], k / 0.45);
+    } else {
+      cig = "none";
+      hand = mix([36, -96], [48, -70], (k - 0.45) / 0.55);
+    }
+  }
+  return { cig, hand, drag, lean, puff, lit: cig !== "none" && phase !== "mouth" && !(phase === "take") };
+}
+
+export function beginCigaretteHandoff(state) {
+  state.smoke = {
+    phase: "offer",
+    t: 0,
+    drags: 0,
+    drag: 0,
+    dragT: 0,
+    puff: 0,
+    wait: 200,
+    lean: 0,
+    butt: state.smoke?.butt || null,
+    fly: null,
+  };
+}
+
+export function updateLotSmoke(state, frames) {
+  const smoke = state.smoke;
+  if (!smoke) return;
+  if (state.scene !== "lot" || state.commute || state.doorAnim) return;
+
+  if (smoke.phase === "offer" || smoke.phase === "take" || smoke.phase === "mouth" || smoke.phase === "lean" || smoke.phase === "light") {
+    if (!foxNearSmoker(state)) {
+      smoke.lean = 0;
+      return;
+    }
+    smoke.t += frames;
+    const view = foxSmokeView(state);
+    smoke.lean = view?.lean || 0;
+    if (smoke.t >= HANDOFF[smoke.phase]) {
+      const order = ["offer", "take", "mouth", "lean", "light", "smoking"];
+      smoke.phase = order[order.indexOf(smoke.phase) + 1];
+      smoke.t = 0;
+      if (smoke.phase === "smoking") {
+        smoke.wait = 220;
+        smoke.lean = 0;
+      }
+    }
+    return;
+  }
+
+  if (smoke.phase === "smoking") {
+    smoke.lean = 0;
+    if (smoke.dragT > 0) {
+      smoke.dragT += frames;
+      const u = smoke.dragT;
+      if (u < 28) smoke.drag = ease(u / 28);
+      else if (u < 52) smoke.drag = 1;
+      else if (u < 84) smoke.drag = 1 - ease((u - 52) / 32);
+      else smoke.drag = 0;
+      smoke.puff = u > 56 ? clamp01((u - 56) / 22) * (1 - clamp01((u - 96) / 28)) : 0;
+      if (u >= 124) {
+        smoke.dragT = 0;
+        smoke.drag = 0;
+        smoke.puff = 0;
+        smoke.drags += 1;
+        smoke.wait = 260;
+        if (smoke.drags >= 5) startFoxToss(state);
+      }
+    } else {
+      smoke.wait -= frames;
+      smoke.puff = 0;
+      if (smoke.wait <= 0) smoke.dragT = 0.001;
+    }
+    return;
+  }
+
+  if (smoke.phase === "toss" && smoke.fly) {
+    smoke.t += frames;
+    smoke.fly.x += smoke.fly.vx * frames;
+    smoke.fly.y += smoke.fly.vy * frames;
+    smoke.fly.vy += 0.28 * frames;
+    smoke.fly.rot += 0.16 * frames;
+    if (smoke.fly.y >= smoke.fly.ground) {
+      smoke.butt = { x: smoke.fly.x, y: smoke.fly.ground };
+      smoke.fly = null;
+      smoke.phase = "done";
+      smoke.t = 0;
+      smoke.lean = 0;
+    }
+  }
+}
+
+function startFoxToss(state) {
+  const smoke = state.smoke;
+  const facing = state.facing || 1;
+  const spots = [
+    [210, 448],
+    [340, 470],
+    [520, 456],
+    [610, 482],
+    [700, 450],
+    [430, 500],
+    [780, 468],
+  ];
+  const pick = spots[Math.floor(Math.random() * spots.length)];
+  const fromX = state.playerX + facing * 46;
+  const fromY = state.playerY - 132;
+  const ground = pick[1];
+  smoke.phase = "toss";
+  smoke.t = 0;
+  smoke.drag = 0;
+  smoke.puff = 0;
+  smoke.fly = {
+    x: fromX,
+    y: fromY,
+    vx: (pick[0] - fromX) / 58,
+    vy: -4.2,
+    rot: facing > 0 ? 0.2 : Math.PI - 0.2,
+    ground,
+  };
+}
+
+function smokeBeat(t, state) {
+  const smoke = state?.smoke;
+  const phase = smoke?.phase;
+  const uHand = ((t % SMOKE_CYCLE) + SMOKE_CYCLE) % SMOKE_CYCLE;
+  const phone = [4, -108];
+  const rest = [18, -96];
+  const mouth = [28, -134];
+  const pocket = [8, -82];
+  const offer = [58, -118];
+  const lighterDown = [6, -84];
+  const lighterFox = [30, -116];
+  let dragHand = rest;
+  let phoneHand = phone;
+  let pack = 0;
+  let packOut = 0;
+  let stick = 0;
+  let lighter = 0;
   let flame = 0;
   let drag = 0;
   let puff = 0;
-  let pack = 1;
-  if (u < 40) {
-    cigHand = pocket;
-    lightHand = lighterDown;
-  } else if (u < 92) {
-    const k = ease((u - 40) / 52);
-    cigHand = mix(pocket, chest, k);
-    cigOut = k;
-    pack = 1 - k * 0.35;
-  } else if (u < 128) {
-    const k = ease((u - 92) / 36);
-    cigHand = mix(chest, mouth, k);
-    cigOut = 1;
-    pack = 0.4;
-  } else if (u < 230) {
-    cigHand = mouth;
-    cigOut = 1;
-    pack = 0;
-    const up = ease((u - 128) / 26);
-    const down = ease((u - 206) / 22);
-    lightHand = mix(lighterDown, lighterUp, up * (1 - down));
-    flame = u >= 148 && u < 196 ? 1 : 0;
-    lit = u >= 172 ? 1 : 0;
+  let look = 1;
+  let offerPack = 0;
+
+  if (phase === "offer" || phase === "take") {
+    look = 0;
+    const taken = phase === "take" && (smoke.t || 0) > 48;
+    const pull = phase === "offer" ? ease(Math.min(1, (smoke.t || 0) / 50)) : 1;
+    phoneHand = mix(phone, [2, -92], pull * 0.35);
+    dragHand = mix(pocket, offer, pull);
+    pack = 1;
+    packOut = pull;
+    stick = taken ? 0 : pull;
+    offerPack = pull;
+  } else if (phase === "mouth" || phase === "lean") {
+    look = 0;
+    const away = phase === "mouth" ? ease(Math.min(1, (smoke.t || 0) / 40)) : 1;
+    dragHand = mix(offer, pocket, away);
+    pack = 1 - away;
+    packOut = 1 - away;
+    phoneHand = [2, -96];
+  } else if (phase === "light") {
+    look = 0;
+    const up = ease(Math.min(1, (smoke.t || 0) / 28));
+    const down = ease(Math.max(0, ((smoke.t || 0) - 104) / 22));
+    dragHand = mix(pocket, lighterFox, up * (1 - down));
+    lighter = up * (1 - down);
+    flame = (smoke.t || 0) >= 40 && (smoke.t || 0) < 112 ? 1 : 0;
+    phoneHand = [2, -96];
   } else {
-    cigOut = 1;
-    lit = 1;
-    pack = 0;
-    const idle = u - 230;
-    const slot = idle % 176;
-    if (slot < 50) {
-      drag = ease(slot / 16) * (1 - ease((slot - 34) / 16));
-      puff = slot > 34 ? clamp01((slot - 34) / 18) : 0;
-    } else if (slot < 76) {
-      puff = clamp01(1 - (slot - 50) / 26);
+    if (uHand > 360 && uHand < 470) {
+      const slot = uHand - 360;
+      if (slot < 70) drag = ease(slot / 24) * (1 - ease((slot - 46) / 24));
+      puff = slot > 50 ? clamp01((slot - 50) / 24) * (1 - clamp01((slot - 86) / 24)) : 0;
     }
-    cigHand = mix(hold, mouth, drag);
-    lightHand = lighterDown;
+    dragHand = mix(rest, mouth, drag);
+    phoneHand = phone;
+    look = drag > 0.55 ? 0.25 : 1;
   }
-  return { cigHand, lightHand, cigOut, lit, flame, drag, puff, pack, u };
+
+  return { dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, look, offerPack, lit: 1 };
 }
 
 function mouseHand(ctx, x, y, angle) {
@@ -217,10 +386,10 @@ function mouseLeg(ctx, hipX, footX, back) {
   mouseBoot(ctx, footX, back);
 }
 
-function drawMouseHead(ctx, blink, drag, flame) {
+function drawMouseHead(ctx, blink, drag, flame, look) {
   ctx.save();
   ctx.translate(6, -152);
-  ctx.rotate(drag * 0.05);
+  ctx.rotate(drag * 0.04 + look * 0.16);
   oval(ctx, -9, -19, 13, 14.5, MOUSE, 2.3);
   oval(ctx, 13, -21, 14, 15.5, MOUSE, 2.3);
   oval(ctx, -9, -19, 7.4, 8.6, "#e2b8b0", 0);
@@ -248,14 +417,15 @@ function drawMouseHead(ctx, blink, drag, flame) {
   });
   oval(ctx, 42, 9, 3.6, 2.9, "#3a2a28", 1.6);
   const squint = flame || drag > 0.45;
+  const down = look > 0.4 && !squint;
   if (blink || squint) {
     line(ctx, [[0.5, -5], [9.5, -5]], INK, 1.8);
     line(ctx, [[13, -6], [21, -6]], INK, 1.8);
   } else {
     oval(ctx, 5, -5.6, 5.2, 5.8, "#f4f0e8", 1.5);
     oval(ctx, 17.2, -6.6, 4.7, 5.3, "#f4f0e8", 1.5);
-    oval(ctx, 6.3, -4.6, 1.9, 2.1, INK, 0);
-    oval(ctx, 18.2, -5.6, 1.8, 2, INK, 0);
+    oval(ctx, 6.3, down ? -3.2 : -4.6, 1.9, 2.1, INK, 0);
+    oval(ctx, 18.2, down ? -4.2 : -5.6, 1.8, 2, INK, 0);
     curve(ctx, [0.2, -12.2], [5.4, -14.6], [10.8, -12.4], INK, 1.35);
     curve(ctx, [12.4, -13.2], [16.8, -14.8], [21.2, -12.8], INK, 1.35);
   }
@@ -263,6 +433,8 @@ function drawMouseHead(ctx, blink, drag, flame) {
   line(ctx, [[37, 9.2], [50, 4.6]], INK, 1.15);
   line(ctx, [[37, 11.2], [51, 12.2]], INK, 1.15);
   line(ctx, [[36, 14], [48, 18]], INK, 1.15);
+  // The lit cigarette stays in her mouth.
+  drawCigarette(ctx, 40, 12, 1, -0.04);
   ctx.restore();
 }
 
@@ -293,18 +465,44 @@ function drawLighter(ctx, x, y, flame) {
   ctx.restore();
 }
 
-function drawPack(ctx, x, y) {
+function drawPack(ctx, x, y, stick) {
   ctx.save();
   ctx.translate(x, y);
+  if (stick) {
+    rect(ctx, 1.2, -16, 3.4, 10, "#f4efe4", 1);
+    rect(ctx, 1.2, -16, 3.4, 2.4, "#d8b07a", 0);
+  }
   rect(ctx, -5.4, -7.2, 10.8, 13.4, "#c45a3a", 1.2);
   rect(ctx, -4.2, -6, 8.4, 3.2, "#f4efe4", 0);
   line(ctx, [[-3.4, -1.4], [3.4, -1.4]], "#f0d2c4", 1);
   ctx.restore();
 }
 
+function drawPhone(ctx, x, y, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.55);
+  rect(ctx, -5.2, -9.2, 10.4, 17.2, "#2c333c", 1.25);
+  const pulse = 0.5 + 0.5 * Math.sin(t / 16);
+  rect(ctx, -3.8, -7.4, 7.6, 12.2, pulse > 0.55 ? "#7eafc4" : "#5d8aa0", 0);
+  rect(ctx, -2.2, -4.6, 4.4, 1.3, "rgba(244,247,250,0.7)", 0);
+  rect(ctx, -2.2, -1.6, 3.2, 1.3, "rgba(244,247,250,0.45)", 0);
+  ctx.restore();
+}
+
+function drawButt(ctx, x, y, rot = 0.4) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  rect(ctx, 0, -2.2, 18, 4.4, "#efe6d4", 1.15);
+  rect(ctx, 0, -2.2, 5, 4.4, "#c4a06a", 0);
+  oval(ctx, 18.4, 0, 2, 2, "#6a4030", 0);
+  ctx.restore();
+}
+
 function drawMouse(ctx, state) {
   const blink = state.t % 156 < 7;
-  const beat = smokeBeat(state.t);
+  const beat = smokeBeat(state.t, state);
   const bob = Math.sin(state.t / 36) * 0.8;
   ctx.save();
   ctx.translate(SMOKER_X, SMOKER_Y + bob);
@@ -346,31 +544,27 @@ function drawMouse(ctx, state) {
       ctx.beginPath();
       ctx.rect(-11, -96, 9, 8);
       fillInk(ctx, "#dfe7ee", 1.05);
-      if (beat.pack > 0.2) drawPack(ctx, -6.4, -91);
+      if (beat.pack < 0.2) drawPack(ctx, -6.4, -91, false);
       softShade(ctx, body, 14, -122, -16, -60, 0.18);
     });
     shape(ctx, [[-8, -129], [3, -126], [0, -119], [-10, -125]], COAT_DARK, 1.55);
     shape(ctx, [[13, -128], [5, -126], [10, -119], [14, -125]], COAT_DARK, 1.55);
     oval(ctx, 4, -132, 6.2, 5.2, MOUSE, 1.8);
-    mouseArm(ctx, -9, -118, beat.lightHand[0], beat.lightHand[1], true);
-    drawMouseHead(ctx, blink, beat.drag, beat.flame);
-    mouseArm(ctx, 13, -118, beat.cigHand[0], beat.cigHand[1], false);
-    if (beat.cigOut > 0.12) {
-      const ang = beat.drag > 0.35 || (beat.u >= 92 && beat.u < 230) ? -0.12 : 0.62;
-      drawCigarette(ctx, beat.cigHand[0] + 5, beat.cigHand[1] - 1, beat.lit, ang);
-    }
-    if (beat.flame || (beat.u >= 128 && beat.u < 230)) {
-      drawLighter(ctx, beat.lightHand[0] + 1, beat.lightHand[1] - 1, beat.flame);
-    }
-    if (beat.lit && beat.puff > 0) {
+    mouseArm(ctx, -9, -118, beat.phoneHand[0], beat.phoneHand[1], true);
+    drawPhone(ctx, beat.phoneHand[0] - 1, beat.phoneHand[1] - 2, state.t);
+    drawMouseHead(ctx, blink, beat.drag, beat.flame, beat.look);
+    mouseArm(ctx, 13, -118, beat.dragHand[0], beat.dragHand[1], false);
+    if (beat.packOut > 0.2 && beat.offerPack < 0.55) drawPack(ctx, beat.dragHand[0] + 4, beat.dragHand[1] - 2, beat.stick > 0.4);
+    if (beat.lighter > 0.15 && beat.flame < 1) drawLighter(ctx, beat.dragHand[0] + 1, beat.dragHand[1] - 1, beat.flame);
+    if (beat.puff > 0) {
       ctx.globalAlpha = 0.42 * (1 - beat.puff * 0.35);
-      oval(ctx, 36 + beat.puff * 10, -142 - beat.puff * 18, 5 + beat.puff * 5, 4 + beat.puff * 3.4, "#d8dde2", 0);
-      oval(ctx, 44 + beat.puff * 14, -154 - beat.puff * 12, 3.4 + beat.puff * 3, 3 + beat.puff * 2, "#e4e8ec", 0);
+      oval(ctx, 48 + beat.puff * 10, -148 - beat.puff * 16, 5 + beat.puff * 5, 4 + beat.puff * 3.4, "#d8dde2", 0);
+      oval(ctx, 56 + beat.puff * 14, -158 - beat.puff * 10, 3.4 + beat.puff * 3, 3 + beat.puff * 2, "#e4e8ec", 0);
       ctx.globalAlpha = 1;
-    } else if (beat.lit) {
-      const drift = (state.t % 80) / 80;
-      ctx.globalAlpha = 0.28 * (1 - drift);
-      oval(ctx, 42 + drift * 6, -118 - drift * 16, 4 + drift * 3, 3 + drift * 2, "#d8dde2", 0);
+    } else {
+      const drift = (state.t % 110) / 110;
+      ctx.globalAlpha = 0.24 * (1 - drift);
+      oval(ctx, 52 + drift * 6, -146 - drift * 14, 3.6 + drift * 3, 2.8 + drift * 2, "#d8dde2", 0);
       ctx.globalAlpha = 1;
     }
   });
@@ -379,6 +573,33 @@ function drawMouse(ctx, state) {
 
 export function drawLotFolk(ctx, state) {
   drawMouse(ctx, state);
+}
+
+function drawTossedCigarette(ctx, state) {
+  const smoke = state.smoke;
+  if (smoke?.fly) {
+    ctx.save();
+    ctx.translate(smoke.fly.x, smoke.fly.y);
+    ctx.rotate(smoke.fly.rot);
+    rect(ctx, 0, -2.2, 22, 4.4, "#f4efe4", 1.2);
+    rect(ctx, 0, -2.2, 5.2, 4.4, "#d8b07a", 0);
+    oval(ctx, 22.4, 0, 2.2, 2.2, "#e07040", 0);
+    ctx.restore();
+  } else if (smoke?.butt) drawButt(ctx, smoke.butt.x, smoke.butt.y, 0.5);
+}
+
+export function drawLotHandoff(ctx, state) {
+  const beat = smokeBeat(state.t, state);
+  drawTossedCigarette(ctx, state);
+  if (beat.offerPack < 0.55 && beat.lighter < 0.2) return;
+  ctx.save();
+  ctx.translate(SMOKER_X, SMOKER_Y);
+  ctx.scale(1.06, 1.06);
+  prop(() => {
+    if (beat.offerPack >= 0.55) drawPack(ctx, beat.dragHand[0] + 6, beat.dragHand[1] - 4, beat.stick > 0.4);
+    if (beat.lighter > 0.15) drawLighter(ctx, beat.dragHand[0] + 2, beat.dragHand[1] - 8, beat.flame);
+  });
+  ctx.restore();
 }
 
 const WALL = { l: 150, r: 820, t: 48, b: 318 };
