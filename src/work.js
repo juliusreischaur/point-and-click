@@ -1,5 +1,5 @@
-import { BG_INK, INK, box, curve, fillInk, flat, line, oval, poly, rect, shadow, shape, withInk } from "./art.js?v=work-inside";
-import { drawFox } from "./fox.js?v=work-inside";
+import { BG_INK, INK, box, curve, fillInk, flat, line, oval, poly, rect, shadow, shape, withInk } from "./art.js?v=live-check";
+import { drawFox } from "./fox.js?v=live-check";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";

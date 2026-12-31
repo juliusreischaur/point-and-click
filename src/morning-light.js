@@ -1,4 +1,4 @@
-import { clamp01, ease, lerp } from "./art.js?v=work-inside";
+import { clamp01, ease, lerp } from "./art.js?v=live-check";
 
 export const LAMP = { x: 560, y: 252 };
 export const LAMP_X = 646;

@@ -1,6 +1,6 @@
-import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=work-inside";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=work-inside";
-import { drawLotFolk } from "./work.js?v=work-inside";
+import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=live-check";
+import { drawLotFolk } from "./work.js?v=live-check";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js";
 
 const W = 960, H = 540;
@@ -1559,8 +1559,8 @@ function drawLeaveLot(ctx, state, t) {
   camera(ctx, 540, 310, 1);
   cached("lot", drawLotBg, W, H, "rgba(236,232,236,0.22)")(ctx);
   drawEntrance(ctx, state);
-  drawJanitorDoor(ctx, state);
   drawCharger(ctx, state);
+  drawLotFolk(ctx, state);
   const cx = lerp(LOT_CAR.x, 1180, ease(k) * ease(k));
   drawCar(ctx, cx, LOT_CAR.y, { scale: LOT_CAR.scale, driver: true, lights: true, spin: cx / 28, t: state.t });
   lotLight(ctx, null);

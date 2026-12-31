@@ -1,4 +1,4 @@
-import { INK, clamp01, curve, ease, flat, ink, lerp, oval } from "./art.js?v=work-inside";
+import { INK, clamp01, curve, ease, flat, ink, lerp, oval } from "./art.js?v=live-check";
 
 export const SCRATCH_LEN = 110;
 

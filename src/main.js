@@ -1,7 +1,7 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=work-inside";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X } from "./work.js?v=work-inside";
-import { DRINK, SCRATCH_LEN } from "./morning.js?v=work-inside";
-import { DRESS, SHOE_X } from "./dressing.js?v=work-inside";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=live-check";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X } from "./work.js?v=live-check";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
+import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";
 import {
   DRIVE,
@@ -24,7 +24,7 @@ import {
   RIDE,
   RIDE_SOUNDS,
   carButton,
-} from "./commute.js";
+} from "./commute.js?v=live-check";
 import {
   audioState,
   debugAudio,
@@ -38,7 +38,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=work-inside";
+} from "./audio.js?v=live-check";
 import {
   badgeLabel,
   badgePutAway,
@@ -92,7 +92,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=work-inside";
+} from "./lines.js?v=live-check";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
