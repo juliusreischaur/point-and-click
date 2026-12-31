@@ -1,6 +1,6 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=dialogue-cuts";
-import { DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts";
-import { DRESS, SHOE_X } from "./dressing.js?v=dialogue-cuts";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=dialogue-cuts-2";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts-2";
+import { DRESS, SHOE_X } from "./dressing.js?v=dialogue-cuts-2";
 import { LAMP, REACH } from "./morning-light.js";
 import {
   DRIVE,
@@ -33,7 +33,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=dialogue-cuts";
+} from "./audio.js?v=dialogue-cuts-2";
 import {
   badgeLabel,
   badgePutAway,
@@ -87,7 +87,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=dialogue-cuts";
+} from "./lines.js?v=dialogue-cuts-2";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -851,8 +851,14 @@ function positionSpeechBubble() {
   let tailUp = false;
   left = Math.max(minLeft, Math.min(left, Math.max(minLeft, maxLeft)));
   if (top < minTop) {
-    top = anchor.y + 20;
-    tailUp = true;
+    // A zoomed cut can put the speaker near the top. Keep the bubble above
+    // the head instead of dropping it over the face.
+    if (state.dialogueCam && state.dialogueCam.z > 1.01) {
+      top = minTop;
+    } else {
+      top = anchor.y + 20;
+      tailUp = true;
+    }
   }
   speechBubble.classList.toggle("tail-up", tailUp);
   speechBubble.style.left = `${left}px`;

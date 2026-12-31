@@ -1,5 +1,5 @@
-import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=dialogue-cuts";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=dialogue-cuts";
+import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=dialogue-cuts-2";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=dialogue-cuts-2";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js";
 
 const W = 960, H = 540;

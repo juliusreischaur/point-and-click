@@ -1,7 +1,7 @@
-import { drawFox } from "./fox.js?v=dialogue-cuts";
-import * as home from "./home.js?v=dialogue-cuts";
-import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts";
-import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=dialogue-cuts";
+import { drawFox } from "./fox.js?v=dialogue-cuts-2";
+import * as home from "./home.js?v=dialogue-cuts-2";
+import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts-2";
+import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=dialogue-cuts-2";
 import * as commute from "./commute.js";
 import * as office from "./office.js";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js";

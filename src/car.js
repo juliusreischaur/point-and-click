@@ -1,5 +1,5 @@
-import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=dialogue-cuts";
-import { drawFoxHead, OVERALL } from "./fox.js?v=dialogue-cuts";
+import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=dialogue-cuts-2";
+import { drawFoxHead, OVERALL } from "./fox.js?v=dialogue-cuts-2";
 
 export const FOX_CAR = { body: "#7d9a90", light: "#9aafa6", dark: "#647d75", worn: true };
 

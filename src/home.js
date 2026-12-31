@@ -1,10 +1,10 @@
-import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=dialogue-cuts";
-import { drawFox, drawFoxHead } from "./fox.js?v=dialogue-cuts";
-import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=dialogue-cuts";
-import { DRESS, dressX, dressPose } from "./dressing.js?v=dialogue-cuts";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=dialogue-cuts-2";
+import { drawFox, drawFoxHead } from "./fox.js?v=dialogue-cuts-2";
+import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=dialogue-cuts-2";
+import { DRESS, dressX, dressPose } from "./dressing.js?v=dialogue-cuts-2";
 import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
-import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=dialogue-cuts";
-export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=dialogue-cuts";
+import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=dialogue-cuts-2";
+export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=dialogue-cuts-2";
 
 export const HOME_START_X = 270;
 
