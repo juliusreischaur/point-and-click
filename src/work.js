@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=throw-front";
+import { drawFox } from "./fox.js?v=light-phone";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -421,11 +421,9 @@ export function updateLotSmoker(state, frames) {
   else if (smoker.phase === "wait") smoker.phase = "puff";
   else if (smoker.phase === "puff") smoker.phase = smoker.drags >= 4 ? "finish" : "chill";
   else if (smoker.phase === "finish") startSmokerFling(smoker);
-  else if (smoker.phase === "rest") smoker.phase = "pocket";
-  else if (smoker.phase === "pocket") smoker.phase = "fetch";
+  else if (smoker.phase === "rest") smoker.phase = "fetch";
   else if (smoker.phase === "fetch") smoker.phase = "light";
-  else if (smoker.phase === "light") smoker.phase = "phoneback";
-  else if (smoker.phase === "phoneback") {
+  else if (smoker.phase === "light") {
     smoker.phase = "chill";
     smoker.drags = 0;
   }
@@ -596,25 +594,12 @@ function smokeBeat(t, state) {
     const beatPhase = smoker?.phase || "chill";
     const beatT = smoker?.t || 0;
     let mouthCig = 0;
-    let handCig = beatPhase === "fling" || beatPhase === "rest" || beatPhase === "pocket" ? 0 : 1;
+    let handCig = beatPhase === "fling" || beatPhase === "rest" ? 0 : 1;
     let phoneAway = 0;
     let lit = beatPhase === "fetch" || (beatPhase === "light" && beatT < 62) ? 0 : 1;
     // Look into the phone only while chilling and while exhaling. Idle holds and drags stay straight ahead.
     look = !watchingFox && (beatPhase === "chill" || beatPhase === "puff") ? 1 : 0;
     tiltBack = 0;
-    if (beatPhase === "pocket") {
-      phoneAway = ease(Math.min(1, beatT / SMOKER_HOLD.pocket));
-      phoneHand = mix(phone, [6, -84], phoneAway);
-      look = 0;
-    } else if (beatPhase === "fetch" || beatPhase === "light") {
-      phoneAway = 1;
-      phoneHand = [6, -84];
-      look = 0;
-    } else if (beatPhase === "phoneback") {
-      phoneAway = 1 - ease(Math.min(1, beatT / SMOKER_HOLD.phoneback));
-      phoneHand = mix([6, -84], phone, 1 - phoneAway);
-      look = 0;
-    }
     const tilt = smokerHeadTilt(look);
     const lips = smokerMouthFilter(tilt);
     const holdAt = [lips[0] + 6, lips[1] + 5];
@@ -624,15 +609,12 @@ function smokeBeat(t, state) {
       handCig = k > 0.5 ? 1 : 0;
       lit = 0;
     } else if (beatPhase === "light") {
+      // The new cigarette stays in the mouth. The right hand lights it, and the phone stays out.
       const up = ease(Math.min(1, beatT / 28));
       const down = ease(Math.max(0, (beatT - 70) / 26));
-      dragHand = mix(WAIST, holdAt, up * (1 - down));
-      handCig = 1;
-      mouthCig = up > 0.7 && down < 0.4 ? 1 : 0;
-      if (mouthCig) {
-        handCig = 0;
-        dragHand = holdAt;
-      }
+      mouthCig = down < 0.4 ? 1 : 0;
+      handCig = mouthCig ? 0 : 1;
+      dragHand = mouthCig ? mix(WAIST, holdAt, up) : mix(holdAt, WAIST, down);
       lighter = 1 - down;
       flame = beatT >= 28 && beatT < 70 ? 1 : 0;
       lighterAt = [holdAt[0] + 10, holdAt[1] + 8];
@@ -674,7 +656,7 @@ function smokeBeat(t, state) {
       cigOut = handCig;
     }
     puff = smoker?.puff || 0;
-    if (beatPhase !== "pocket" && beatPhase !== "fetch" && beatPhase !== "light" && beatPhase !== "phoneback") phoneHand = phone;
+    phoneHand = phone;
     return {
       dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, puffRise: smoker?.puffRise || 0, look, offerPack,
       cigOut: handCig, mouthCig, handCig, glow: smoker?.glow || 0, tiltBack, hold, headTilt: tilt,
