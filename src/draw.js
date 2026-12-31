@@ -72,6 +72,14 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
     commute.drawLotBoard(ctx, state, door.t);
     return;
   }
+  if (door?.kind === "lot-out") {
+    commute.drawLotExit(ctx, state, door.t);
+    return;
+  }
+  if (door?.kind === "garage-out") {
+    commute.drawGarageExit(ctx, state, door.t);
+    return;
+  }
   if (door?.kind === "building-in") {
     commute.drawLotEnter(ctx, state, door.t);
     return;
@@ -100,11 +108,20 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   if (c?.kind === "out" || (c?.kind === "leave" && c.t < commute.LEAVE.hall)) {
     const span = c.kind === "out" ? commute.OUT.end : commute.LEAVE.hall;
     const k = Math.min(1, c.t / span);
+    if (c.kind === "out" && k >= 0.8) {
+      commute.drawHallPlay(ctx, { ...state, nearby: null }, drawLayer, () => {
+        drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, {
+          ...state,
+          playerX: commute.HALL_DOOR_X,
+          playerY: FLOOR_Y,
+          facing: 1,
+          walking: false,
+        }));
+      });
+      return;
+    }
     home.drawHome(ctx, W, H, { ...state, nearby: null, hover: null }, drawLayer, () => {
-      ctx.save();
-      ctx.globalAlpha = 1 - Math.max(0, (k - 0.6) / 0.4);
-      drawNix(ctx, { ...state, playerX: state.playerX + (790 - state.playerX) * k, playerY: 392 - 60 * k, facing: 1, walking: true });
-      ctx.restore();
+      drawNix(ctx, { ...state, playerX: state.playerX + (790 - state.playerX) * k, playerY: 392 - 60 * k, facing: 1, walking: k < 1 });
     }, drawHeldItem);
     return;
   }

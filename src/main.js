@@ -13,6 +13,8 @@ import {
   HALL_START_X,
   BOARD,
   BOARD_SOUNDS,
+  EXIT,
+  EXIT_SOUNDS,
   DOOR_PASS,
   DOOR_PASS_SOUNDS,
   LEAVE,
@@ -1339,7 +1341,7 @@ function finishCarPress() {
   state.carPress = null;
   state.carPressId = null;
   if (id === "exit") {
-    leaveCar();
+    beginCarExit();
     return;
   }
   playEffect("chime");
@@ -1486,6 +1488,20 @@ function enterCar(dest, parkedAt) {
   canvas.setAttribute("aria-label", "Im Auto");
 }
 
+function beginCarExit() {
+  const atLot = state.parkedAt === "lot";
+  state.routeChosen = false;
+  state.carPress = null;
+  state.carPressId = null;
+  state.walking = false;
+  state.doorAnim = { kind: atLot ? "lot-out" : "garage-out", t: 0 };
+  inventoryBtn.hidden = true;
+  clearPendingWalk();
+  closeInventory();
+  clearSceneText();
+  clearHover();
+}
+
 function beginDoorAnim(kind) {
   state.doorAnim = { kind, t: 0 };
   playEffect("door");
@@ -1502,8 +1518,8 @@ function beginDoorAnim(kind) {
 
 function updateDoorAnim(frames) {
   const anim = state.doorAnim;
-  const end = anim.kind === "board" ? BOARD.end : DOOR_PASS.end;
-  const sounds = anim.kind === "board" ? BOARD_SOUNDS : DOOR_PASS_SOUNDS;
+  const end = anim.kind === "board" ? BOARD.end : anim.kind === "lot-out" || anim.kind === "garage-out" ? EXIT.end : DOOR_PASS.end;
+  const sounds = anim.kind === "board" ? BOARD_SOUNDS : anim.kind === "lot-out" || anim.kind === "garage-out" ? EXIT_SOUNDS : DOOR_PASS_SOUNDS;
   const before = anim.t;
   anim.t = Math.min(end, before + frames);
   for (const [at, sound] of sounds) {
@@ -1515,6 +1531,10 @@ function updateDoorAnim(frames) {
   canvas.style.cursor = "crosshair";
   if (kind === "board") {
     enterCar("home", "lot");
+    return;
+  }
+  if (kind === "lot-out" || kind === "garage-out") {
+    leaveCar();
     return;
   }
   if (kind === "building-in") {

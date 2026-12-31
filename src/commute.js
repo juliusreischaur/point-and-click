@@ -97,6 +97,7 @@ export const RIDE = {
   garage: 350,
   garageOpen: 370,
   garageOut: 400,
+  garageShut: 432,
   end: 470,
 };
 
@@ -119,6 +120,7 @@ export const RIDE_SOUNDS = [
   [RIDE.liftMove, "motor"],
   [RIDE.liftStop, "elevator"],
   [RIDE.garageOpen, "door"],
+  [RIDE.garageShut, "door"],
 ];
 
 // Garage to floor 4. Fox walks in, the cabin climbs, and he steps out in the hall.
@@ -147,6 +149,12 @@ export const UP_SOUNDS = [
   [UP.hallOut + 8, "footstep"],
   [UP.hallOut + 28, "footstep"],
   [UP.hallShut, "door"],
+];
+
+// After the handle pull, Fox steps out and the last frame matches the walkable scene.
+export const EXIT = { step: 6, shut: 48, end: 72 };
+export const EXIT_SOUNDS = [
+  [EXIT.shut, "door"],
 ];
 
 // Short door beats on the work parking lot and in the janitor office.
@@ -411,15 +419,10 @@ function bars(ctx, k = 1) {
   ctx.fillRect(0, H - bar, W, bar);
 }
 
-function fade(ctx, a) {
-  if (a <= 0) return;
-  ctx.fillStyle = `rgba(0,0,0,${clamp01(a)})`;
-  ctx.fillRect(0, 0, W, H);
-}
-
-function cutFade() {
-  // Scene changes are hard cuts, like a TV edit.
-  return 0;
+// Ease the ride shot back to the walkable framing before controls return.
+function settleCamera(ctx, t, end, x, y, z, span = 20) {
+  const k = 1 - ease(clamp01((t - (end - span)) / span));
+  camera(ctx, lerp(W / 2, x, k), lerp(H / 2, y, k), lerp(1, z, k));
 }
 
 function dawnSky(ctx, y1, warmth = 0) {
@@ -1403,7 +1406,6 @@ export function drawCarInterior(ctx, state, layer = null) {
   const exiting = state.carPressId === "exit";
   drawLeftPaw(ctx, state.t, exiting ? state.carPress : null);
   drawRightPaw(ctx, state.t, !exiting ? state.carPress : null, !exiting && state.carPress != null ? carButton(state) : null);
-  if (exiting && state.carPress != null) fade(ctx, clamp01((state.carPress - PULL.open) / (PULL.end - PULL.open)));
   film(ctx);
 }
 
@@ -1804,6 +1806,27 @@ export function drawLotBoard(ctx, state, t) {
   film(ctx);
 }
 
+export function drawLotExit(ctx, state, t) {
+  const door = 1 - ease((t - EXIT.shut) / 20);
+  const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
+  const inside = t < EXIT.step + 8;
+  const plain = (c, s, id, fn) => fn(c);
+  drawLotScene(ctx, { ...state, nearby: null }, plain, {
+    door,
+    driver: inside,
+    lights: false,
+    deferDoor: true,
+  }, () => {
+    if (inside) return;
+    const rise = ease(out / 0.4);
+    const walk = ease((out - 0.3) / 0.7);
+    const fx = lerp(LOT_CAR.x + 20, LOT_START_X, walk);
+    const fy = lerp(352, 392, rise);
+    fox(ctx, state, fx, fy, { scale: lerp(0.75, 1, rise), facing: 1, walking: out < 1 });
+  });
+  film(ctx);
+}
+
 export function drawLotEnter(ctx, state, t) {
   const open = doorAmount(t, DOOR_PASS.open, DOOR_PASS.shut, 10, 12);
   const step = ease((t - DOOR_PASS.through) / 16);
@@ -1822,7 +1845,7 @@ function drawArrival(ctx, state, t) {
   const D = DRIVE;
   const k = clamp01((t - D.lot) / (D.parked - D.lot));
   ctx.save();
-  camera(ctx, 470, 320, 1.06);
+  settleCamera(ctx, t, D.end, 470, 320, 1.06, 24);
   // Drive in, stop a little past the bay, then back into it on its own.
   let cx, cy;
   if (k < 0.55) {
@@ -1883,7 +1906,6 @@ export function drawLeave(ctx, state, t) {
   else drawGarage(ctx, state, t);
   film(ctx);
   bars(ctx, 1 - ease((t - (L.end - 20)) / 20));
-  fade(ctx, Math.max(cutFade(t, [L.hall, L.lift, L.garage]), clamp01((t - (L.end - 12)) / 12)));
 }
 
 export function drawDrive(ctx, state, t) {
@@ -1893,12 +1915,10 @@ export function drawDrive(ctx, state, t) {
   else drawArrival(ctx, state, t);
   film(ctx);
   bars(ctx, ease(t / 20) * (1 - ease((t - (D.end - 24)) / 24)));
-  fade(ctx, Math.max(cutFade(t, [D.ramp, D.traffic, D.lot]), 1 - clamp01(t / 12)));
 }
 
 export function drawCarScene(ctx, state, layer) {
   drawCarInterior(ctx, state, layer);
-  fade(ctx, 1 - clamp01((state.t - (state.carAt ?? -100)) / 14));
 }
 
 export const COMMUTE_SHOTS = {
@@ -2032,6 +2052,33 @@ function drawParkHome(ctx, state, t) {
   ctx.restore();
 }
 
+export function drawGarageExit(ctx, state, t) {
+  const C = GARAGE_CAR;
+  const door = 1 - ease((t - EXIT.shut) / 20);
+  const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
+  const inside = t < EXIT.step + 8;
+  cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+  drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1");
+  drawCar(ctx, C.x, C.y, {
+    scale: C.scale,
+    door,
+    driver: inside,
+    lights: false,
+    t: state.t,
+    deferDoor: true,
+  });
+  if (!inside) {
+    const rise = ease(out / 0.4);
+    const walk = ease((out - 0.3) / 0.7);
+    const fx = lerp(C.x + 20, GARAGE_START_X, walk);
+    const fy = lerp(352, 392, rise);
+    fox(ctx, state, fx, fy, { scale: lerp(0.78, 1, rise), facing: -1, walking: out < 1 });
+  }
+  drawCarDoor(ctx, C.x, C.y, { scale: C.scale, door });
+  garageLight(ctx);
+  film(ctx);
+}
+
 export function drawReturn(ctx, state, t) {
   const R = RETURN;
   if (t < R.traffic) drawLeaveLot(ctx, state, t);
@@ -2042,7 +2089,6 @@ export function drawReturn(ctx, state, t) {
   else drawParkHome(ctx, state, t);
   film(ctx);
   bars(ctx, ease(t / 20) * (1 - ease((t - (R.end - 24)) / 24)));
-  fade(ctx, Math.max(cutFade(t, [R.traffic, R.ramp, R.garage]), 1 - clamp01(t / 12)));
 }
 
 function drawRideUp(ctx, state, t) {
@@ -2100,7 +2146,7 @@ function drawRideUp(ctx, state, t) {
   const open = ease((t - U.hallOpen) / 22) * (1 - ease((t - U.hallShut) / 22));
   const out = ease((t - U.hallOut) / 36);
   ctx.save();
-  camera(ctx, 548, 304, 1.05);
+  settleCamera(ctx, t, U.end, 548, 304, 1.05);
   cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
   const fx = lerp(678, HALL_START_X, out);
   const fy = lerp(318, 392, out);
@@ -2151,15 +2197,15 @@ function drawRideDown(ctx, state, t) {
     drawLift(ctx, state, LEAVE.lift + (t - R.lift));
     return;
   }
-  const open = ease((t - R.garageOpen) / 22);
+  const open = ease((t - R.garageOpen) / 22) * (1 - ease((t - R.garageShut) / 24));
   const out = ease((t - R.garageOut) / 28);
   ctx.save();
-  camera(ctx, 420, 312, 1.06);
+  settleCamera(ctx, t, R.end, 420, 312, 1.06);
   cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
   const fx = lerp(165, GARAGE_START_X, out);
   const fy = lerp(322, 392, out);
   const inside = fy <= GARAGE_LIFT.y + GARAGE_LIFT.h;
-  const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), walking: out < 1 });
+  const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), facing: -1, walking: out < 1 });
   drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
   drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
   if (!inside) drawF();
@@ -2171,12 +2217,10 @@ export function drawRide(ctx, state, t, dir) {
   if (dir === "up") {
     drawRideUp(ctx, state, t);
     film(ctx);
-    fade(ctx, clamp01((t - (UP.end - 12)) / 12));
     return;
   }
   drawRideDown(ctx, state, t);
   film(ctx);
-  fade(ctx, Math.max(cutFade(t, [RIDE.lift, RIDE.garage]), clamp01((t - (RIDE.end - 10)) / 10)));
 }
 
 export function drawGaragePlay(ctx, state, layer, drawPlayer) {
