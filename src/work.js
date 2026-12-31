@@ -820,9 +820,8 @@ function catArm(ctx, sx, sy, hx, hy, back) {
 }
 
 function typingArm(ctx, sx, sy, ex, ey, hx, hy, back) {
-  noodle(ctx, [sx, sy], [ex, ey], [hx, hy], back ? CAT.dark : CAT.fur, 4.2, 2.2);
-  noodle(ctx, [sx, sy], [(sx + ex) / 2 + (back ? -1 : 1), (sy + ey) / 2], [ex, ey], back ? CAT.shirtDark : CAT.shirt, 7.2, 3.2);
-  oval(ctx, ex, ey, 3.6, 3.4, back ? CAT.shirtDark : CAT.shirt, 1.4);
+  // The sleeve continues to the hidden hand. No cuff or paw stops above the desk.
+  noodle(ctx, [sx, sy], [ex, ey], [hx, hy], back ? CAT.shirtDark : CAT.shirt, 7.2, 3.2);
   if (!back) oval(ctx, (sx + ex) / 2, (sy + ey) / 2, 2.5, 3.3, CAT.shirtDark, 0);
 }
 
@@ -1065,19 +1064,9 @@ function drawCatArms(ctx, state, beat) {
 function drawTypingArms(ctx, state) {
   const tap = Math.sin(state.t / 2.4);
   withCat(ctx, state, () => {
-    // Forearms reach the hidden keyboard and continue under the desk top.
-    typingArm(ctx, -11, -72, -20 + tap * 5.2, -52 + tap * 4.2, -3 + tap * 8.2, -18.5, true);
-    typingArm(ctx, 14, -72, 26 - tap * 5.2, -50 - tap * 4.2, 15 - tap * 8.2, -17.8, false);
-  });
-}
-
-function drawDeskTop(ctx) {
-  prop(() => {
-    const top = () => poly(ctx, [[332, 268], [604, 268], [628, 292], [308, 292]]);
-    shape(ctx, [[332, 268], [604, 268], [628, 292], [308, 292]], "#c4a07a", 2.6);
-    woodGrain(ctx, top, 308, 268, 320, 24, 11, "rgba(90,60,35,0.18)");
-    weather(ctx, top, 308, 268, 320, 24, 0.55);
-    shape(ctx, [[510, 266], [558, 267], [562, 274], [506, 273]], "#3c4248", 1.6);
+    // Elbows stay above the desk. Hands drop behind the desk front, onto the hidden keyboard.
+    typingArm(ctx, -11, -72, -18 + tap * 4.6, -54 + tap * 3.4, -4 + tap * 4.2, -4.5, true);
+    typingArm(ctx, 14, -72, 22 - tap * 4.6, -52 - tap * 3.4, 10 - tap * 4.2, -3.8, false);
   });
 }
 
@@ -1266,17 +1255,12 @@ export function drawReception(ctx, state, layer, drawPlayer) {
   drawReceptionProps(ctx);
   layer(ctx, state, "empfang", (c = ctx) => {
     drawCatBody(c, state, beat);
-    drawDesk(c, state, beat);
     if (beat.type) {
-      // Arms move in front of him. Hands and keyboard stay hidden under the desk top.
-      c.save();
-      c.beginPath();
-      c.rect(0, 0, W, 292);
-      c.clip();
+      // Arms move in front of him, then the desk covers the hands and the keyboard.
       drawTypingArms(c, state);
-      c.restore();
-      drawDeskTop(c);
+      drawDesk(c, state, beat);
     } else {
+      drawDesk(c, state, beat);
       drawCatArms(c, state, beat);
     }
   });
