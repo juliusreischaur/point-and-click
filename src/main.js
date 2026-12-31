@@ -7,6 +7,7 @@ import {
   DRIVE,
   DRIVE_SOUNDS,
   GARAGE_SPOTS,
+  GARAGE_LIFT_X,
   GARAGE_START_X,
   HALL_DOOR_X,
   HALL_SPOTS,
@@ -1432,7 +1433,7 @@ function finishCommute() {
     enterHall();
     return;
   }
-  enterGarage();
+  enterGarageFromLift();
 }
 
 function placeFox(x, facing = 1) {
@@ -1583,6 +1584,15 @@ function finishDoorAnim() {
 function enterGarage() {
   state.scene = "garage";
   placeFox(GARAGE_START_X, -1);
+  state.dressed = true;
+  inventoryBtn.hidden = false;
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Tiefgarage");
+}
+
+function enterGarageFromLift() {
+  state.scene = "garage";
+  placeFox(GARAGE_LIFT_X, 1);
   state.dressed = true;
   inventoryBtn.hidden = false;
   setIndoors(true);

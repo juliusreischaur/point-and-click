@@ -66,6 +66,8 @@ export const GARAGE_START_X = 470;
 export const HALL_START_X = 620;
 // Where Fox stands after walking out of the apartment, by the hall door.
 export const HALL_DOOR_X = 376;
+// Where Fox stands after walking out of the garage elevator.
+export const GARAGE_LIFT_X = 180;
 
 // Leaving the bedroom only walks Fox out into the hall. The elevator ride is a separate press.
 export const OUT = { end: 50 };
@@ -96,9 +98,9 @@ export const RIDE = {
   liftStop: 320,
   garage: 350,
   garageOpen: 370,
-  garageOut: 400,
+  garageOut: 396,
   garageShut: 432,
-  end: 470,
+  end: 476,
 };
 
 export const RETURN_SOUNDS = [
@@ -120,6 +122,8 @@ export const RIDE_SOUNDS = [
   [RIDE.liftMove, "motor"],
   [RIDE.liftStop, "elevator"],
   [RIDE.garageOpen, "door"],
+  [RIDE.garageOut + 6, "footstep"],
+  [RIDE.garageOut + 18, "footstep"],
   [RIDE.garageShut, "door"],
 ];
 
@@ -2178,14 +2182,19 @@ function drawRideDown(ctx, state, t) {
     return;
   }
   const open = ease((t - R.garageOpen) / 22) * (1 - ease((t - R.garageShut) / 24));
-  const out = ease((t - R.garageOut) / 28);
+  // Constant pace, about a normal walk, and only while he is actually stepping out.
+  const out = clamp01((t - R.garageOut) / 28);
   ctx.save();
   settleCamera(ctx, t, R.end, 420, 312, 1.06);
   cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
-  const fx = lerp(165, GARAGE_START_X, out);
-  const fy = lerp(322, 392, out);
+  const fx = lerp(165, GARAGE_LIFT_X, out);
+  const fy = lerp(312, 392, out);
   const inside = fy <= GARAGE_LIFT.y + GARAGE_LIFT.h;
-  const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), facing: -1, walking: out < 1 });
+  const drawF = () => fox(ctx, state, fx, fy, {
+    scale: lerp(0.86, 1, out),
+    facing: 1,
+    walking: out > 0 && out < 1,
+  });
   drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
   drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
   if (!inside) drawF();
