@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=smoke-pass";
+import { drawFox } from "./fox.js?v=look-ahead";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -492,9 +492,9 @@ function lotTalkOpen(state) {
   return Boolean((choices && !choices.hidden) || (speech && !speech.hidden));
 }
 
-function smokerHeadTilt(look, tiltBack) {
-  // Looking at the phone bows the head down. A drag tips the head up.
-  return look * 0.92 - tiltBack * 0.62;
+function smokerHeadTilt() {
+  // He keeps his head level and looks straight ahead, including while he holds the phone and while he drags.
+  return 0;
 }
 
 function smokerMouthFilter(tilt) {
@@ -785,16 +785,14 @@ function drawMouseHead(ctx, blink, beat) {
   });
   oval(ctx, 42, 9, 3.6, 2.9, "#3a2a28", 1.6);
   const squint = beat.flame > 0;
-  const down = beat.look > 0.4 && beat.tiltBack < 0.2 && !squint;
-  const up = beat.tiltBack > 0.35;
   if (blink || squint) {
     line(ctx, [[0.5, -5], [9.5, -5]], INK, 1.8);
     line(ctx, [[13, -6], [21, -6]], INK, 1.8);
   } else {
     oval(ctx, 5, -5.6, 5.2, 5.8, "#f4f0e8", 1.5);
     oval(ctx, 17.2, -6.6, 4.7, 5.3, "#f4f0e8", 1.5);
-    oval(ctx, 6.3, down ? -0.8 : up ? -6.4 : -4.6, 1.9, 2.1, INK, 0);
-    oval(ctx, 18.2, down ? -1.6 : up ? -7.2 : -5.6, 1.8, 2, INK, 0);
+    oval(ctx, 6.3, -4.6, 1.9, 2.1, INK, 0);
+    oval(ctx, 18.2, -5.6, 1.8, 2, INK, 0);
     curve(ctx, [0.2, -12.2], [5.4, -14.6], [10.8, -12.4], INK, 1.35);
     curve(ctx, [12.4, -13.2], [16.8, -14.8], [21.2, -12.8], INK, 1.35);
   }
