@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=smoker-phone";
+import { drawFox } from "./fox.js?v=fox-eyes";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";

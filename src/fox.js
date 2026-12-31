@@ -344,25 +344,21 @@ function drawEye(ctx, x, y, r, mood, blink, outer) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
   };
-  // Before coffee the lids stay heavy. After coffee they lift so the eye reads open.
-  const lid = mood === "drink" ? 0.68 : mood === "groggy" ? 0.62 : alert ? 0.08 : mood === "awake" ? 0.52 : mood === "talk" ? 0.5 : 0.56;
+  // Before coffee the lids stay heavy. After coffee they open, without a stare.
+  const lid = mood === "drink" ? 0.68 : mood === "groggy" ? 0.62 : alert ? 0.3 : mood === "awake" ? 0.52 : mood === "talk" ? 0.5 : 0.56;
   flat(ctx, eye, alert ? "#f7f2ea" : "#f3ece4", 2, () => {
     if (!alert) {
       line(ctx, [[x - r, y + r * 0.4], [x - r * 0.4, y + r * 0.3]], "#d98a80", 1);
       line(ctx, [[x - r * 0.7, y + r * 0.8], [x - r * 0.3, y + r * 0.5]], "#d98a80", 1);
     }
     const ly = y - r + r * 2 * lid;
-    const pupilR = alert ? 1.85 : 1.5;
-    const pupilY = alert ? y + r * 0.04 : ly + r * 0.22;
+    const pupilR = alert ? 1.55 : 1.5;
+    const pupilY = alert ? Math.max(ly + pupilR + 0.25, y + r * 0.02) : ly + r * 0.22;
     oval(ctx, x + r * 0.12, pupilY, pupilR, pupilR, INK, 0);
-    if (alert) {
-      // A thin upper lid, not a sagging tired fold.
-      curve(ctx, [x - r * 0.92, y - r * 0.72], [x, y - r * 0.9], [x + r * 0.92, y - r * 0.72], INK, 1.25);
-      return;
-    }
-    // Heavy lid that sags toward the outside.
-    const left = ly - outer * r * 0.16;
-    const right = ly + outer * r * 0.16;
+    // After coffee the lid covers a little of the eye. Before coffee it sags and covers more.
+    const sag = alert ? 0.02 : 0.16;
+    const left = ly - outer * r * sag;
+    const right = ly + outer * r * sag;
     ctx.fillStyle = FUR;
     ctx.beginPath();
     ctx.moveTo(x - r - 1, y - r - 1);
@@ -371,7 +367,7 @@ function drawEye(ctx, x, y, r, mood, blink, outer) {
     ctx.lineTo(x - r - 1, left);
     ctx.closePath();
     ctx.fill();
-    line(ctx, [[x - r, left], [x + r, right]], INK, 1.8);
+    line(ctx, [[x - r, left], [x + r, right]], INK, alert ? 1.45 : 1.8);
   });
 }
 
