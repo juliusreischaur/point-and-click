@@ -425,8 +425,6 @@ function lotLook(id) {
     charger: "Eine Ladesäule. Sie lädt schneller auf als Fox.",
     entrance: "Der Haupteingang. Dahinter sitzt der Empfang, und irgendwo dahinter Fox' Büro.",
     labor: "Laborantin: Pause. Die Zigarette ist kürzer als die Schicht, und das ist der Plan.",
-    taube: "Taube: Der Kaffee ist warm. Das ist mehr, als der Morgen versprochen hat.",
-    dachs: "Dachs: Ich warte auf jemanden, der zu spät ist. Das Gebäude auch.",
   };
   return lines[id] || "Es ist ein Ding auf dem Parkplatz.";
 }

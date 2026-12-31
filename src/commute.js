@@ -1905,9 +1905,9 @@ function drawLeaveLot(ctx, state, t) {
   cached("lot", drawLotBg, W, H, "rgba(236,232,236,0.22)")(ctx);
   drawEntrance(ctx, state);
   drawCharger(ctx, state);
-  drawLotFolk(ctx, state);
   const cx = lerp(LOT_CAR.x, 1180, ease(k) * ease(k));
   drawCar(ctx, cx, LOT_CAR.y, { scale: LOT_CAR.scale, driver: true, lights: true, spin: cx / 28, t: state.t });
+  drawLotFolk(ctx, state);
   lotLight(ctx, null);
   ctx.restore();
 }

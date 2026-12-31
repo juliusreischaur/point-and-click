@@ -963,7 +963,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     "car-door": [0, -90, 0.8, () => drawCar(ctx, 0, 0, { t: state.t, driver: true, lights: true, door: Math.sin((state.t % 120) / 120 * Math.PI) })],
     elevator: [0, -10, 0.7, () => commute.drawElevator(ctx, -75, -105, 150, 210, 0.35, "-1")],
     entrance: [795, 205, 0.9, () => commute.drawEntrance(ctx, state)],
-    labor: [500, 320, 1.2, () => work.drawLotFolk(ctx, state)],
+    labor: [40, 300, 1.15, () => work.drawLotFolk(ctx, state)],
     charger: [595, 285, 1.3, () => commute.drawCharger(ctx, state)],
   }[id];
   if (commuteArt) {
