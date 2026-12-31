@@ -1,6 +1,7 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=dialogue-cuts-2";
-import { DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts-2";
-import { DRESS, SHOE_X } from "./dressing.js?v=dialogue-cuts-2";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=work-inside";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X } from "./work.js?v=work-inside";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=work-inside";
+import { DRESS, SHOE_X } from "./dressing.js?v=work-inside";
 import { LAMP, REACH } from "./morning-light.js";
 import {
   DRIVE,
@@ -9,6 +10,10 @@ import {
   GARAGE_START_X,
   HALL_SPOTS,
   HALL_START_X,
+  BOARD,
+  BOARD_SOUNDS,
+  DOOR_PASS,
+  DOOR_PASS_SOUNDS,
   LEAVE,
   LEAVE_SOUNDS,
   LOT_SPOTS,
@@ -33,7 +38,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=dialogue-cuts-2";
+} from "./audio.js?v=work-inside";
 import {
   badgeLabel,
   badgePutAway,
@@ -87,7 +92,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=dialogue-cuts-2";
+} from "./lines.js?v=work-inside";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -134,8 +139,10 @@ const homeHotspots = [
   { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
-const lotHotspots = [...LOT_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
+const lotHotspots = [...LOT_SPOTS, ...LOT_FOLK, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
 const officeHotspots = [...OFFICE_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
+const receptionHotspots = [...RECEPTION_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
+const corridorHotspots = [...CORRIDOR_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
 const garageHotspots = [...GARAGE_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
 const hallHotspots = [...HALL_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
 
@@ -204,6 +211,7 @@ const state = {
   lampReach: null,
   exitOpen: false,
   commute: null,
+  doorAnim: null,
   routeChosen: false,
   carAt: null,
   carDest: "work",
@@ -323,6 +331,8 @@ function sceneHotspots() {
   if (state.scene === "home") return homeHotspots;
   if (state.scene === "lot") return lotHotspots;
   if (state.scene === "office") return officeHotspots;
+  if (state.scene === "reception") return receptionHotspots;
+  if (state.scene === "corridor") return corridorHotspots;
   if (state.scene === "garage") return garageHotspots;
   if (state.scene === "hall") return hallHotspots;
   if (state.scene === "car") return [carButton(state)];
@@ -534,7 +544,7 @@ function closeInventory() {
 }
 
 function inCutscene() {
-  return !modeChosen || state.wake != null || state.mirrorLook != null || state.commute != null;
+  return !modeChosen || state.wake != null || state.mirrorLook != null || state.commute != null || state.doorAnim != null;
 }
 
 function busyAnimating() {
@@ -549,6 +559,8 @@ function walkCopy() {
   if (state.scene === "home") return state.coffeeDrunk ? homeWalkAwake : homeWalk;
   if (state.scene === "lot") return lotWalk;
   if (state.scene === "office") return officeWalk;
+  if (state.scene === "reception") return "Fox geht durch den Empfang.";
+  if (state.scene === "corridor") return "Fox geht den Flur entlang.";
   if (state.scene === "garage") return garageWalk;
   if (state.scene === "hall") return hallWalk;
   return walkLine();
@@ -557,6 +569,7 @@ function walkCopy() {
 function emptyCopy() {
   if (state.scene === "home") return homeNothing;
   if (state.scene === "office") return officeNothing;
+  if (state.scene === "reception" || state.scene === "corridor") return "Da ist nichts. Nur der Boden, und der hat Dienst.";
   if (state.scene === "garage") return garageNothing;
   if (state.scene === "hall") return hallNothing;
   if (state.scene === "lot") return homeNothing;
@@ -645,11 +658,11 @@ function sceneSpots() {
     ];
   }
   if (state.scene === "car") return [{ ...carButton(state), visible: true }];
-  if (state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall") {
-    const spots = state.scene === "lot" ? LOT_SPOTS : state.scene === "office" ? OFFICE_SPOTS : state.scene === "garage" ? GARAGE_SPOTS : HALL_SPOTS;
+  if (state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall" || state.scene === "reception" || state.scene === "corridor") {
+    const spots = state.scene === "lot" ? [...LOT_SPOTS, ...LOT_FOLK] : state.scene === "office" ? OFFICE_SPOTS : state.scene === "reception" ? RECEPTION_SPOTS : state.scene === "corridor" ? CORRIDOR_SPOTS : state.scene === "garage" ? GARAGE_SPOTS : HALL_SPOTS;
     return [
-      { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192, visible: true },
       ...spots.map((spot) => ({ ...spot, visible: true })),
+      { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192, visible: true },
     ];
   }
   return state.scene === "next"
@@ -920,7 +933,7 @@ function approachX(spot) {
   if (!spot) return state.playerX;
   if (spot.id === "nix") return state.playerX;
   if (spot.id === "mara") return maraTalkX();
-  if (state.scene === "home" || state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall") {
+  if (state.scene === "home" || state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall" || state.scene === "reception" || state.scene === "corridor") {
     return spot.approach ?? spot.x + spot.w / 2;
   }
   if (state.scene === "next") {
@@ -1133,9 +1146,13 @@ function useOn(spot) {
 function hoverLabel(spot) {
   if (!spot) return lastAction;
   if (state.scene === "car") return spot.id === "route" ? (state.carDest === "home" ? "Route nach Hause wählen" : "Route zur Arbeit wählen") : "Fahrt starten";
-  if (state.scene === "lot" && spot.id === "janitor") return "Ins Hausmeisterbüro gehen";
+  if (state.scene === "lot" && spot.id === "entrance") return "Durch den Haupteingang gehen";
   if (state.scene === "lot" && spot.id === "car") return "Ins Auto steigen";
-  if (state.scene === "office" && spot.id === "door") return "Zurück auf den Parkplatz gehen";
+  if (state.scene === "reception" && spot.id === "ausgang") return "Zurück auf den Parkplatz gehen";
+  if (state.scene === "reception" && spot.id === "flur") return "In den Flur gehen";
+  if (state.scene === "corridor" && spot.id === "buero") return "Ins Hausmeisterbüro gehen";
+  if (state.scene === "corridor" && spot.id === "empfang") return "Zurück zum Empfang gehen";
+  if (state.scene === "office" && spot.id === "door") return "Zurück in den Flur gehen";
   if (state.scene === "garage" && spot.id === "car") return "Ins Auto steigen";
   if (state.scene === "garage" && spot.id === "elevator") return "Mit dem Aufzug hochfahren";
   if (state.scene === "hall" && spot.id === "elevator") return "Mit dem Aufzug runterfahren";
@@ -1371,16 +1388,42 @@ function enterOffice() {
   state.scene = "office";
   placeFox(OFFICE_START_X, -1);
   setIndoors(true);
-  playEffect("door");
   canvas.setAttribute("aria-label", "Hausmeisterbüro");
 }
 
 function leaveOffice() {
+  state.scene = "corridor";
+  placeFox(CORRIDOR_OFFICE_X, -1);
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Flur im Konzern");
+}
+
+function enterReception() {
+  state.scene = "reception";
+  placeFox(RECEPTION_START_X, -1);
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Empfang");
+}
+
+function leaveReception() {
   state.scene = "lot";
-  placeFox(LOT_DOOR_X, 1);
+  placeFox(LOT_EXIT_X, -1);
   setIndoors(false);
-  playEffect("door");
   canvas.setAttribute("aria-label", "Parkplatz beim Konzern");
+}
+
+function enterCorridor() {
+  state.scene = "corridor";
+  placeFox(CORRIDOR_START_X, 1);
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Flur im Konzern");
+}
+
+function enterReceptionFromCorridor() {
+  state.scene = "reception";
+  placeFox(180, 1);
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Empfang");
 }
 
 function enterCar(dest, parkedAt) {
@@ -1393,9 +1436,58 @@ function enterCar(dest, parkedAt) {
   state.walking = false;
   inventoryBtn.hidden = true;
   setIndoors(true);
-  playEffect("door");
   clearSceneText();
   canvas.setAttribute("aria-label", "Im Auto");
+}
+
+function beginDoorAnim(kind) {
+  state.doorAnim = { kind, t: 0 };
+  playEffect("door");
+  state.walking = false;
+  state.targetX = state.playerX;
+  state.scratch = null;
+  state.clickMark = null;
+  clearPendingWalk();
+  closeInventory();
+  clearSceneText();
+  clearHover();
+  inventoryBtn.hidden = true;
+}
+
+function updateDoorAnim(frames) {
+  const anim = state.doorAnim;
+  const end = anim.kind === "board" ? BOARD.end : DOOR_PASS.end;
+  const sounds = anim.kind === "board" ? BOARD_SOUNDS : DOOR_PASS_SOUNDS;
+  const before = anim.t;
+  anim.t = Math.min(end, before + frames);
+  for (const [at, sound] of sounds) {
+    if (before < at && anim.t >= at) playEffect(sound);
+  }
+  if (anim.t < end) return;
+  const kind = anim.kind;
+  state.doorAnim = null;
+  canvas.style.cursor = "crosshair";
+  if (kind === "board") {
+    enterCar("home", "lot");
+    return;
+  }
+  if (kind === "building-in") {
+    enterReception();
+    inventoryBtn.hidden = false;
+    return;
+  }
+  if (kind === "building-out") {
+    leaveReception();
+    inventoryBtn.hidden = false;
+    return;
+  }
+  if (kind === "office-in") {
+    enterOffice();
+    inventoryBtn.hidden = false;
+    return;
+  }
+  leaveOffice();
+  inventoryBtn.hidden = false;
 }
 
 function enterGarage() {
@@ -1442,20 +1534,37 @@ function performSpot(spot) {
     performHomeSpot(spot);
     return;
   }
-  if (state.scene === "lot" && spot.id === "janitor") {
-    enterOffice();
+  if (state.scene === "lot" && spot.id === "entrance") {
+    beginDoorAnim("building-in");
     return;
   }
   if (state.scene === "lot" && spot.id === "car") {
-    enterCar("home", "lot");
+    beginDoorAnim("board");
+    return;
+  }
+  if (state.scene === "reception" && spot.id === "ausgang") {
+    beginDoorAnim("building-out");
+    return;
+  }
+  if (state.scene === "reception" && spot.id === "flur") {
+    enterCorridor();
+    return;
+  }
+  if (state.scene === "corridor" && spot.id === "empfang") {
+    enterReceptionFromCorridor();
+    return;
+  }
+  if (state.scene === "corridor" && spot.id === "buero") {
+    beginDoorAnim("office-in");
     return;
   }
   if (state.scene === "office" && spot.id === "door") {
-    leaveOffice();
+    beginDoorAnim("office-out");
     return;
   }
   if (state.scene === "garage" && spot.id === "car") {
     enterCar("work", "garage");
+    playEffect("door");
     return;
   }
   if (state.scene === "garage" && spot.id === "elevator") {
@@ -2121,6 +2230,10 @@ function update(frames) {
     updateCommute(frames);
     return;
   }
+  if (state.doorAnim) {
+    updateDoorAnim(frames);
+    return;
+  }
   if (state.mirrorLook != null) {
     updateMirror(frames);
     return;
@@ -2221,6 +2334,7 @@ window.__firstSceneState = () => ({
   lampReach: state.lampReach,
   exitOpen: state.exitOpen,
   commute: state.commute ? { ...state.commute } : null,
+  doorAnim: state.doorAnim ? { ...state.doorAnim } : null,
   routeChosen: state.routeChosen,
   carDest: state.carDest,
   parkedAt: state.parkedAt,

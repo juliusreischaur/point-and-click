@@ -1,4 +1,4 @@
-import { clamp01, curve, ease, fillInk, flat, lerp, line, oval, shape } from "./art.js?v=dialogue-cuts-2";
+import { clamp01, curve, ease, fillInk, flat, lerp, line, oval, shape } from "./art.js?v=work-inside";
 
 export const DRESS = {
   reach: 14,

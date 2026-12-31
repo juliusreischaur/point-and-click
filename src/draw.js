@@ -1,9 +1,10 @@
-import { drawFox } from "./fox.js?v=dialogue-cuts-2";
-import * as home from "./home.js?v=dialogue-cuts-2";
-import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts-2";
-import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=dialogue-cuts-2";
+import { drawFox } from "./fox.js?v=work-inside";
+import * as home from "./home.js?v=work-inside";
+import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=work-inside";
+import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=work-inside";
 import * as commute from "./commute.js";
 import * as office from "./office.js";
+import * as work from "./work.js?v=work-inside";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js";
 
 const MORNING_FRAMES = {
@@ -66,6 +67,35 @@ function applyDialogueCam(ctx, W, H, state) {
 }
 
 export function drawScene(ctx, W, H, state, FLOOR_Y) {
+  const door = state.doorAnim;
+  if (door?.kind === "board") {
+    commute.drawLotBoard(ctx, state, door.t);
+    return;
+  }
+  if (door?.kind === "building-in") {
+    commute.drawLotEnter(ctx, state, door.t);
+    return;
+  }
+  if (door?.kind === "building-out") {
+    work.drawReceptionPass(ctx, state, door.t);
+    return;
+  }
+  if (door?.kind === "office-in") {
+    const open = Math.min(1, door.t / 10) * (1 - Math.min(1, Math.max(0, (door.t - 28) / 12)));
+    const step = Math.min(1, Math.max(0, (door.t - 10) / 16));
+    work.drawCorridor(ctx, { ...state, doorOpen: open }, drawLayer, () => {
+      if (step > 0.8) return;
+      drawNix(ctx, { ...state, playerX: state.playerX + (780 - state.playerX) * step, playerY: 392 - 16 * step, facing: 1, walking: step < 1 });
+    });
+    return;
+  }
+  if (door?.kind === "office-out") {
+    office.drawOfficeLeave(ctx, state, door.t, (step) => {
+      const fx = state.playerX + (800 - state.playerX) * step;
+      drawNix(ctx, { ...state, playerX: fx, playerY: 392 - 18 * step, facing: 1, walking: step < 1 });
+    });
+    return;
+  }
   const c = state.commute;
   if (c?.kind === "leave") {
     if (c.t < commute.LEAVE.hall) {
@@ -105,6 +135,16 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   }
   if (state.scene === "office") {
     office.drawOffice(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
+    drawClickMark(ctx, state);
+    return;
+  }
+  if (state.scene === "reception") {
+    work.drawReception(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
+    drawClickMark(ctx, state);
+    return;
+  }
+  if (state.scene === "corridor") {
+    work.drawCorridor(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
     drawClickMark(ctx, state);
     return;
   }
@@ -849,6 +889,13 @@ export function drawInspectable(ctx, W, H, id, state) {
     "commute-return": ["return", state.t % commute.RETURN.end],
   }[id];
   const tripShot = commuteShot || commuteLoop;
+  if (id === "scene-reception" || id === "scene-corridor") {
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
+    drawScene(ctx, 960, 540, { ...trip, scene: id === "scene-reception" ? "reception" : "corridor", playerX: id === "scene-reception" ? work.RECEPTION_START_X : work.CORRIDOR_START_X, dressed: true, coffeeDrunk: true }, 392);
+    ctx.restore();
+    return;
+  }
   if (id === "scene-office") {
     ctx.save();
     ctx.scale(W / 960, H / 540);
@@ -914,7 +961,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     "car-door": [0, -90, 0.8, () => drawCar(ctx, 0, 0, { t: state.t, driver: true, lights: true, door: Math.sin((state.t % 120) / 120 * Math.PI) })],
     elevator: [0, -10, 0.7, () => commute.drawElevator(ctx, -75, -105, 150, 210, 0.35, "-1")],
     entrance: [795, 205, 0.9, () => commute.drawEntrance(ctx, state)],
-    janitor: [655, 220, 1.15, () => commute.drawJanitorDoor(ctx, state)],
+    labor: [500, 320, 1.2, () => work.drawLotFolk(ctx, state)],
     charger: [595, 285, 1.3, () => commute.drawCharger(ctx, state)],
   }[id];
   if (commuteArt) {

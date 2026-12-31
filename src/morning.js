@@ -1,4 +1,4 @@
-import { INK, clamp01, curve, ease, flat, ink, lerp, oval } from "./art.js?v=dialogue-cuts-2";
+import { INK, clamp01, curve, ease, flat, ink, lerp, oval } from "./art.js?v=work-inside";
 
 export const SCRATCH_LEN = 110;
 

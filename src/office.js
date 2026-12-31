@@ -1,4 +1,4 @@
-import { BG_INK, INK, box, curve, fillInk, flat, grain, line, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=dialogue-cuts-2";
+import { BG_INK, INK, box, curve, fillInk, flat, grain, line, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=work-inside";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -235,28 +235,47 @@ export function drawKeypad(ctx, state) {
   });
 }
 
-export function drawDoor(ctx) {
+export function drawDoor(ctx, open = 0) {
   prop(() => {
     const x = 742, y = 112, w = 122, h = 214;
     shape(ctx, [[x - 8, y - 8], [x + w + 8, y - 8], [x + w + 8, y + h], [x - 8, y + h]], "#d8d2c6", 3.4);
-    const door = () => { ctx.beginPath(); ctx.rect(x, y, w, h); };
-    flat(ctx, door, "#8a9098", 3.2, () => {
-      softShade(ctx, door, x, y, x + w, y + h, 0.16);
-      weather(ctx, door, x, y, w, h, 0.8);
-      rect(ctx, x + 16, y + 18, w - 32, 46, "#6e7680", 2);
-      text(ctx, "PARKPLATZ", x + w / 2, y + 42, 11, "#efeae0", "center");
-    });
-    ctx.beginPath();
-    ctx.roundRect(x + w - 28, y + 96, 12, 28, 3);
-    fillInk(ctx, "#3c4248", 2.2);
-    line(ctx, [[x + w - 22, y + 114], [x + w - 40, y + 114]], "#9aa2aa", 3);
+    if (open > 0.02) {
+      ctx.fillStyle = "#2a3038";
+      ctx.fillRect(x, y, w, h);
+      const swing = open * 48;
+      const leaf = () => {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w - swing, y + open * 8);
+        ctx.lineTo(x + w - swing * 0.92, y + h - open * 3);
+        ctx.lineTo(x, y + h);
+        ctx.closePath();
+      };
+      flat(ctx, leaf, "#8a9098", 3.2, () => {
+        softShade(ctx, leaf, x, y, x + w, y + h, 0.16);
+        weather(ctx, leaf, x, y, w, h, 0.8);
+      });
+      line(ctx, [[x + w - 22 - swing, y + 114], [x + w - 40 - swing * 0.4, y + 114]], "#9aa2aa", 3);
+    } else {
+      const door = () => { ctx.beginPath(); ctx.rect(x, y, w, h); };
+      flat(ctx, door, "#8a9098", 3.2, () => {
+        softShade(ctx, door, x, y, x + w, y + h, 0.16);
+        weather(ctx, door, x, y, w, h, 0.8);
+        rect(ctx, x + 16, y + 18, w - 32, 46, "#6e7680", 2);
+        text(ctx, "FLUR", x + w / 2, y + 42, 11, "#efeae0", "center");
+      });
+      ctx.beginPath();
+      ctx.roundRect(x + w - 28, y + 96, 12, 28, 3);
+      fillInk(ctx, "#3c4248", 2.2);
+      line(ctx, [[x + w - 22, y + 114], [x + w - 40, y + 114]], "#9aa2aa", 3);
+    }
   });
 }
 
 export function drawOffice(ctx, state, layer, drawPlayer) {
   drawRoom(ctx);
   layer(ctx, state, "window", (c = ctx) => drawWindow(c, state));
-  layer(ctx, state, "door", (c = ctx) => drawDoor(c));
+  layer(ctx, state, "door", (c = ctx) => drawDoor(c, state.doorOpen || 0));
   layer(ctx, state, "keypad", (c = ctx) => drawKeypad(c, state));
   layer(ctx, state, "overalls", (c = ctx) => drawOveralls(c));
   layer(ctx, state, "cart", (c = ctx) => drawCart(c));
@@ -265,6 +284,15 @@ export function drawOffice(ctx, state, layer, drawPlayer) {
   layer(ctx, state, "shoes", (c = ctx) => drawShoes(c));
   drawPlayer();
   film(ctx);
+}
+
+export function drawOfficeLeave(ctx, state, t, drawFoxAt) {
+  const open = Math.min(1, t / 10) * (1 - Math.min(1, Math.max(0, (t - 28) / 12)));
+  const step = Math.min(1, Math.max(0, (t - 10) / 16));
+  drawOffice(ctx, { ...state, doorOpen: open }, (c, s, id, fn) => fn(c), () => {
+    if (step > 0.78) return;
+    drawFoxAt(step);
+  });
 }
 
 export function drawOfficeProp(ctx, id, state) {
@@ -276,7 +304,7 @@ export function drawOfficeProp(ctx, id, state) {
     overalls: () => drawOveralls(ctx),
     shoes: () => drawShoes(ctx),
     keypad: () => drawKeypad(ctx, state),
-    door: () => drawDoor(ctx),
+    door: () => drawDoor(ctx, state?.doorOpen || 0),
   }[id];
   if (draw) draw();
 }

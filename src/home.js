@@ -1,10 +1,10 @@
-import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=dialogue-cuts-2";
-import { drawFox, drawFoxHead } from "./fox.js?v=dialogue-cuts-2";
-import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=dialogue-cuts-2";
-import { DRESS, dressX, dressPose } from "./dressing.js?v=dialogue-cuts-2";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=work-inside";
+import { drawFox, drawFoxHead } from "./fox.js?v=work-inside";
+import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=work-inside";
+import { DRESS, dressX, dressPose } from "./dressing.js?v=work-inside";
 import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
-import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=dialogue-cuts-2";
-export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=dialogue-cuts-2";
+import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=work-inside";
+export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=work-inside";
 
 export const HOME_START_X = 270;
 
@@ -771,17 +771,18 @@ function drawForeground(ctx) {
 
 function cameraFor(w) {
   if (w == null || w >= WAKE.end) return { x: 480, y: 270, z: 1, r: 0 };
-  // Held shots, then a hard cut. The room stays wide enough to show its depth.
-  if (w < 80) return { x: 480, y: 292, z: 1, r: 0 };
-  if (w < WAKE.phone) return { x: 318, y: 308, z: 1.32, r: 0 };
+  // One held shot per beat. Cut only when the scene moves to the next shot.
+  // The opening may ease in once; later shots stay put.
+  if (w < WAKE.phone) {
+    const k = ease(w / WAKE.phone);
+    return { x: lerp(480, 340, k), y: lerp(286, 302, k), z: lerp(1, 1.22, k), r: 0 };
+  }
   if (w < WAKE.face) {
     const shake = Math.sin(w * 1.7) * 0.7;
     return { x: 394 + shake, y: 284, z: 4.6, r: -0.03 };
   }
   if (w < WAKE.sit) return { x: 136, y: 264, z: 3.55, r: 0.03 };
-  if (w < WAKE.sit + 90) return { x: 196, y: 286, z: 2.15, r: 0 };
-  if (w < WAKE.out) return { x: 250, y: 278, z: 1.62, r: 0 };
-  if (w < WAKE.stand) return { x: 300, y: 300, z: 1.38, r: 0 };
+  if (w < WAKE.stand) return { x: 250, y: 292, z: 1.58, r: 0 };
   return { x: 480, y: 270, z: 1, r: 0 };
 }
 

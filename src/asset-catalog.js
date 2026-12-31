@@ -20,11 +20,11 @@ export const assetCatalog = {
     { id: "exit", name: "Tür", detail: "Tür mit smartem Schloss auf dem Weg zur Arbeit." },
   ],
   cutscene: [
-    { id: "shot-room", name: "Zimmer am Morgen", detail: "Die Kamera fährt langsam auf das Bett zu." },
+    { id: "shot-room", name: "Zimmer am Morgen", detail: "Das Zimmer am Morgen. Die Kamera fährt langsam auf das Bett zu." },
     { id: "shot-phone", name: "Handywecker", detail: "Nahaufnahme des klingelnden Handys." },
     { id: "shot-face", name: "Fox öffnet die Augen", detail: "Nahaufnahme, als Fox teilnahmslos die Augen öffnet." },
     { id: "shot-yawn", name: "Fox gähnt", detail: "Fox sitzt im Bett und gähnt müde." },
-    { id: "shot-out", name: "Fox steht auf", detail: "Die Kamera zieht zurück, während Fox vor das Bett tritt." },
+    { id: "shot-out", name: "Fox steht auf", detail: "Fox tritt vor das Bett. Die Kamera hält diese Einstellung." },
   ],
   morning: [
     { id: "frame-belly", name: "Fox kratzt sich am Bauch", detail: "Fox steht herum und kratzt sich am Bauch." },
@@ -45,7 +45,9 @@ export const assetCatalog = {
     { id: "scene-car", name: "Im Auto", detail: "Fox' Blick durch die Windschutzscheibe auf die Tiefgarage und den Bildschirm in der Mitte." },
     { id: "scene-lot", name: "Parkplatz beim Konzern", detail: "Der Parkplatz vor dem Konzern am frühen Morgen." },
     { id: "entrance", name: "Eingang", detail: "Der Eingang zum Konzern mit einem Leser für den Dienstausweis." },
-    { id: "janitor", name: "Hausmeistertür", detail: "Die Tür vom Parkplatz zum Hausmeisterbüro, mit Schild und Schloss." },
+    { id: "labor", name: "Laborantin", detail: "Eine Laborantin auf dem Parkplatz, mit Zigarette in der Pause." },
+    { id: "scene-reception", name: "Empfang", detail: "Der Empfang hinter dem Haupteingang, mit Tresen und einer Figur dahinter." },
+    { id: "scene-corridor", name: "Flur", detail: "Der Flur im Seitenflügel, der zum Hausmeisterbüro führt." },
     { id: "charger", name: "Ladesäule", detail: "Eine Ladesäule auf dem Parkplatz." },
     { id: "car-screen-home", name: "Navigation nach Hause", detail: "Der Bildschirm im Auto bietet Zuhause an und danach Fahrt starten." },
     { id: "scene-garage", name: "Tiefgarage", detail: "Die Tiefgarage von Fox' Wohnhaus, nachdem das Auto zurück ist." },
@@ -60,7 +62,7 @@ export const assetCatalog = {
   ],
   officeScene: [
     { id: "scene-office", name: "Hausmeisterbüro", detail: "Das kleine, etwas unordentliche Büro von Fox beim Konzern." },
-    { id: "office-door", name: "Tür", detail: "Die Tür vom Hausmeisterbüro zurück auf den Parkplatz." },
+    { id: "office-door", name: "Tür", detail: "Die Tür vom Hausmeisterbüro zurück in den Flur." },
     { id: "office-keypad", name: "Schloss", detail: "Das smarte Schloss neben der Tür." },
     { id: "office-window", name: "Fenster", detail: "Das Fenster mit Blick auf den Parkplatz am frühen Morgen." },
     { id: "office-desk", name: "Schreibtisch", detail: "Ein kleiner Schreibtisch mit Zetteln und einem Tablet." },

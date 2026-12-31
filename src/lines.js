@@ -10,6 +10,8 @@ export function lookLine(id, state) {
   if (state.scene === "home") return homeLook(id, state);
   if (state.scene === "lot") return lotLook(id);
   if (state.scene === "office") return officeLook(id);
+  if (state.scene === "reception") return receptionLook(id);
+  if (state.scene === "corridor") return corridorLook(id);
   if (state.scene === "garage") return garageLook(id);
   if (state.scene === "hall") return hallLook(id);
   if (state.scene === "third") return thirdLook(id);
@@ -34,7 +36,12 @@ export function lookLine(id, state) {
 
 export function talkLine(id, state) {
   if (state.scene === "home") return homeTalk(id, state);
-  if (state.scene === "lot") return id === "nix" ? "Fox: Da wären wir. Ein neuer Tag voller strategischer Wischmopp-Einsätze." : "Keine Antwort.";
+  if (state.scene === "lot") {
+    if (id === "nix") return "Fox: Da wären wir. Ein neuer Tag voller strategischer Wischmopp-Einsätze.";
+    return lotLook(id);
+  }
+  if (state.scene === "reception") return id === "nix" ? "Fox: Empfang. Ich nicke. Das zählt als Anmeldung." : receptionLook(id);
+  if (state.scene === "corridor") return id === "nix" ? "Fox: Flur. Mein Büro ist irgendwo da hinten, wo der Putzschrank atmet." : corridorLook(id);
   if (state.scene === "office") return id === "nix" ? "Fox: Mein Reich. Na ja. Der Raum mit dem Putzwagen." : "Keine Antwort.";
   if (state.scene === "garage") return id === "nix" ? "Fox: Wieder unten. Das Auto steht. Ich auch. Irgendwie." : "Keine Antwort.";
   if (state.scene === "hall") return id === "nix" ? "Fox: Vierter Stock. Die Tür kennt mich. Leider." : "Keine Antwort.";
@@ -416,10 +423,31 @@ function lotLook(id) {
     nix: "Das ist Fox. Angekommen. Begeistert ist er nicht.",
     car: "Fox' Auto hat sich selbst eingeparkt. Es fährt besser als er und weiß das auch.",
     charger: "Eine Ladesäule. Sie lädt schneller auf als Fox.",
-    janitor: "Die Tür zum Hausmeisterbüro. Ein Schild, ein Schloss, und dahinter sehr wahrscheinlich ein Mopp.",
-    entrance: "Der Eingang zum Konzern. Drinnen warten sehr viele Flure auf Fox.",
+    entrance: "Der Haupteingang. Dahinter sitzt der Empfang, und irgendwo dahinter Fox' Büro.",
+    labor: "Laborantin: Pause. Die Zigarette ist kürzer als die Schicht, und das ist der Plan.",
+    taube: "Taube: Der Kaffee ist warm. Das ist mehr, als der Morgen versprochen hat.",
+    dachs: "Dachs: Ich warte auf jemanden, der zu spät ist. Das Gebäude auch.",
   };
   return lines[id] || "Es ist ein Ding auf dem Parkplatz.";
+}
+
+function receptionLook(id) {
+  const lines = {
+    nix: "Das ist Fox. Am Empfang. Der Tresen ist höher als seine Geduld.",
+    empfang: "Empfang: Ausweis gesehen. Büro ist den Flur runter, links am Ende. Mehr steht heute nicht auf dem Plan.",
+    flur: "Der Flur in den Seitenflügel. Dahinter liegt das Hausmeisterbüro.",
+    ausgang: "Die Glastür zurück auf den Parkplatz.",
+  };
+  return lines[id] || "Es ist ein Ding am Empfang.";
+}
+
+function corridorLook(id) {
+  const lines = {
+    nix: "Das ist Fox. Im Flur. Die Lampen summen, als hätten sie auch Frühschicht.",
+    empfang: "Zurück zum Empfang.",
+    buero: "Die Tür zum Hausmeisterbüro. Dahinter wartet der Putzwagen.",
+  };
+  return lines[id] || "Es ist ein Ding im Flur.";
 }
 
 function officeLook(id) {
@@ -432,7 +460,7 @@ function officeLook(id) {
     overalls: "Ein zweiter Overall hängt am Haken. Er riecht nach Chlor und Feierabend.",
     shoes: "Ersatzschuhe unter dem Overall. Abgelaufen, aber immer noch schwarz.",
     keypad: "Das smarte Schloss kennt Fox. Begeistert ist es davon nicht.",
-    door: "Die Tür zurück auf den Parkplatz. Draußen ist es auch nicht besser.",
+    door: "Die Tür zurück in den Flur. Dahinter liegt der Empfang, und draußen der Parkplatz.",
   };
   return lines[id] || "Es ist ein Ding im Hausmeisterbüro.";
 }

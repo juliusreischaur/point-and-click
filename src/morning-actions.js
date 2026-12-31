@@ -1,6 +1,6 @@
-import { BG_INK, INK, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, shadow, shape, softShade, weather, withInk } from "./art.js?v=dialogue-cuts-2";
-import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=dialogue-cuts-2";
-import { DRESS_X, SHOE_X, cupboardOpen, drawLooseOverall, overallInCupboard, shoesOnFloor } from "./dressing.js?v=dialogue-cuts-2";
+import { BG_INK, INK, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, shadow, shape, softShade, weather, withInk } from "./art.js?v=work-inside";
+import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=work-inside";
+import { DRESS_X, SHOE_X, cupboardOpen, drawLooseOverall, overallInCupboard, shoesOnFloor } from "./dressing.js?v=work-inside";
 
 export const MIRROR = { turn: 24, close: 64, back: 250, end: 280 };
 
