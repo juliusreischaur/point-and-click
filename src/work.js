@@ -853,8 +853,9 @@ function drawReceiver(ctx, x, y, held) {
 function catHands(state, beat) {
   const restL = [-18, -46];
   const restR = [22, -44];
-  const keyL = [34, -48];
-  const keyR = [50, -46];
+  // Hidden keyboard sits on the desk in front of him, toward the player.
+  const keyL = [7, -34];
+  const keyR = [21, -32];
   const mouse = [66, -44];
   const paper = [-8, -58];
   const phoneHold = [-16, -128];
@@ -863,8 +864,8 @@ function catHands(state, beat) {
   let right = restR;
   if (beat.type) {
     const tap = Math.sin(state.t / 2.4);
-    left = [keyL[0] + tap * 2.4, keyL[1] + Math.abs(tap) * 1.8];
-    right = [keyR[0] - tap * 2.4, keyR[1] + Math.abs(Math.cos(state.t / 2.6)) * 1.8];
+    left = [keyL[0] + tap * 3.1, keyL[1] + Math.abs(tap) * 2.2];
+    right = [keyR[0] - tap * 3.1, keyR[1] + Math.abs(Math.cos(state.t / 2.6)) * 2.2];
   } else if (beat.read) {
     right = [mouse[0] + Math.sin(state.t / 16) * 3.4, mouse[1]];
     left = [paper[0], paper[1] + Math.sin(state.t / 22) * 1.2];
@@ -944,7 +945,7 @@ function drawCatArms(ctx, state, beat) {
     if (beat.phone > 0.15) {
       curve(ctx, [-62, -50], [-48, -70], [hands.left[0] - 4, hands.left[1] + 6], "#2a2e32", 1.6);
     }
-    catArm(ctx, -11, -72, hands.left[0], hands.left[1], true);
+    catArm(ctx, -11, -72, hands.left[0], hands.left[1], beat.type ? false : true);
     if (beat.read) {
       ctx.save();
       ctx.translate(hands.left[0] + 2, hands.left[1] - 8);
