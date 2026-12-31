@@ -819,6 +819,13 @@ function catArm(ctx, sx, sy, hx, hy, back) {
   catHand(ctx, hx, hy, Math.atan2(hy - cy, hx - cx));
 }
 
+function typingArm(ctx, sx, sy, ex, ey, hx, hy, back) {
+  noodle(ctx, [sx, sy], [ex, ey], [hx, hy], back ? CAT.dark : CAT.fur, 4.2, 2.2);
+  noodle(ctx, [sx, sy], [(sx + ex) / 2 + (back ? -1 : 1), (sy + ey) / 2], [ex, ey], back ? CAT.shirtDark : CAT.shirt, 7.2, 3.2);
+  oval(ctx, ex, ey, 3.6, 3.4, back ? CAT.shirtDark : CAT.shirt, 1.4);
+  if (!back) oval(ctx, (sx + ex) / 2, (sy + ey) / 2, 2.5, 3.3, CAT.shirtDark, 0);
+}
+
 function drawCatEye(ctx, x, y, r, blink) {
   curve(ctx, [x - r * 0.7, y + r * 1.05], [x, y + r * 1.45], [x + r * 0.7, y + r * 1.05], "#8a7468", 1.3);
   if (blink) {
@@ -954,20 +961,13 @@ function drawReceiver(ctx, x, y, held) {
 function catHands(state, beat) {
   const restL = [-18, -46];
   const restR = [22, -44];
-  // Hidden keyboard sits on the desk in front of him, toward the player.
-  const keyL = [7, -34];
-  const keyR = [21, -32];
   const mouse = [66, -44];
   const paper = [-8, -58];
   const phoneHold = [-16, -128];
   const phoneRest = [-62, -54];
   let left = restL;
   let right = restR;
-  if (beat.type) {
-    const tap = Math.sin(state.t / 2.4);
-    left = [keyL[0] + tap * 3.1, keyL[1] + Math.abs(tap) * 2.2];
-    right = [keyR[0] - tap * 3.1, keyR[1] + Math.abs(Math.cos(state.t / 2.6)) * 2.2];
-  } else if (beat.read) {
+  if (beat.read) {
     right = [mouse[0] + Math.sin(state.t / 16) * 3.4, mouse[1]];
     left = [paper[0], paper[1] + Math.sin(state.t / 22) * 1.2];
   }
@@ -1046,7 +1046,7 @@ function drawCatArms(ctx, state, beat) {
     if (beat.phone > 0.15) {
       curve(ctx, [-62, -50], [-48, -70], [hands.left[0] - 4, hands.left[1] + 6], "#2a2e32", 1.6);
     }
-    catArm(ctx, -11, -72, hands.left[0], hands.left[1], beat.type ? false : true);
+    catArm(ctx, -11, -72, hands.left[0], hands.left[1], true);
     if (beat.read) {
       ctx.save();
       ctx.translate(hands.left[0] + 2, hands.left[1] - 8);
@@ -1059,6 +1059,25 @@ function drawCatArms(ctx, state, beat) {
     }
     catArm(ctx, 14, -72, hands.right[0], hands.right[1], false);
     if (beat.phone > 0.2) drawReceiver(ctx, hands.left[0] - 2, hands.left[1] - 6, true);
+  });
+}
+
+function drawTypingArms(ctx, state) {
+  const tap = Math.sin(state.t / 2.4);
+  withCat(ctx, state, () => {
+    // Forearms reach the hidden keyboard and continue under the desk top.
+    typingArm(ctx, -11, -72, -20 + tap * 5.2, -52 + tap * 4.2, -3 + tap * 8.2, -18.5, true);
+    typingArm(ctx, 14, -72, 26 - tap * 5.2, -50 - tap * 4.2, 15 - tap * 8.2, -17.8, false);
+  });
+}
+
+function drawDeskTop(ctx) {
+  prop(() => {
+    const top = () => poly(ctx, [[332, 268], [604, 268], [628, 292], [308, 292]]);
+    shape(ctx, [[332, 268], [604, 268], [628, 292], [308, 292]], "#c4a07a", 2.6);
+    woodGrain(ctx, top, 308, 268, 320, 24, 11, "rgba(90,60,35,0.18)");
+    weather(ctx, top, 308, 268, 320, 24, 0.55);
+    shape(ctx, [[510, 266], [558, 267], [562, 274], [506, 273]], "#3c4248", 1.6);
   });
 }
 
@@ -1248,7 +1267,18 @@ export function drawReception(ctx, state, layer, drawPlayer) {
   layer(ctx, state, "empfang", (c = ctx) => {
     drawCatBody(c, state, beat);
     drawDesk(c, state, beat);
-    drawCatArms(c, state, beat);
+    if (beat.type) {
+      // Arms move in front of him. Hands and keyboard stay hidden under the desk top.
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W, 292);
+      c.clip();
+      drawTypingArms(c, state);
+      c.restore();
+      drawDeskTop(c);
+    } else {
+      drawCatArms(c, state, beat);
+    }
   });
   drawPlayer();
   drawCallWords(ctx, beat.words);
