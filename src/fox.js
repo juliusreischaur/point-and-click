@@ -1,7 +1,7 @@
-import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=live-check";
+import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=coffee-awake";
 import { reachPose } from "./morning-light.js";
-import { dressPose, drawLooseOverall, drawOverallPile, drawZipper } from "./dressing.js?v=live-check";
-import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=live-check";
+import { dressPose, drawLooseOverall, drawOverallPile, drawZipper } from "./dressing.js?v=coffee-awake";
+import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=coffee-awake";
 
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";
@@ -329,10 +329,13 @@ function drawEar(ctx, x, y, tilt) {
 
 function drawEye(ctx, x, y, r, mood, blink, outer) {
   const alert = mood === "alert";
-  // Eye bags. After coffee they stay, but they sit lighter.
-  const bag = alert ? 0.45 : 1;
-  curve(ctx, [x - r * 0.8, y + r * 1.05], [x, y + r * (1.05 + 0.7 * bag)], [x + r * 0.8, y + r * 1.05], "#8a4a2a", 1.8 * bag);
-  if (!alert) curve(ctx, [x - r * 0.5, y + r * 1.6], [x, y + r * 2.1], [x + r * 0.5, y + r * 1.6], "#a85a30", 1.3);
+  // Eye bags. After coffee they stay as a faint line, not a tired pouch.
+  if (alert) {
+    curve(ctx, [x - r * 0.45, y + r * 1.08], [x, y + r * 1.22], [x + r * 0.45, y + r * 1.08], "rgba(138,74,42,0.32)", 1.05);
+  } else {
+    curve(ctx, [x - r * 0.8, y + r * 1.05], [x, y + r * 1.75], [x + r * 0.8, y + r * 1.05], "#8a4a2a", 1.8);
+    curve(ctx, [x - r * 0.5, y + r * 1.6], [x, y + r * 2.1], [x + r * 0.5, y + r * 1.6], "#a85a30", 1.3);
+  }
   if (mood === "asleep" || mood === "yawn" || blink) {
     curve(ctx, [x - r, y + 1 + outer * -0.8], [x, y + r * 0.9], [x + r, y + 1 + outer * 0.8], INK, 2.1);
     return;
@@ -341,23 +344,25 @@ function drawEye(ctx, x, y, r, mood, blink, outer) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
   };
-  // Before coffee the lids stay heavy. After coffee they lift only a little,
-  // enough that the eye no longer reads as half-closed.
-  const lid = mood === "drink" ? 0.68 : mood === "groggy" ? 0.62 : alert ? 0.28 : mood === "awake" ? 0.52 : mood === "talk" ? 0.5 : 0.56;
-  flat(ctx, eye, "#f3ece4", 2, () => {
+  // Before coffee the lids stay heavy. After coffee they lift so the eye reads open.
+  const lid = mood === "drink" ? 0.68 : mood === "groggy" ? 0.62 : alert ? 0.08 : mood === "awake" ? 0.52 : mood === "talk" ? 0.5 : 0.56;
+  flat(ctx, eye, alert ? "#f7f2ea" : "#f3ece4", 2, () => {
     if (!alert) {
       line(ctx, [[x - r, y + r * 0.4], [x - r * 0.4, y + r * 0.3]], "#d98a80", 1);
       line(ctx, [[x - r * 0.7, y + r * 0.8], [x - r * 0.3, y + r * 0.5]], "#d98a80", 1);
     }
     const ly = y - r + r * 2 * lid;
-    // Keep the pupil under the lid. After coffee the eye is a little more open, not a stare.
-    const pupilR = alert ? 1.55 : 1.5;
-    const pupilY = alert ? Math.max(ly + pupilR + 0.35, y + r * 0.02) : ly + r * 0.22;
-    oval(ctx, x + r * 0.16, pupilY, pupilR, pupilR, INK, 0);
-    // Lid that sags toward the outside. After coffee the sag is lighter.
-    const sag = alert ? 0.05 : 0.16;
-    const left = ly - outer * r * sag;
-    const right = ly + outer * r * sag;
+    const pupilR = alert ? 1.85 : 1.5;
+    const pupilY = alert ? y + r * 0.04 : ly + r * 0.22;
+    oval(ctx, x + r * 0.12, pupilY, pupilR, pupilR, INK, 0);
+    if (alert) {
+      // A thin upper lid, not a sagging tired fold.
+      curve(ctx, [x - r * 0.92, y - r * 0.72], [x, y - r * 0.9], [x + r * 0.92, y - r * 0.72], INK, 1.25);
+      return;
+    }
+    // Heavy lid that sags toward the outside.
+    const left = ly - outer * r * 0.16;
+    const right = ly + outer * r * 0.16;
     ctx.fillStyle = FUR;
     ctx.beginPath();
     ctx.moveTo(x - r - 1, y - r - 1);
@@ -373,7 +378,7 @@ function drawEye(ctx, x, y, r, mood, blink, outer) {
 export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = false, glasses = true, tilt = 0, yawnOpen = 1 } = {}) {
   ctx.save();
   ctx.rotate(tilt);
-  const droop = mood === "alert" ? 0.06 : mood === "asleep" || mood === "groggy" || mood === "awake" ? 0.6 : 0.5;
+  const droop = mood === "alert" ? -0.08 : mood === "asleep" || mood === "groggy" || mood === "awake" ? 0.6 : 0.5;
   drawEar(ctx, 8, -14, 0.22 + droop * 0.8);
   drawEar(ctx, -10, -12, -0.32 - droop);
 
@@ -455,7 +460,7 @@ export function drawFoxHead(ctx, { mood = "neutral", blink = false, mouthOpen = 
   drawEye(ctx, 18, -8, 5.6, mood, blink, 1);
   drawEye(ctx, 4, -7, 6.8, mood, blink, -1);
   // Sad, slack brows: outer ends low, inner ends slightly raised. Never a frown toward the nose.
-  const lift = mood === "asleep" || mood === "yawn" ? 1.2 : mood === "alert" ? -0.4 : 0;
+  const lift = mood === "asleep" || mood === "yawn" ? 1.2 : mood === "alert" ? -1.1 : 0;
   curve(ctx, [-4, -12.2 + lift], [2, -13.4 + lift], [8, -14.6 + lift], INK, 1.45);
   curve(ctx, [11.5, -14.4 + lift], [15.5, -13.6 + lift], [19.5, -12.6 + lift], INK, 1.4);
 
@@ -552,7 +557,7 @@ function drawFrontHead(ctx, { mood, blink, mouthOpen, glasses, tilt }) {
   } else {
     curve(ctx, [-7, 18], [0, 14.5], [7, 18], INK, 1.9);
   }
-  const browLift = mood === "alert" ? -0.4 : 0;
+  const browLift = mood === "alert" ? -1.1 : 0;
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.translate(side * 11, -7);
@@ -717,13 +722,13 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
   ctx.restore();
 
   ctx.save();
-  ctx.translate(0, state.coffeeDrunk ? -150 : -146);
+  ctx.translate(0, state.coffeeDrunk ? -152 : -146);
   drawFrontHead(ctx, {
     mood,
     blink,
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
-    tilt: talking ? Math.sin(state.t / 12) * 0.015 : state.coffeeDrunk ? -0.02 : 0,
+    tilt: talking ? Math.sin(state.t / 12) * 0.015 : state.coffeeDrunk ? -0.04 : 0.04,
   });
   ctx.restore();
 
@@ -814,7 +819,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   // Slumped upper body, leaning forward from the hips.
   ctx.save();
   ctx.translate(0, -70);
-  ctx.rotate(dress ? dress.lean : drink ? drink.lean : reach ? reach.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : state.coffeeDrunk ? 0 : 0.15);
+  ctx.rotate(dress ? dress.lean : drink ? drink.lean : reach ? reach.lean : scratch ? scratch.lean : state.armsUp ? 0.04 : state.coffeeDrunk ? -0.02 : 0.15);
   ctx.translate(0, 72);
 
   const backScratch = scratch && (pose || state.scratch.kind === "butt");
@@ -904,14 +909,14 @@ export function drawFox(ctx, state, pose, drawItem) {
 
   if (!sleep && !work) drawBowTie(ctx);
   ctx.save();
-  ctx.translate(8, state.coffeeDrunk ? -150 : -146);
+  ctx.translate(8, state.coffeeDrunk ? -152 : -146);
   drawFoxHead(ctx, {
     mood,
     blink: mood === "neutral" || mood === "talk" || mood === "alert" ? blink : false,
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
     yawnOpen: yawning ? yawn.open : 1,
-    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.02 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
+    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0),
   });
   ctx.restore();
 

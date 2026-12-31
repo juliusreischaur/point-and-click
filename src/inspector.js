@@ -1,4 +1,4 @@
-import { drawInspectable } from "./draw.js";
+import { drawInspectable } from "./draw.js?v=coffee-awake";
 import { debugAudio, enterInspectorAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
 import { assetCatalog } from "./asset-catalog.js";
 import { gameIcons } from "./game-icons.js";

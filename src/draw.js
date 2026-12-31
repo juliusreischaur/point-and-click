@@ -1,11 +1,11 @@
-import { drawFox } from "./fox.js?v=live-check";
-import * as home from "./home.js?v=live-check";
+import { drawFox } from "./fox.js?v=coffee-awake";
+import * as home from "./home.js?v=coffee-awake";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=live-check";
-import * as commute from "./commute.js?v=live-check";
+import * as commute from "./commute.js?v=coffee-awake";
 import * as office from "./office.js?v=live-check";
-import * as work from "./work.js?v=live-check";
-import { FOX_CAR, drawCar, drawCarRear } from "./car.js?v=live-check";
+import * as work from "./work.js?v=coffee-awake";
+import { FOX_CAR, drawCar, drawCarRear } from "./car.js?v=coffee-awake";
 
 const MORNING_FRAMES = {
   "frame-belly": { scratch: { kind: "belly", t: 50 } },
