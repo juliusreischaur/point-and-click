@@ -1027,14 +1027,6 @@ function drawReceptionRoom(ctx) {
       curve(ctx, [x, y], [x + len / 2, y - 2], [x + len, y + 2], "rgba(90,70,50,0.2)", 2);
     }
     oval(ctx, 340, 468, 18, 6, "rgba(70,60,50,0.16)", 0);
-    shape(ctx, [[292, 498], [320, 494], [326, 508], [296, 512]], "#efe8d8", 1.8);
-    ctx.save();
-    ctx.translate(868, 506);
-    ctx.rotate(1.05);
-    ctx.beginPath();
-    ctx.roundRect(-8, -13, 16, 26, 4);
-    fillInk(ctx, "#6a9ab0", 1.8);
-    ctx.restore();
   });
 }
 
@@ -1520,7 +1512,6 @@ function drawCorridorRoom(ctx) {
     fillInk(ctx, "#c0503e", 2);
     rect(ctx, 672, 206, 8, 8, "#3c4248", 1.5);
     oval(ctx, 300, 470, 16, 5, "rgba(70,60,50,0.16)", 0);
-    shape(ctx, [[860, 500], [888, 496], [894, 510], [864, 514]], "#efe8d8", 1.7);
   });
 }
 
