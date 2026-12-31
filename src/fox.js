@@ -676,24 +676,30 @@ function smokeHandPose(smoke) {
   const phase = smoke.phase;
   const u = smoke.t || 0;
   const drag = smoke.drag || 0;
+  // Reach the filter, the tan end that goes in the mouth.
   if (phase === "take") {
     const k = Math.min(1, u / 70);
-    return [lerp(22, 74, k), lerp(-78, -114, k)];
+    return [lerp(22, 58, k), lerp(-78, -152, k)];
   }
   if (phase === "mouth") {
     const k = Math.min(1, u / 56);
-    return [lerp(74, 32, k), lerp(-114, -136, k)];
+    return [lerp(58, 34, k), lerp(-152, -132, k)];
   }
-  if (phase === "smoking" && drag > 0.02) return [lerp(20, 34, drag), lerp(-70, -128, drag)];
+  if (phase === "smoking" && drag > 0.02) return [lerp(20, 34, drag), lerp(-70, -132, drag)];
   if (phase === "toss") {
     const k = Math.min(1, u / 36);
-    if (k < 0.45) return [lerp(30, 38, k / 0.45), lerp(-132, -98, k / 0.45)];
+    if (k < 0.45) return [lerp(30, 38, k / 0.45), lerp(-128, -98, k / 0.45)];
     return [lerp(38, 52, (k - 0.45) / 0.55), lerp(-98, -72, (k - 0.45) / 0.55)];
   }
   return null;
 }
 
-function drawFoxCigarette(ctx, state, smoke) {
+function foxSmokeTilt(state, smoke) {
+  const talking = Boolean(state.talking && state.speaker === "nix");
+  return (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08;
+}
+
+function drawFoxCigarette(ctx, state, smoke, front = false) {
   if (!smoke) return;
   const phase = smoke.phase;
   const u = smoke.t || 0;
@@ -707,12 +713,24 @@ function drawFoxCigarette(ctx, state, smoke) {
   const litNow = phase === "smoking" || (phase === "light" && u > 58) || (phase === "toss" && u < 16);
   ctx.save();
   if (mode === "mouth") {
-    ctx.translate(50, state.coffeeDrunk ? -134 : -130);
-    ctx.rotate(-0.04);
+    if (front) {
+      ctx.translate(0, state.coffeeDrunk ? -152 : -146);
+      ctx.rotate(state.coffeeDrunk ? -0.04 : 0.04);
+      // Filter sits in the lips; the lit end sticks out and down.
+      ctx.translate(1.5, 16.4);
+      ctx.rotate(0.42);
+    } else {
+      ctx.translate(8, state.coffeeDrunk ? -152 : -146);
+      ctx.rotate(foxSmokeTilt(state, smoke));
+      // Filter seated in the lips under the snout, cigarette angled down.
+      ctx.translate(30.5, 14.4);
+      ctx.rotate(0.38);
+    }
   } else {
     const hand = smokeHandPose(smoke) || [32, -120];
-    ctx.translate(hand[0] + 2, hand[1] - 2);
-    ctx.rotate(phase === "mouth" || phase === "smoking" ? -0.9 : -0.2);
+    // Origin is the filter, so the fingers close on that end.
+    ctx.translate(hand[0], hand[1]);
+    ctx.rotate(phase === "take" ? -1.25 : phase === "mouth" || phase === "smoking" ? -1.05 : -0.55);
   }
   ctx.beginPath();
   ctx.rect(0, -2.3, 28, 4.6);
@@ -733,17 +751,17 @@ function drawFoxCigarette(ctx, state, smoke) {
     ctx.fillStyle = "#f0c14a";
     ctx.fill();
   }
-  ctx.restore();
   if (litNow && (smoke.puff || 0) > 0) {
     const p = smoke.puff;
     ctx.save();
     ctx.globalAlpha = 0.4 * (1 - p * 0.3);
     ctx.fillStyle = "#d8dde2";
     ctx.beginPath();
-    ctx.ellipse(68 + p * 10, -150 - p * 14, 5 + p * 4, 3.6 + p * 2.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(32 + p * 8, -8 - p * 12, 5 + p * 4, 3.6 + p * 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gesture, sleep, work, talking }) {
@@ -806,7 +824,7 @@ function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gest
     tilt: talking ? Math.sin(state.t / 12) * 0.015 : state.coffeeDrunk ? -0.04 : 0.04,
   });
   ctx.restore();
-  drawFoxCigarette(ctx, state, lotSmoke(state));
+  drawFoxCigarette(ctx, state, lotSmoke(state), true);
 
   let hx = talking ? 24 : 21;
   let hy = (talking ? -72 : -66) - gesture;
