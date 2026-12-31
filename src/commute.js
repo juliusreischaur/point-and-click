@@ -64,6 +64,15 @@ export const LOT_START_X = 470;
 export const LOT_DOOR_X = 652;
 export const GARAGE_START_X = 470;
 export const HALL_START_X = 620;
+// Where Fox stands after walking out of the apartment, by the hall door.
+export const HALL_DOOR_X = 376;
+
+// Leaving the bedroom only walks Fox out into the hall. The elevator ride is a separate press.
+export const OUT = { end: 50 };
+export const OUT_SOUNDS = [
+  [10, "footstep"],
+  [32, "footstep"],
+];
 
 export const RETURN = {
   leaveLot: 0,
@@ -2099,8 +2108,8 @@ function drawRideDown(ctx, state, t) {
   const inside = fy <= GARAGE_LIFT.y + GARAGE_LIFT.h;
   const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), walking: out < 1 });
   drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
-  if (!inside) drawF();
   drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
+  if (!inside) drawF();
   garageLight(ctx);
   ctx.restore();
 }

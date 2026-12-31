@@ -97,17 +97,18 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
     return;
   }
   const c = state.commute;
+  if (c?.kind === "out" || (c?.kind === "leave" && c.t < commute.LEAVE.hall)) {
+    const span = c.kind === "out" ? commute.OUT.end : commute.LEAVE.hall;
+    const k = Math.min(1, c.t / span);
+    home.drawHome(ctx, W, H, { ...state, nearby: null, hover: null }, drawLayer, () => {
+      ctx.save();
+      ctx.globalAlpha = 1 - Math.max(0, (k - 0.6) / 0.4);
+      drawNix(ctx, { ...state, playerX: state.playerX + (790 - state.playerX) * k, playerY: 392 - 60 * k, facing: 1, walking: true });
+      ctx.restore();
+    }, drawHeldItem);
+    return;
+  }
   if (c?.kind === "leave") {
-    if (c.t < commute.LEAVE.hall) {
-      const k = Math.min(1, c.t / commute.LEAVE.hall);
-      home.drawHome(ctx, W, H, { ...state, nearby: null, hover: null }, drawLayer, () => {
-        ctx.save();
-        ctx.globalAlpha = 1 - Math.max(0, (k - 0.6) / 0.4);
-        drawNix(ctx, { ...state, playerX: state.playerX + (790 - state.playerX) * k, playerY: 392 - 60 * k, facing: 1, walking: true });
-        ctx.restore();
-      }, drawHeldItem);
-      return;
-    }
     commute.drawLeave(ctx, state, c.t);
     return;
   }

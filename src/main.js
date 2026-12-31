@@ -8,6 +8,7 @@ import {
   DRIVE_SOUNDS,
   GARAGE_SPOTS,
   GARAGE_START_X,
+  HALL_DOOR_X,
   HALL_SPOTS,
   HALL_START_X,
   BOARD,
@@ -16,6 +17,8 @@ import {
   DOOR_PASS_SOUNDS,
   LEAVE,
   LEAVE_SOUNDS,
+  OUT,
+  OUT_SOUNDS,
   LOT_SPOTS,
   LOT_START_X,
   DOOR_HANDLE,
@@ -1303,7 +1306,7 @@ function beginCommute(kind) {
 function startLeaving() {
   if (!state.exitOpen) playEffect("door");
   state.exitOpen = true;
-  beginCommute("leave");
+  beginCommute("out");
 }
 
 function pressCarButton(spot) {
@@ -1364,8 +1367,8 @@ function updateCarPress(frames) {
 
 function updateCommute(frames) {
   const c = state.commute;
-  const end = c.kind === "leave" ? LEAVE.end : c.kind === "drive" ? DRIVE.end : c.kind === "return" ? RETURN.end : c.kind === "up" ? UP.end : RIDE.end;
-  const sounds = c.kind === "leave" ? LEAVE_SOUNDS : c.kind === "drive" ? DRIVE_SOUNDS : c.kind === "return" ? RETURN_SOUNDS : c.kind === "up" ? UP_SOUNDS : RIDE_SOUNDS;
+  const end = c.kind === "out" ? OUT.end : c.kind === "leave" ? LEAVE.end : c.kind === "drive" ? DRIVE.end : c.kind === "return" ? RETURN.end : c.kind === "up" ? UP.end : RIDE.end;
+  const sounds = c.kind === "out" ? OUT_SOUNDS : c.kind === "leave" ? LEAVE_SOUNDS : c.kind === "drive" ? DRIVE_SOUNDS : c.kind === "return" ? RETURN_SOUNDS : c.kind === "up" ? UP_SOUNDS : RIDE_SOUNDS;
   const before = c.t;
   c.t = Math.min(end, before + frames);
   for (const [at, sound] of sounds) {
@@ -1375,6 +1378,10 @@ function updateCommute(frames) {
   const kind = c.kind;
   state.commute = null;
   canvas.style.cursor = "crosshair";
+  if (kind === "out") {
+    enterHallFromHome();
+    return;
+  }
   if (kind === "leave") {
     state.scene = "car";
     state.carAt = state.t;
@@ -1541,6 +1548,16 @@ function enterGarage() {
 function enterHall() {
   state.scene = "hall";
   placeFox(HALL_START_X, -1);
+  inventoryBtn.hidden = false;
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Hausflur");
+}
+
+function enterHallFromHome() {
+  state.scene = "hall";
+  state.exitOpen = false;
+  placeFox(HALL_DOOR_X, 1);
+  state.dressed = true;
   inventoryBtn.hidden = false;
   setIndoors(true);
   canvas.setAttribute("aria-label", "Hausflur");
