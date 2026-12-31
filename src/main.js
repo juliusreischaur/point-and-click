@@ -18,7 +18,9 @@ import {
   LEAVE_SOUNDS,
   LOT_SPOTS,
   LOT_START_X,
+  DOOR_HANDLE,
   PRESS,
+  PULL,
   RETURN,
   RETURN_SOUNDS,
   RIDE,
@@ -335,7 +337,7 @@ function sceneHotspots() {
   if (state.scene === "corridor") return corridorHotspots;
   if (state.scene === "garage") return garageHotspots;
   if (state.scene === "hall") return hallHotspots;
-  if (state.scene === "car") return [carButton(state)];
+  if (state.scene === "car") return [carButton(state), DOOR_HANDLE];
   if (state.scene === "next") return nextHotspots;
   if (state.scene === "third") return thirdHotspots;
   return firstHotspots;
@@ -657,7 +659,7 @@ function sceneSpots() {
       { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192, visible: true },
     ];
   }
-  if (state.scene === "car") return [{ ...carButton(state), visible: true }];
+  if (state.scene === "car") return [{ ...carButton(state), visible: true }, { ...DOOR_HANDLE, visible: true }];
   if (state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall" || state.scene === "reception" || state.scene === "corridor") {
     const spots = state.scene === "lot" ? [...LOT_SPOTS, ...LOT_FOLK] : state.scene === "office" ? OFFICE_SPOTS : state.scene === "reception" ? RECEPTION_SPOTS : state.scene === "corridor" ? CORRIDOR_SPOTS : state.scene === "garage" ? GARAGE_SPOTS : HALL_SPOTS;
     return [
@@ -1145,7 +1147,10 @@ function useOn(spot) {
 
 function hoverLabel(spot) {
   if (!spot) return lastAction;
-  if (state.scene === "car") return spot.id === "route" ? (state.carDest === "home" ? "Route nach Hause wählen" : "Route zur Arbeit wählen") : "Fahrt starten";
+  if (state.scene === "car") {
+    if (spot.id === "exit") return "Aus dem Auto aussteigen";
+    return spot.id === "route" ? (state.carDest === "home" ? "Route nach Hause wählen" : "Route zur Arbeit wählen") : "Fahrt starten";
+  }
   if (state.scene === "lot" && spot.id === "entrance") return "Durch den Haupteingang gehen";
   if (state.scene === "lot" && spot.id === "car") return "Ins Auto steigen";
   if (state.scene === "reception" && spot.id === "ausgang") return "Zurück auf den Parkplatz gehen";
@@ -1306,10 +1311,32 @@ function pressCarButton(spot) {
   clearHover();
 }
 
+function leaveCar() {
+  const atLot = state.parkedAt === "lot";
+  state.routeChosen = false;
+  state.carPress = null;
+  state.carPressId = null;
+  state.walking = false;
+  inventoryBtn.hidden = false;
+  if (atLot) {
+    state.scene = "lot";
+    placeFox(LOT_START_X, 1);
+    state.dressed = true;
+    setIndoors(false);
+    canvas.setAttribute("aria-label", "Parkplatz beim Konzern");
+    return;
+  }
+  enterGarage();
+}
+
 function finishCarPress() {
   const id = state.carPressId;
   state.carPress = null;
   state.carPressId = null;
+  if (id === "exit") {
+    leaveCar();
+    return;
+  }
   playEffect("chime");
   if (id === "route") {
     state.routeChosen = true;
@@ -1321,9 +1348,16 @@ function finishCarPress() {
 function updateCarPress(frames) {
   if (state.carPress == null) return;
   const before = state.carPress;
-  state.carPress = Math.min(PRESS.end, before + frames);
-  if (before < PRESS.reach && state.carPress >= PRESS.reach) playEffect("click");
-  if (state.carPress >= PRESS.end) finishCarPress();
+  const exiting = state.carPressId === "exit";
+  const end = exiting ? PULL.end : PRESS.end;
+  state.carPress = Math.min(end, before + frames);
+  if (exiting) {
+    if (before < PULL.reach && state.carPress >= PULL.reach) playEffect("click");
+    if (before < PULL.hold && state.carPress >= PULL.hold) playEffect("door");
+  } else if (before < PRESS.reach && state.carPress >= PRESS.reach) {
+    playEffect("click");
+  }
+  if (state.carPress >= end) finishCarPress();
 }
 
 function updateCommute(frames) {
@@ -1345,6 +1379,8 @@ function updateCommute(frames) {
     state.carDest = "work";
     state.parkedAt = "garage";
     state.routeChosen = false;
+    state.carPress = null;
+    state.carPressId = null;
     canvas.setAttribute("aria-label", "Im Auto");
     return;
   }
@@ -1432,6 +1468,7 @@ function enterCar(dest, parkedAt) {
   state.parkedAt = parkedAt;
   state.routeChosen = false;
   state.carPress = null;
+  state.carPressId = null;
   state.carAt = state.t;
   state.walking = false;
   inventoryBtn.hidden = true;
@@ -2339,6 +2376,7 @@ window.__firstSceneState = () => ({
   carDest: state.carDest,
   parkedAt: state.parkedAt,
   carPress: state.carPress,
+  carPressId: state.carPressId,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,
   inventoryOpen: !inventoryView.hidden,

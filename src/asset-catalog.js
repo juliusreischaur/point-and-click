@@ -42,7 +42,7 @@ export const assetCatalog = {
     { id: "car", name: "Fox' Auto", detail: "Ein kleines, etwas abgenutztes selbstfahrendes Auto mit Sensor auf dem Dach." },
     { id: "car-rear", name: "Fox' Auto von hinten", detail: "Fox sitzt in seinem Auto, von hinten gesehen." },
     { id: "elevator", name: "Aufzug", detail: "Der Aufzug im Wohnhaus, der bis in die Tiefgarage fährt." },
-    { id: "scene-car", name: "Im Auto", detail: "Fox' Blick durch die Windschutzscheibe auf die Tiefgarage und den Bildschirm in der Mitte." },
+    { id: "scene-car", name: "Im Auto", detail: "Fox' Blick auf den Bildschirm in der Mitte und den Türgriff an der linken Tür." },
     { id: "scene-lot", name: "Parkplatz beim Konzern", detail: "Der Parkplatz vor dem Konzern am frühen Morgen." },
     { id: "entrance", name: "Eingang", detail: "Der Eingang zum Konzern mit einem Leser für den Dienstausweis." },
     { id: "labor", name: "Laborantin", detail: "Eine Laborantin auf dem Parkplatz, mit Zigarette in der Pause." },

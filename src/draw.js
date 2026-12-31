@@ -925,6 +925,7 @@ export function drawInspectable(ctx, W, H, id, state) {
         carDest: homeNav ? "home" : "work",
         routeChosen: (id === "car-screen" || homeNav) && state.t % 240 >= 120,
         carPress: press != null && press < commute.PRESS.end ? press : null,
+        carPressId: press != null && press < commute.PRESS.end ? "route" : null,
         coffeeDrunk: true,
       }, 392);
     }
