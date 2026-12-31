@@ -90,17 +90,18 @@ const COAT = "#e7eef2";
 const COAT_DARK = "#c5d0d8";
 const PANTS = "#4a5564";
 const PANTS_DARK = "#3b4552";
-// 60 frames is one second. The drag holds at the lips for a bit over a second and a half.
+// 60 frames is one second. Timing follows the approved playback: chill, raise, drag, lower, wait, puff.
 const SMOKER_HOLD = {
-  chill: 156,
-  raise: 30,
-  drag: 100,
-  lower: 36,
-  wait: 42,
-  puff: 52,
-  finish: 46,
+  chill: 132,
+  raise: 28,
+  drag: 108,
+  lower: 26,
+  wait: 34,
+  puff: 42,
+  finish: 54,
 };
 const WAIST = [24, -76];
+const FLING_HAND = [54, -92];
 
 function mix(a, b, t) {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
@@ -353,8 +354,8 @@ function lotTalkOpen(state) {
 }
 
 function smokerHeadTilt(look, tiltBack) {
-  // Looking at the phone tips the head down. A drag tips it back and up.
-  return look * 0.52 - tiltBack * 0.55;
+  // Looking at the phone bows the head down toward the screen.
+  return look * 0.92 - tiltBack * 0.2;
 }
 
 function smokerMouthFilter(tilt) {
@@ -396,8 +397,8 @@ function foxCigaretteTip(state) {
 function smokeBeat(t, state) {
   const smoke = state?.smoke;
   const phase = smoke?.phase;
-  // Phone sits in front of the chest, close to the body, screen toward his face.
-  const phone = [7, -94];
+  // Left hand holds the phone out in front of the chest, screen toward his face.
+  const phone = [32, -104];
   const rest = [18, -96];
   const pocket = [8, -82];
   const offer = [58, -118];
@@ -449,46 +450,49 @@ function smokeBeat(t, state) {
     flame = (smoke.t || 0) >= 40 && (smoke.t || 0) < 112 ? 1 : 0;
     phoneHand = mix(phone, [8, -108], 0.25);
   } else {
-    // Chill and phone time keep the cigarette at the waist. A drag brings it to the lips.
+    // Chill and phone time keep the cigarette at the waist in the right hand. A drag brings it to the lips.
     const smoker = state?.smoker;
     const beatPhase = smoker?.phase || "chill";
     const beatT = smoker?.t || 0;
     let mouthCig = 0;
     let handCig = beatPhase === "done" || beatPhase === "fling" ? 0 : 1;
-    const dragging = beatPhase === "raise" || beatPhase === "drag" || beatPhase === "lower";
-    look = watchingFox ? 0 : dragging ? 0.15 : 1;
-    tiltBack = beatPhase === "drag" ? 0.42 : 0;
+    look = watchingFox ? 0 : 1;
+    tiltBack = 0;
     const tilt = smokerHeadTilt(look, tiltBack);
     const lips = smokerMouthFilter(tilt);
-    const holdAt = [lips[0] + 8, lips[1] + 4];
+    const holdAt = [lips[0] + 6, lips[1] + 5];
     if (beatPhase === "raise") {
       const k = ease(Math.min(1, beatT / SMOKER_HOLD.raise));
       drag = k;
       dragHand = mix(WAIST, holdAt, k);
-      if (k > 0.86) {
+      if (k > 0.82) {
         mouthCig = 1;
         handCig = 0;
         dragHand = holdAt;
       }
     } else if (beatPhase === "drag") {
-      // Cigarette stays between the lips. The hand drops so the seated filter stays visible.
+      // Cigarette stays between the lips. The right hand stays at the mouth for the drag.
       drag = 1;
       mouthCig = 1;
       handCig = 0;
       hold = 1;
-      dragHand = mix(holdAt, WAIST, ease(Math.min(1, beatT / 18)));
+      dragHand = holdAt;
     } else if (beatPhase === "lower") {
       const k = ease(Math.min(1, beatT / SMOKER_HOLD.lower));
       drag = 1 - k;
-      if (k < 0.42) {
+      if (k < 0.38) {
         mouthCig = 1;
         handCig = 0;
-        dragHand = mix(WAIST, holdAt, k / 0.42);
+        dragHand = holdAt;
       } else {
         mouthCig = 0;
         handCig = 1;
-        dragHand = mix(holdAt, WAIST, (k - 0.42) / 0.58);
+        dragHand = mix(holdAt, WAIST, (k - 0.38) / 0.62);
       }
+    } else if (beatPhase === "fling") {
+      const k = ease(Math.min(1, beatT / 16));
+      dragHand = mix(WAIST, FLING_HAND, k);
+      handCig = 0;
     } else {
       dragHand = WAIST;
       cigOut = handCig;
@@ -612,8 +616,8 @@ function drawMouseHead(ctx, blink, beat) {
   } else {
     oval(ctx, 5, -5.6, 5.2, 5.8, "#f4f0e8", 1.5);
     oval(ctx, 17.2, -6.6, 4.7, 5.3, "#f4f0e8", 1.5);
-    oval(ctx, 6.3, down ? -2.4 : up ? -6.4 : -4.6, 1.9, 2.1, INK, 0);
-    oval(ctx, 18.2, down ? -3.4 : up ? -7.2 : -5.6, 1.8, 2, INK, 0);
+    oval(ctx, 6.3, down ? -0.8 : up ? -6.4 : -4.6, 1.9, 2.1, INK, 0);
+    oval(ctx, 18.2, down ? -1.6 : up ? -7.2 : -5.6, 1.8, 2, INK, 0);
     curve(ctx, [0.2, -12.2], [5.4, -14.6], [10.8, -12.4], INK, 1.35);
     curve(ctx, [12.4, -13.2], [16.8, -14.8], [21.2, -12.8], INK, 1.35);
   }
@@ -674,22 +678,19 @@ function drawPack(ctx, x, y, stick) {
 function drawPhone(ctx, x, y, t) {
   ctx.save();
   ctx.translate(x, y);
-  // Held upright in front of the chest. The back faces the camera and the top tips toward his face.
-  ctx.rotate(-0.38);
-  rect(ctx, -6.6, -13.4, 13.2, 24.4, "#2a3138", 1.4);
-  rect(ctx, -5.5, -12.2, 11, 22, "#3d4650", 0);
-  rect(ctx, -4.6, -10.6, 5.8, 5.6, "#1c2228", 1.05);
-  oval(ctx, -3.1, -9, 1.45, 1.45, "#8aa0ae", 0.7);
-  oval(ctx, -3.1, -9, 0.65, 0.65, "#d5e2ea", 0);
-  oval(ctx, -0.6, -9, 1.25, 1.25, "#6d8492", 0.7);
-  oval(ctx, -0.6, -9, 0.5, 0.5, "#c5d4de", 0);
-  oval(ctx, -1.9, -6.5, 0.65, 0.65, "#e7d27a", 0);
-  ctx.fillStyle = "rgba(255,255,255,0.16)";
-  ctx.fillRect(2.8, -10.2, 1.3, 17.2);
-  const pulse = 0.45 + 0.2 * Math.sin(t / 18);
+  // Held out in front. The screen faces him and tips up toward his bowed look.
+  ctx.rotate(-0.84);
+  rect(ctx, -7.2, -14.2, 14.4, 26.2, "#2a3138", 1.4);
+  rect(ctx, -5.8, -12.6, 11.6, 23, "#1a2830", 0);
+  rect(ctx, -4.8, -11.4, 9.6, 18.6, "#243844", 0);
+  const pulse = 0.35 + 0.18 * Math.sin(t / 18);
   ctx.globalAlpha = pulse;
-  oval(ctx, 3.1, 7.2, 1.05, 1.05, "#9eb0bc", 0);
+  rect(ctx, -3.6, -9.6, 7.2, 2.2, "#7f9aab", 0);
+  rect(ctx, -3.6, -6.2, 5.4, 1.6, "#6d8796", 0);
+  rect(ctx, -3.6, -3.4, 6.4, 1.6, "#6d8796", 0);
   ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(186, 214, 224, 0.22)";
+  ctx.fillRect(-4.4, -11.2, 2.2, 18.2);
   ctx.restore();
 }
 
@@ -753,16 +754,31 @@ function drawMouse(ctx, state) {
     shape(ctx, [[-8, -129], [3, -126], [0, -119], [-10, -125]], COAT_DARK, 1.55);
     shape(ctx, [[13, -128], [5, -126], [10, -119], [14, -125]], COAT_DARK, 1.55);
     oval(ctx, 4, -132, 6.2, 5.2, MOUSE, 1.8);
-    mouseArm(ctx, -9, -118, beat.phoneHand[0] - 1, beat.phoneHand[1] + 8, true);
-    // Chest-height grip. The phone stays in front of the coat, not out by the snout.
+    // Left arm drops the elbow and holds the phone out in front, not folded across the chest.
+    {
+      const hx = beat.phoneHand[0] - 1;
+      const hy = beat.phoneHand[1] + 11;
+      const ex = 20;
+      const ey = -94;
+      noodle(ctx, [2, -116], [ex, ey], [hx, hy], MOUSE, 4.1, 2.1);
+      noodle(ctx, [2, -116], [12, -108], [ex, ey], COAT, 7.1, 2.1);
+      oval(ctx, ex, ey, 3.4, 3.2, COAT, 1.4);
+    }
     drawPhone(ctx, beat.phoneHand[0], beat.phoneHand[1] - 2, state.t);
-    mouseHand(ctx, beat.phoneHand[0] + 1, beat.phoneHand[1] + 8, -0.7);
+    mouseHand(ctx, beat.phoneHand[0] - 1, beat.phoneHand[1] + 11, -0.85);
     drawMouseHead(ctx, blink, beat);
     mouseArm(ctx, 13, -118, beat.dragHand[0], beat.dragHand[1], false);
     if ((beat.handCig || 0) > 0.2) {
       // Filter sits in the fingers while the cigarette is held at the waist.
       drawCigarette(ctx, beat.dragHand[0] + 6, beat.dragHand[1] - 2, 1, -0.42, beat.glow || 0);
-      mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], -0.15);
+    }
+    if ((beat.handCig || 0) > 0.2 || (beat.mouthCig || 0) > 0.45 || beat.hold || state.smoker?.phase === "fling" || state.smoker?.phase === "done") {
+      mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], beat.hold ? -0.55 : -0.15);
+    }
+    if ((beat.mouthCig || 0) > 0.45) {
+      // Keep the seated cigarette and glowing tip visible over the right hand.
+      const lips = smokerMouthFilter(beat.headTilt || 0);
+      drawCigarette(ctx, lips[0], lips[1], 1, 0.26 + (beat.headTilt || 0), beat.glow || 0);
     }
     if (beat.packOut > 0.2 && beat.offerPack < 0.55) drawPack(ctx, beat.dragHand[0] + 4, beat.dragHand[1] - 2, beat.stick > 0.4);
     if (beat.lighter > 0.15 && beat.flame < 1 && beat.lighterAt) drawLighter(ctx, beat.lighterAt[0], beat.lighterAt[1], beat.flame);

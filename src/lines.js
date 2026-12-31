@@ -186,7 +186,7 @@ export function laborBusyLine(state) {
   const phase = state.smoke?.phase;
   if (phase === "smoking" || phase === "toss") return "Du rauchst doch schon.";
   if (phase && phase !== "done") return "Warte. Die eine ist schon draußen.";
-  return "Pause. Die Zigarette bleibt im Mund. Das Handy auch.";
+  return "Pause. Die Zigarette bleibt in der Hand. Das Handy auch.";
 }
 
 export function maraChoices(state) {
@@ -456,7 +456,7 @@ function lotLook(id) {
     car: "Fox' Auto hat sich selbst eingeparkt. Es fährt besser als er und weiß das auch.",
     charger: "Eine Ladesäule. Sie lädt schneller auf als Fox.",
     entrance: "Der Haupteingang. Dahinter sitzt der Empfang, und irgendwo dahinter Fox' Büro.",
-    labor: "Pause. Die Zigarette bleibt im Mund. Das Handy auch.",
+    labor: "Pause. Die Zigarette bleibt in der Hand. Das Handy auch.",
   };
   return lines[id] || "Es ist ein Ding auf dem Parkplatz.";
 }
