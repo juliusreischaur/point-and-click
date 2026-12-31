@@ -3,6 +3,7 @@ import * as home from "./home.js?v=fox-miserable";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=fox-miserable";
 import * as commute from "./commute.js";
+import * as office from "./office.js";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js";
 
 const MORNING_FRAMES = {
@@ -20,6 +21,9 @@ export const WAKE = home.WAKE;
 export const HOME_SPOTS = home.HOME_SPOTS;
 export const HOME_START_X = home.HOME_START_X;
 export const MIRROR = home.MIRROR;
+export const OFFICE_SPOTS = office.OFFICE_SPOTS;
+export const OFFICE_START_X = office.OFFICE_START_X;
+export const LOT_DOOR_X = office.LOT_DOOR_X;
 
 const INK = "#16120e";
 
@@ -73,6 +77,14 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
     commute.drawDrive(ctx, state, c.t);
     return;
   }
+  if (c?.kind === "return") {
+    commute.drawReturn(ctx, state, c.t);
+    return;
+  }
+  if (c?.kind === "up" || c?.kind === "down") {
+    commute.drawRide(ctx, state, c.t, c.kind);
+    return;
+  }
   if (state.scene === "car") {
     commute.drawCarScene(ctx, state, drawLayer);
     drawClickMark(ctx, state);
@@ -80,6 +92,21 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   }
   if (state.scene === "lot") {
     commute.drawLot(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
+    drawClickMark(ctx, state);
+    return;
+  }
+  if (state.scene === "office") {
+    office.drawOffice(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
+    drawClickMark(ctx, state);
+    return;
+  }
+  if (state.scene === "garage") {
+    commute.drawGaragePlay(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
+    drawClickMark(ctx, state);
+    return;
+  }
+  if (state.scene === "hall") {
+    commute.drawHallPlay(ctx, state, drawLayer, () => drawLayer(ctx, state, "nix", (g = ctx) => drawNix(g, state)));
     drawClickMark(ctx, state);
     return;
   }
@@ -807,14 +834,65 @@ export function drawInspectable(ctx, W, H, id, state) {
   const commuteLoop = {
     "commute-leave": ["leave", commute.LEAVE.hall + (state.t % (commute.LEAVE.end - commute.LEAVE.hall))],
     "commute-drive": ["drive", state.t % commute.DRIVE.end],
+    "commute-return": ["return", state.t % commute.RETURN.end],
   }[id];
   const tripShot = commuteShot || commuteLoop;
-  if (tripShot || id === "scene-car" || id === "scene-lot" || id === "car-screen") {
+  if (id === "scene-office") {
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
+    drawScene(ctx, 960, 540, { ...trip, scene: "office", playerX: office.OFFICE_START_X, dressed: true, coffeeDrunk: true }, 392);
+    ctx.restore();
+    return;
+  }
+  if (id === "scene-garage" || id === "scene-hall") {
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
+    drawScene(ctx, 960, 540, { ...trip, scene: id === "scene-garage" ? "garage" : "hall", playerX: id === "scene-garage" ? commute.GARAGE_START_X : commute.HALL_START_X, dressed: true, coffeeDrunk: true }, 392);
+    ctx.restore();
+    return;
+  }
+  if (tripShot || id === "scene-car" || id === "scene-lot" || id === "car-screen" || id === "car-screen-home") {
     ctx.save();
     ctx.scale(W / 960, H / 540);
     if (tripShot) commute.drawCommuteShot(ctx, trip, tripShot[0], tripShot[1]);
-    else if (id === "scene-lot") drawScene(ctx, 960, 540, { ...trip, scene: "lot", playerX: commute.LOT_START_X }, 392);
-    else drawScene(ctx, 960, 540, { ...trip, scene: "car", routeChosen: id === "car-screen" && state.t % 240 >= 120 }, 392);
+    else if (id === "scene-lot") drawScene(ctx, 960, 540, { ...trip, scene: "lot", playerX: commute.LOT_START_X, coffeeDrunk: true }, 392);
+    else {
+      const homeNav = id === "car-screen-home";
+      const press = id === "car-screen" || homeNav ? (state.t % 90) : null;
+      drawScene(ctx, 960, 540, {
+        ...trip,
+        scene: "car",
+        parkedAt: homeNav ? "lot" : "garage",
+        carDest: homeNav ? "home" : "work",
+        routeChosen: (id === "car-screen" || homeNav) && state.t % 240 >= 120,
+        carPress: press != null && press < commute.PRESS.end ? press : null,
+        coffeeDrunk: true,
+      }, 392);
+    }
+    ctx.restore();
+    return;
+  }
+  const officeArt = {
+    "office-window": [280, 136, 1.15, () => office.drawOfficeProp(ctx, "window", state)],
+    "office-cart": [230, 300, 0.9, () => office.drawOfficeProp(ctx, "cart", state)],
+    "office-desk": [476, 270, 1.05, () => { office.drawOfficeProp(ctx, "desk", state); office.drawOfficeProp(ctx, "coffee", state); }],
+    "office-coffee": [518, 236, 2.4, () => office.drawOfficeProp(ctx, "coffee", state)],
+    "office-overalls": [636, 180, 1.3, () => office.drawOfficeProp(ctx, "overalls", state)],
+    "office-shoes": [640, 312, 2, () => office.drawOfficeProp(ctx, "shoes", state)],
+    "office-keypad": [882, 219, 3.2, () => office.drawOfficeProp(ctx, "keypad", state)],
+    "office-door": [803, 219, 0.85, () => office.drawOfficeProp(ctx, "door", state)],
+  }[id];
+  if (officeArt) {
+    const [cx, cy, scale, draw] = officeArt;
+    ctx.fillStyle = "#ddd9ce";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#b8b4aa";
+    ctx.fillRect(0, H - 40, W, 40);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-cx, -cy);
+    draw();
     ctx.restore();
     return;
   }
@@ -824,6 +902,7 @@ export function drawInspectable(ctx, W, H, id, state) {
     "car-door": [0, -90, 0.8, () => drawCar(ctx, 0, 0, { t: state.t, driver: true, lights: true, door: Math.sin((state.t % 120) / 120 * Math.PI) })],
     elevator: [0, -10, 0.7, () => commute.drawElevator(ctx, -75, -105, 150, 210, 0.35, "-1")],
     entrance: [795, 205, 0.9, () => commute.drawEntrance(ctx, state)],
+    janitor: [655, 220, 1.15, () => commute.drawJanitorDoor(ctx, state)],
     charger: [595, 285, 1.3, () => commute.drawCharger(ctx, state)],
   }[id];
   if (commuteArt) {

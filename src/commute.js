@@ -60,17 +60,88 @@ export const DRIVE_SOUNDS = [
 ];
 
 export const LOT_START_X = 470;
+export const LOT_DOOR_X = 652;
+export const GARAGE_START_X = 470;
+export const HALL_START_X = 620;
+
+export const RETURN = {
+  leaveLot: 0,
+  traffic: 150,
+  ramp: 400,
+  garage: 520,
+  parked: 660,
+  doorOpen: 680,
+  stepOut: 710,
+  doorShut: 760,
+  end: 800,
+};
+
+export const RIDE = {
+  hall: 40,
+  hallOpen: 70,
+  hallIn: 100,
+  hallShut: 140,
+  lift: 170,
+  liftMove: 190,
+  liftStop: 320,
+  garage: 350,
+  garageOpen: 370,
+  garageOut: 400,
+  end: 470,
+};
+
+export const RETURN_SOUNDS = [
+  [10, "motor"],
+  [RETURN.traffic, "motor"],
+  [RETURN.traffic + 120, "motor"],
+  [RETURN.ramp, "motor"],
+  [RETURN.garage, "motor"],
+  [RETURN.parked, "chime"],
+  [RETURN.doorOpen, "door"],
+  [RETURN.stepOut + 24, "footstep"],
+  [RETURN.stepOut + 48, "footstep"],
+  [RETURN.doorShut + 16, "door"],
+];
+
+export const RIDE_SOUNDS = [
+  [RIDE.hallOpen, "elevator"],
+  [RIDE.hallShut, "door"],
+  [RIDE.liftMove, "motor"],
+  [RIDE.liftStop, "elevator"],
+  [RIDE.garageOpen, "door"],
+];
+
+export const PRESS = { reach: 14, down: 22, hold: 42, end: 54 };
 
 const SCREEN = { x: 430, y: 262, w: 330, h: 236 };
 export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 477, y: 411, w: 236, h: 60 };
+export const HOME_BUTTON = { id: "route", name: "Zuhause", x: 477, y: 411, w: 236, h: 60 };
 export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 477, y: 411, w: 236, h: 60 };
+
+export function carButton(state) {
+  if (state.routeChosen) return START_BUTTON;
+  return state.carDest === "home" ? HOME_BUTTON : ROUTE_BUTTON;
+}
 
 const LOT_CAR = { x: 250, y: 362, scale: 0.95 };
 
 export const LOT_SPOTS = [
   { id: "car", name: "Auto", x: 86, y: 196, w: 330, h: 166, approach: LOT_START_X },
   { id: "charger", name: "Ladesäule", x: 560, y: 222, w: 56, h: 128, approach: 520 },
+  { id: "janitor", name: "Hausmeistertür", x: 616, y: 148, w: 78, h: 168, approach: LOT_DOOR_X },
   { id: "entrance", name: "Eingang", x: 700, y: 120, w: 170, h: 180, approach: 760 },
+];
+
+export const GARAGE_SPOTS = [
+  { id: "elevator", name: "Aufzug", x: 78, y: 98, w: 174, h: 230, approach: 180 },
+  { id: "car", name: "Auto", x: 360, y: 250, w: 360, h: 160, approach: GARAGE_START_X },
+  { id: "ramp", name: "Ausfahrt", x: 800, y: 110, w: 150, h: 210, approach: 760 },
+];
+
+export const HALL_SPOTS = [
+  { id: "door", name: "Wohnungstür", x: 324, y: 114, w: 104, h: 220, approach: 376 },
+  { id: "board", name: "Schwarzes Brett", x: 448, y: 146, w: 78, h: 64, approach: 500 },
+  { id: "elevator", name: "Aufzug", x: 588, y: 108, w: 174, h: 230, approach: 660 },
 ];
 
 const OTHER_CARS = [
@@ -228,6 +299,7 @@ function fox(ctx, state, x, y, extra = {}) {
       t: state.t,
       scene: "home",
       dressed: true,
+      coffeeDrunk: Boolean(state.coffeeDrunk),
       playerX: 0,
       playerY: 0,
       facing: 1,
@@ -506,7 +578,7 @@ function drawLift(ctx, state, t) {
     ctx.fillStyle = vgrad(ctx, H - ly - 40, H - ly + 40, [[0, "rgba(255,240,210,0)"], [0.5, "rgba(255,240,210,0.12)"], [1, "rgba(255,240,210,0)"]]);
     ctx.fillRect(0, H - ly - 40, W, 80);
   }
-  fox(ctx, state, 470, 470, { scale: 1.45, nixFacesPlayer: true, mood: "groggy" });
+  fox(ctx, state, 470, 470, { scale: 1.45, nixFacesPlayer: true, mood: state.coffeeDrunk ? "alert" : "groggy" });
   light(ctx, "lift", "#9a98aa", [[480, 40, 520, "rgba(255,240,214,1)"]]);
   ctx.restore();
 }
@@ -612,6 +684,23 @@ function drawGarage(ctx, state, t) {
 }
 
 // ---------- car interior (Fox's view) ----------
+
+function drawLotWindscreen(ctx) {
+  bg(() => {
+    dawnSky(ctx, 210, 0.7);
+    skyline(ctx, 210, 31, "#6a7294", 0.08, W, 70);
+    rect(ctx, 280, 70, 680, 180, "#aeb4bc", 2.5);
+    for (let r = 0; r < 4; r++) {
+      rect(ctx, 300, 82 + r * 28, 640, 16, "#6c7890", 1.4);
+    }
+    rect(ctx, 620, 128, 150, 90, "#5a6270", 2.4);
+    rect(ctx, 636, 118, 118, 14, "#c8ccd2", 2);
+    rect(ctx, 500, 150, 52, 70, "#6e7680", 2);
+    rect(ctx, 0, 240, W, 100, "#80828a", 0);
+    drawCar(ctx, 180, 292, { scale: 0.42, pale: true });
+    weather(ctx, () => poly(ctx, [[0, 0], [W, 0], [W, 340], [0, 340]]), 0, 0, W, 340, 1);
+  });
+}
 
 function drawWindscreenView(ctx) {
   bg(() => {
@@ -795,13 +884,32 @@ function drawCockpitMess(ctx) {
   line(ctx, [[311, 404], [324, 403]], "rgba(80,70,60,0.35)", 1.6);
 }
 
-function drawFoxPaw(ctx, t) {
+function drawFoxPaw(ctx, t, press = null, button = null) {
   const b = Math.sin(t / 40) * 1.5;
+  if (press == null || !button) {
+    withInk(INK, 1, () => {
+      noodle(ctx, [-10, 580], [30, 540 + b], [70, 520 + b], OVERALL, 34, 3);
+      noodle(ctx, [56, 527 + b], [63, 523 + b], [70, 520 + b], OVERALL_DARK, 36, 0);
+      oval(ctx, 88, 512 + b, 22, 17, "#4a3a32", 3, -0.3);
+      oval(ctx, 100, 524 + b, 8, 6, "#4a3a32", 2.5);
+    });
+    return;
+  }
+  const tx = button.x + button.w * 0.5;
+  const ty = button.y + button.h * 0.48;
+  const reach = ease(press / PRESS.reach);
+  const down = ease((press - PRESS.reach) / 8);
+  const back = ease((press - PRESS.hold) / (PRESS.end - PRESS.hold));
+  const k = reach * (1 - back);
+  const hx = lerp(100, tx, k);
+  const hy = lerp(524 + b, ty + down * (1 - back) * 8, k);
+  const ex = lerp(40, hx - 70, k);
+  const ey = lerp(545, hy + 36, k);
   withInk(INK, 1, () => {
-    noodle(ctx, [-10, 580], [30, 540 + b], [70, 520 + b], OVERALL, 34, 3);
-    noodle(ctx, [56, 527 + b], [63, 523 + b], [70, 520 + b], OVERALL_DARK, 36, 0);
-    oval(ctx, 88, 512 + b, 22, 17, "#4a3a32", 3, -0.3);
-    oval(ctx, 100, 524 + b, 8, 6, "#4a3a32", 2.5);
+    noodle(ctx, [-8, 590], [ex, ey], [hx - 16, hy + 10], OVERALL, 28, 3);
+    noodle(ctx, [hx - 34, hy + 16], [hx - 24, hy + 12], [hx - 16, hy + 10], OVERALL_DARK, 30, 0);
+    oval(ctx, hx - 8, hy + 4, 20, 15, "#4a3a32", 3, -0.15);
+    oval(ctx, hx + 4, hy - 2, 8, 6, "#4a3a32", 2.4);
   });
 }
 
@@ -831,28 +939,29 @@ function drawMap(ctx, x, y, w, h, chosen, t) {
   ctx.restore();
 }
 
-export function drawScreenButton(ctx, b, label, icon, t, glowing = true) {
+export function drawScreenButton(ctx, b, label, icon, t, glowing = true, pressed = 0) {
   const pulse = 0.5 + 0.5 * Math.sin(t / 12);
+  const inset = pressed * 3;
   if (glowing) {
     ctx.save();
     ctx.shadowColor = `rgba(127,240,220,${0.6 + 0.4 * pulse})`;
     ctx.shadowBlur = (14 + 12 * pulse) * (ctx.getTransform().a || 1);
     ctx.beginPath();
-    ctx.roundRect(b.x, b.y, b.w, b.h, 12);
-    ctx.fillStyle = "#5fd8c4";
+    ctx.roundRect(b.x + inset, b.y + inset, b.w - inset * 2, b.h - inset * 2, 12);
+    ctx.fillStyle = pressed ? "#3eaa9a" : "#5fd8c4";
     ctx.fill();
     ctx.restore();
   }
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(b.x, b.y, b.w, b.h, 12);
-  ctx.fillStyle = vgrad(ctx, b.y, b.y + b.h, [[0, lerpColor("#7fe8d6", "#a8f4e6", pulse)], [1, "#4cc4b0"]]);
+  ctx.roundRect(b.x + inset, b.y + inset, b.w - inset * 2, b.h - inset * 2, 12);
+  ctx.fillStyle = vgrad(ctx, b.y, b.y + b.h, [[0, lerpColor(pressed ? "#4cc4b0" : "#7fe8d6", "#a8f4e6", pulse)], [1, pressed ? "#2f8f80" : "#4cc4b0"]]);
   ctx.fill();
   ctx.strokeStyle = "#e6fffa";
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.restore();
-  const ix = b.x + 34, iy = b.y + b.h / 2;
+  const ix = b.x + 34, iy = b.y + b.h / 2 + pressed;
   ctx.save();
   ctx.translate(ix, iy);
   ctx.scale(0.82, 0.82);
@@ -864,6 +973,9 @@ export function drawScreenButton(ctx, b, label, icon, t, glowing = true) {
     ctx.strokeStyle = "#1d3a38";
     ctx.lineWidth = 3;
     ctx.strokeRect(-6, -14, 12, 6);
+  } else if (icon === "home") {
+    poly(ctx, [[-14, 2], [0, -12], [14, 2], [10, 2], [10, 14], [-10, 14], [-10, 2]]);
+    ctx.fill();
   } else {
     poly(ctx, [[-9, -13], [13, 0], [-9, 13]]);
     ctx.fill();
@@ -875,6 +987,10 @@ export function drawScreenButton(ctx, b, label, icon, t, glowing = true) {
 export function drawCenterScreen(ctx, state, layer = null) {
   const { x, y, w, h } = SCREEN;
   const chosen = Boolean(state.routeChosen);
+  const home = state.carDest === "home";
+  const pressed = state.carPress != null && state.carPress >= PRESS.reach && state.carPress < PRESS.hold
+    ? ease((state.carPress - PRESS.reach) / 6) * (1 - ease((state.carPress - PRESS.down) / 8))
+    : 0;
   prop(() => {
     rr(ctx, x - 10, y - 10, w + 20, h + 20, 18, "#1e2024", 3.5);
   });
@@ -885,19 +1001,21 @@ export function drawCenterScreen(ctx, state, layer = null) {
   text(ctx, "6:52", x + w - 22, y + 22, 14, "#8aa0b0", "right");
   drawMap(ctx, x + 22, y + 40, w - 44, 70, chosen, state.t);
   if (chosen) {
-    text(ctx, "Ziel: Arbeit  ·  18 Min.", x + 22, y + 126, 15, "#7fe0d0");
+    text(ctx, home ? "Ziel: Zuhause  ·  16 Min." : "Ziel: Arbeit  ·  18 Min.", x + 22, y + 126, 15, "#7fe0d0");
   } else {
-    text(ctx, "Vorschlag für deine Route", x + 22, y + 126, 15, "#a8b8c4");
+    text(ctx, home ? "Wohin soll es gehen?" : "Vorschlag für deine Route", x + 22, y + 126, 15, "#a8b8c4");
   }
   ctx.restore();
-  const b = chosen ? START_BUTTON : ROUTE_BUTTON;
-  const draw = (c = ctx) => drawScreenButton(c, b, b.name, chosen ? "go" : "work", state.t);
+  const b = carButton(state);
+  const icon = chosen ? "go" : home ? "home" : "work";
+  const draw = (c = ctx) => drawScreenButton(c, b, b.name, icon, state.t, true, pressed);
   if (layer) layer(ctx, state, b.id, draw);
   else draw();
 }
 
 export function drawCarInterior(ctx, state, layer = null) {
-  cached("windscreen", drawWindscreenView, W, 340, "rgba(220,224,232,0.15)")(ctx);
+  if (state.parkedAt === "lot") cached("windscreen-lot", drawLotWindscreen, W, 340, "rgba(220,224,232,0.15)")(ctx);
+  else cached("windscreen", drawWindscreenView, W, 340, "rgba(220,224,232,0.15)")(ctx);
   cached("dashboard", drawDashboard)(ctx);
   // Smudges on the windscreen.
   ctx.save();
@@ -911,13 +1029,13 @@ export function drawCarInterior(ctx, state, layer = null) {
   poly(ctx, [[200, 30], [300, 30], [180, 300], [80, 300]]);
   ctx.fill();
   ctx.restore();
-  drawFoxPaw(ctx, state.t);
   light(ctx, "interior", "#7a7e96", [
     [480, 120, 420, "rgba(220,230,250,0.8)"],
     [595, 380, 300, "rgba(220,255,250,1)"],
   ]);
   glow(ctx, 595, 380, 220, "127,224,208", 0.12);
   drawCenterScreen(ctx, state, layer);
+  drawFoxPaw(ctx, state.t, state.carPress, state.carPress != null ? carButton(state) : null);
   film(ctx);
 }
 
@@ -1161,8 +1279,8 @@ function drawLotBg(ctx) {
     shape(ctx, [[70, 312], [76, 312], [40, 380], [30, 380]], "#dcdad0", 0);
     shape(ctx, [[430, 312], [436, 312], [434, 380], [424, 380]], "#dcdad0", 0);
     shape(ctx, [[30, 380], [434, 380], [434, 384], [28, 384]], "#dcdad0", 0);
-    // Walkway to the entrance.
-    shape(ctx, [[700, 310], [870, 310], [930, 390], [730, 390]], "#a09e98", 2);
+    // Walkway to the janitor door and the main entrance.
+    shape(ctx, [[612, 310], [870, 310], [930, 390], [640, 390]], "#a09e98", 2);
     for (const y of [330, 356]) line(ctx, [[lerp(700, 730, (y - 310) / 80), y], [lerp(870, 930, (y - 310) / 80), y]], "rgba(60,60,60,0.25)", 2);
     // Cracks and stains.
     curve(ctx, [600, 460], [640, 450], [680, 470], "rgba(40,40,50,0.25)", 2);
@@ -1181,6 +1299,25 @@ function drawLotBg(ctx) {
     line(ctx, [[520, 300], [520, 120]], "#4a4e58", 6);
     oval(ctx, 536, 120, 14, 5, "#ffe2a8", 2);
   });
+}
+
+export function drawJanitorDoor(ctx, state) {
+  ctx.save();
+  ctx.translate(0, -30);
+  prop(() => {
+    rect(ctx, 616, 168, 78, 162, "#5a6270", 3.2);
+    rect(ctx, 608, 156, 94, 16, "#c8ccd2", 2.6);
+    const g = () => poly(ctx, [[626, 180], [684, 180], [684, 322], [626, 322]]);
+    flat(ctx, g, "#6e7680", 2.4, () => {
+      weather(ctx, g, 626, 180, 58, 142, 0.8);
+      rect(ctx, 634, 188, 42, 22, "#5a6270", 1.6);
+    });
+    line(ctx, [[672, 248], [672, 272]], "#d8dce0", 3.4);
+    rr(ctx, 688, 232, 16, 28, 3, "#2e3238", 2.2);
+    oval(ctx, 696, 242, 3, 3, state.t % 80 < 40 ? "#7fe0d0" : "#4f8a82", 0);
+    text(ctx, "HAUSMEISTER", 655, 164, 8, "#3a3e48", "center");
+  });
+  ctx.restore();
 }
 
 export function drawEntrance(ctx, state) {
@@ -1229,6 +1366,7 @@ function lotLight(ctx, nearby) {
 function drawLotScene(ctx, state, layer, carOpts, drawPlayer) {
   cached("lot", drawLotBg, W, H, "rgba(236,232,236,0.22)")(ctx);
   layer(ctx, state, "entrance", (c = ctx) => drawEntrance(c, state));
+  layer(ctx, state, "janitor", (c = ctx) => drawJanitorDoor(c, state));
   layer(ctx, state, "charger", (c = ctx) => drawCharger(c, state));
   layer(ctx, state, "car", (c = ctx) => drawCar(c, carOpts.x ?? LOT_CAR.x, carOpts.y ?? LOT_CAR.y, { scale: LOT_CAR.scale, t: state.t, ...carOpts }));
   drawPlayer();
@@ -1330,7 +1468,191 @@ export const COMMUTE_SHOTS = {
   "shot-stepout": ["drive", DRIVE.stepOut + 24],
 };
 
+function drawLeaveLot(ctx, state, t) {
+  const k = clamp01(t / RETURN.traffic);
+  cached("lot", drawLotBg, W, H, "rgba(236,232,236,0.22)")(ctx);
+  drawEntrance(ctx, state);
+  drawJanitorDoor(ctx, state);
+  drawCharger(ctx, state);
+  const cx = lerp(LOT_CAR.x, 1180, ease(k) * ease(k));
+  drawCar(ctx, cx, LOT_CAR.y, { scale: LOT_CAR.scale, driver: true, lights: true, spin: cx / 28, t: state.t });
+  lotLight(ctx, null);
+}
+
+function drawHomeRamp(ctx, state, t) {
+  const k = clamp01((t - RETURN.ramp) / (RETURN.garage - RETURN.ramp));
+  cached("ramp", drawRampBg, W, H, "rgba(220,220,236,0.15)")(ctx);
+  const down = ease(k);
+  const cx = lerp(980, 300, down);
+  const cy = lerp(400, 300, down);
+  const sc = lerp(0.95, 0.55, down);
+  ctx.save();
+  if (cy < 372) {
+    ctx.beginPath();
+    ctx.rect(110, 196, 340, 134);
+    ctx.rect(0, 330, W, 210);
+    ctx.clip();
+  }
+  drawCar(ctx, cx, cy, { scale: sc, driver: true, lights: true, spin: cx / 28, t: state.t, tilt: 0.05 * Math.sin(down * Math.PI) });
+  ctx.restore();
+  light(ctx, "ramp", "#8e90b0", [
+    [800, 160, 260, "rgba(255,226,180,0.9)"],
+    [480, 300, 600, "rgba(240,210,210,0.5)", 0.5],
+  ]);
+}
+
+function drawParkHome(ctx, state, t) {
+  const C = GARAGE_CAR;
+  const k = clamp01((t - RETURN.garage) / (RETURN.parked - RETURN.garage));
+  cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+  drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1");
+  const cx = lerp(1180, C.x, ease(k));
+  const door = ease((t - RETURN.doorOpen) / 22) * (1 - ease((t - RETURN.doorShut) / 22));
+  const out = clamp01((t - RETURN.stepOut) / (RETURN.doorShut + 16 - RETURN.stepOut));
+  const inside = t < RETURN.stepOut + 8;
+  drawCar(ctx, cx, C.y, { scale: C.scale, door, driver: inside, lights: t < RETURN.parked + 40, spin: cx / 28, t: state.t, deferDoor: true });
+  if (!inside) {
+    const rise = ease(out / 0.4);
+    const walk = ease((out - 0.3) / 0.7);
+    const fx = lerp(C.x + 20, GARAGE_START_X, walk);
+    const fy = lerp(352, 392, rise);
+    fox(ctx, state, fx, fy, { scale: lerp(0.78, 1, rise), walking: out < 1 });
+  }
+  drawCarDoor(ctx, cx, C.y, { scale: C.scale, door });
+  garageLight(ctx);
+}
+
+export function drawReturn(ctx, state, t) {
+  const R = RETURN;
+  if (t < R.traffic) drawLeaveLot(ctx, state, t);
+  else if (t < R.ramp) {
+    const mapped = DRIVE.traffic + ((t - R.traffic) / (R.ramp - R.traffic)) * (DRIVE.lot - DRIVE.traffic);
+    drawTraffic(ctx, state, mapped);
+  } else if (t < R.garage) drawHomeRamp(ctx, state, t);
+  else drawParkHome(ctx, state, t);
+  film(ctx);
+  bars(ctx, ease(t / 20) * (1 - ease((t - (R.end - 24)) / 24)));
+  fade(ctx, Math.max(cutFade(t, [R.traffic, R.ramp, R.garage]), 1 - clamp01(t / 12)));
+}
+
+function drawRideUp(ctx, state, t) {
+  const R = RIDE;
+  if (t < R.lift) {
+    const open = ease((t - R.hallOpen) / 22) * (1 - ease((t - R.hallShut) / 24));
+    const walk = clamp01((t - R.hall) / (R.hallOpen + 16 - R.hall));
+    const step = ease((t - R.hallIn) / 30);
+    cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+    const fx = lerp(lerp(GARAGE_START_X, 180, walk), 165, step);
+    const fy = lerp(392, 322, step);
+    const inside = fy <= GARAGE_LIFT.y + GARAGE_LIFT.h;
+    const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(1, 0.86, step), walking: walk < 1 || (step > 0 && step < 1) });
+    drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
+    if (!inside) drawF();
+    drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
+    garageLight(ctx);
+    return;
+  }
+  if (t < R.garage) {
+    const k = clamp01((t - R.liftMove) / (R.liftStop - R.liftMove));
+    const moving = k > 0 && k < 1;
+    const shake = moving ? Math.sin(t * 1.3) * 0.8 : 0;
+    ctx.save();
+    ctx.translate(shake, 0);
+    camera(ctx, 480, 270, 1.04);
+    cached("lift", drawLiftBg, W, H, "rgba(240,236,230,0.2)")(ctx);
+    const floors = ["-1", "EG", "1", "2", "3", "4"];
+    const idx = Math.min(floors.length - 1, Math.floor(k * (floors.length - 1) + 0.0001));
+    prop(() => {
+      rr(ctx, 620, 96, 110, 64, 8, "#2e3238", 3);
+      text(ctx, floors[idx], 690, 128, 28, "#ffb85a", "center");
+    });
+    fox(ctx, state, 470, 470, { scale: 1.45, nixFacesPlayer: true, mood: state.coffeeDrunk ? "alert" : "groggy" });
+    light(ctx, "lift", "#9a98aa", [[480, 40, 520, "rgba(255,240,214,1)"]]);
+    ctx.restore();
+    return;
+  }
+  const open = ease((t - R.garageOpen) / 22);
+  const out = ease((t - R.garageOut) / 28);
+  cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
+  const fx = lerp(675, HALL_START_X, out);
+  const fy = lerp(322, 392, out);
+  const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
+  const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), walking: out < 1 });
+  drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, open, "4", inside ? drawF : null);
+  if (!inside) drawF();
+  light(ctx, "hall", "#8a8aa4", [
+    [280, 60, 320, "rgba(255,236,200,0.9)"],
+    [680, 60, 340, "rgba(255,236,200,0.95)"],
+  ]);
+}
+
+function drawRideDown(ctx, state, t) {
+  const R = RIDE;
+  if (t < R.lift) {
+    const open = ease((t - R.hallOpen) / 22) * (1 - ease((t - R.hallShut) / 24));
+    const walk = clamp01((t - R.hall) / (R.hallOpen + 16 - R.hall));
+    const step = ease((t - R.hallIn) / 30);
+    cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
+    const fx = lerp(lerp(HALL_START_X, 600, walk), 675, step);
+    const fy = lerp(392, 322, step);
+    const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
+    const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(1, 0.86, step), walking: walk < 1 || (step > 0 && step < 1) });
+    drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, open, "4", inside ? drawF : null);
+    if (!inside) drawF();
+    light(ctx, "hall", "#8a8aa4", [
+      [280, 60, 320, "rgba(255,236,200,0.9)"],
+      [680, 60, 340, "rgba(255,236,200,0.95)"],
+    ]);
+    return;
+  }
+  if (t < R.garage) {
+    drawLift(ctx, state, LEAVE.lift + (t - R.lift));
+    return;
+  }
+  const open = ease((t - R.garageOpen) / 22);
+  const out = ease((t - R.garageOut) / 28);
+  cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+  const fx = lerp(165, GARAGE_START_X, out);
+  const fy = lerp(322, 392, out);
+  const inside = fy <= GARAGE_LIFT.y + GARAGE_LIFT.h;
+  const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), walking: out < 1 });
+  drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
+  if (!inside) drawF();
+  drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
+  garageLight(ctx);
+}
+
+export function drawRide(ctx, state, t, dir) {
+  if (dir === "up") drawRideUp(ctx, state, t);
+  else drawRideDown(ctx, state, t);
+  film(ctx);
+  fade(ctx, Math.max(cutFade(t, [RIDE.lift, RIDE.garage]), 1 - clamp01(t / 10), clamp01((t - (RIDE.end - 10)) / 10)));
+}
+
+export function drawGaragePlay(ctx, state, layer, drawPlayer) {
+  cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
+  layer(ctx, state, "elevator", (c = ctx) => drawElevator(c, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1"));
+  layer(ctx, state, "car", (c = ctx) => drawCar(c, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t }));
+  drawPlayer();
+  garageLight(ctx);
+  film(ctx);
+}
+
+export function drawHallPlay(ctx, state, layer, drawPlayer) {
+  cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
+  layer(ctx, state, "elevator", (c = ctx) => drawElevator(c, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, 0, "4"));
+  drawPlayer();
+  light(ctx, "hall", "#8a8aa4", [
+    [280, 60, 320, "rgba(255,236,200,0.9)"],
+    [680, 60, 340, "rgba(255,236,200,0.95)"],
+    [480, 420, 400, "rgba(220,210,200,0.4)", 0.4],
+  ]);
+  film(ctx);
+}
+
 export function drawCommuteShot(ctx, state, kind, t) {
   if (kind === "leave") drawLeave(ctx, state, t);
+  else if (kind === "return") drawReturn(ctx, state, t);
+  else if (kind === "up" || kind === "down") drawRide(ctx, state, t, kind);
   else drawDrive(ctx, state, t);
 }

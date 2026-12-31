@@ -1,8 +1,25 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X } from "./draw.js?v=fox-miserable";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=fox-miserable";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
 import { DRESS, SHOE_X } from "./dressing.js?v=fox-miserable";
 import { LAMP, REACH } from "./morning-light.js";
-import { DRIVE, DRIVE_SOUNDS, LEAVE, LEAVE_SOUNDS, LOT_SPOTS, LOT_START_X, ROUTE_BUTTON, START_BUTTON } from "./commute.js";
+import {
+  DRIVE,
+  DRIVE_SOUNDS,
+  GARAGE_SPOTS,
+  GARAGE_START_X,
+  HALL_SPOTS,
+  HALL_START_X,
+  LEAVE,
+  LEAVE_SOUNDS,
+  LOT_SPOTS,
+  LOT_START_X,
+  PRESS,
+  RETURN,
+  RETURN_SOUNDS,
+  RIDE,
+  RIDE_SOUNDS,
+  carButton,
+} from "./commute.js";
 import {
   audioState,
   debugAudio,
@@ -31,9 +48,16 @@ import {
   homeDoorAlready,
   homeDoorLocked,
   homeDoorOpen,
+  garageNothing,
+  garageWalk,
+  hallNothing,
+  hallWalk,
   homeNothing,
   homeWalk,
+  homeWalkAwake,
   lotWalk,
+  officeNothing,
+  officeWalk,
   lampTurnedOff,
   lampTurnedOn,
   mirrorDone,
@@ -108,6 +132,9 @@ const homeHotspots = [
 ];
 
 const lotHotspots = [...LOT_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
+const officeHotspots = [...OFFICE_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
+const garageHotspots = [...GARAGE_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
+const hallHotspots = [...HALL_SPOTS, { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true }];
 
 const firstHotspots = [
   { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
@@ -172,6 +199,10 @@ const state = {
   commute: null,
   routeChosen: false,
   carAt: null,
+  carDest: "work",
+  parkedAt: "garage",
+  carPress: null,
+  carPressId: null,
   selectedItem: null,
   heldItem: null,
   hasTag: false,
@@ -284,7 +315,10 @@ function maraPresent() {
 function sceneHotspots() {
   if (state.scene === "home") return homeHotspots;
   if (state.scene === "lot") return lotHotspots;
-  if (state.scene === "car") return [state.routeChosen ? START_BUTTON : ROUTE_BUTTON];
+  if (state.scene === "office") return officeHotspots;
+  if (state.scene === "garage") return garageHotspots;
+  if (state.scene === "hall") return hallHotspots;
+  if (state.scene === "car") return [carButton(state)];
   if (state.scene === "next") return nextHotspots;
   if (state.scene === "third") return thirdHotspots;
   return firstHotspots;
@@ -494,7 +528,30 @@ function inCutscene() {
 }
 
 function busyAnimating() {
-  return state.drink != null || state.dress != null || state.lampReach != null;
+  return state.drink != null || state.dress != null || state.lampReach != null || state.carPress != null;
+}
+
+function tiredPace() {
+  return !state.coffeeDrunk;
+}
+
+function walkCopy() {
+  if (state.scene === "home") return state.coffeeDrunk ? homeWalkAwake : homeWalk;
+  if (state.scene === "lot") return lotWalk;
+  if (state.scene === "office") return officeWalk;
+  if (state.scene === "garage") return garageWalk;
+  if (state.scene === "hall") return hallWalk;
+  return walkLine();
+}
+
+function emptyCopy() {
+  if (state.scene === "home") return homeNothing;
+  if (state.scene === "office") return officeNothing;
+  if (state.scene === "garage") return garageNothing;
+  if (state.scene === "hall") return hallNothing;
+  if (state.scene === "lot") return homeNothing;
+  if (state.scene === "third") return thirdNothing;
+  return nothingThere;
 }
 
 function openInventory() {
@@ -577,11 +634,12 @@ function sceneSpots() {
       { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192, visible: true },
     ];
   }
-  if (state.scene === "car") return [{ ...(state.routeChosen ? START_BUTTON : ROUTE_BUTTON), visible: true }];
-  if (state.scene === "lot") {
+  if (state.scene === "car") return [{ ...carButton(state), visible: true }];
+  if (state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall") {
+    const spots = state.scene === "lot" ? LOT_SPOTS : state.scene === "office" ? OFFICE_SPOTS : state.scene === "garage" ? GARAGE_SPOTS : HALL_SPOTS;
     return [
       { id: "nix", name: "Fox", x: state.playerX - 24, y: state.playerY - 190, w: 56, h: 192, visible: true },
-      ...LOT_SPOTS.map((spot) => ({ ...spot, visible: true })),
+      ...spots.map((spot) => ({ ...spot, visible: true })),
     ];
   }
   return state.scene === "next"
@@ -808,7 +866,9 @@ function approachX(spot) {
   if (!spot) return state.playerX;
   if (spot.id === "nix") return state.playerX;
   if (spot.id === "mara") return maraTalkX();
-  if (state.scene === "home" || state.scene === "lot") return spot.approach ?? spot.x + spot.w / 2;
+  if (state.scene === "home" || state.scene === "lot" || state.scene === "office" || state.scene === "garage" || state.scene === "hall") {
+    return spot.approach ?? spot.x + spot.w / 2;
+  }
   if (state.scene === "next") {
     if (spot.id === "door") return 140;
     if (spot.id === "clipboard") return 330;
@@ -1018,7 +1078,14 @@ function useOn(spot) {
 
 function hoverLabel(spot) {
   if (!spot) return lastAction;
-  if (state.scene === "car") return spot.id === "route" ? "Route zur Arbeit wählen" : "Fahrt starten";
+  if (state.scene === "car") return spot.id === "route" ? (state.carDest === "home" ? "Route nach Hause wählen" : "Route zur Arbeit wählen") : "Fahrt starten";
+  if (state.scene === "lot" && spot.id === "janitor") return "Ins Hausmeisterbüro gehen";
+  if (state.scene === "lot" && spot.id === "car") return "Ins Auto steigen";
+  if (state.scene === "office" && spot.id === "door") return "Zurück auf den Parkplatz gehen";
+  if (state.scene === "garage" && spot.id === "car") return "Ins Auto steigen";
+  if (state.scene === "garage" && spot.id === "elevator") return "Mit dem Aufzug hochfahren";
+  if (state.scene === "hall" && spot.id === "elevator") return "Mit dem Aufzug runterfahren";
+  if (state.scene === "hall" && spot.id === "door") return "In die Wohnung gehen";
   if (state.scene === "home") {
     if (spot.id === "badge") return "Dienstausweis aufheben";
     if (spot.id === "mirror") return "In den Spiegel schauen";
@@ -1162,47 +1229,191 @@ function startLeaving() {
 }
 
 function pressCarButton(spot) {
-  if (spot.id === "route") {
+  if (state.carPress != null) return;
+  state.carPress = 0;
+  state.carPressId = spot.id;
+  clearHover();
+}
+
+function finishCarPress() {
+  const id = state.carPressId;
+  state.carPress = null;
+  state.carPressId = null;
+  playEffect("chime");
+  if (id === "route") {
     state.routeChosen = true;
-    playEffect("chime");
-    clearHover();
     return;
   }
-  beginCommute("drive");
-  playEffect("chime");
+  beginCommute(state.carDest === "home" ? "return" : "drive");
+}
+
+function updateCarPress(frames) {
+  if (state.carPress == null) return;
+  const before = state.carPress;
+  state.carPress = Math.min(PRESS.end, before + frames);
+  if (before < PRESS.down && state.carPress >= PRESS.down) playEffect("click");
+  if (state.carPress >= PRESS.end) finishCarPress();
 }
 
 function updateCommute(frames) {
   const c = state.commute;
-  const leave = c.kind === "leave";
-  const end = leave ? LEAVE.end : DRIVE.end;
+  const end = c.kind === "leave" ? LEAVE.end : c.kind === "drive" ? DRIVE.end : c.kind === "return" ? RETURN.end : RIDE.end;
+  const sounds = c.kind === "leave" ? LEAVE_SOUNDS : c.kind === "drive" ? DRIVE_SOUNDS : c.kind === "return" ? RETURN_SOUNDS : RIDE_SOUNDS;
   const before = c.t;
   c.t = Math.min(end, before + frames);
-  for (const [at, sound] of leave ? LEAVE_SOUNDS : DRIVE_SOUNDS) {
+  for (const [at, sound] of sounds) {
     if (before < at && c.t >= at) playEffect(sound);
   }
   if (c.t < end) return;
+  const kind = c.kind;
   state.commute = null;
   canvas.style.cursor = "crosshair";
-  if (leave) {
+  if (kind === "leave") {
     state.scene = "car";
     state.carAt = state.t;
+    state.carDest = "work";
+    state.parkedAt = "garage";
+    state.routeChosen = false;
     canvas.setAttribute("aria-label", "Im Auto");
     return;
   }
-  state.scene = "lot";
-  state.playerX = LOT_START_X;
-  state.targetX = LOT_START_X;
+  if (kind === "drive") {
+    state.scene = "lot";
+    state.playerX = LOT_START_X;
+    state.targetX = LOT_START_X;
+    state.playerY = FLOOR_Y;
+    state.facing = 1;
+    state.dressed = true;
+    inventoryBtn.hidden = false;
+    setIndoors(false);
+    canvas.setAttribute("aria-label", "Parkplatz beim Konzern");
+    return;
+  }
+  if (kind === "return") {
+    enterGarage();
+    return;
+  }
+  if (kind === "up") {
+    enterHall();
+    return;
+  }
+  enterGarage();
+}
+
+function placeFox(x, facing = 1) {
+  state.playerX = x;
+  state.targetX = x;
   state.playerY = FLOOR_Y;
-  state.facing = 1;
-  inventoryBtn.hidden = false;
+  state.facing = facing;
+  state.walking = false;
+  state.hover = null;
+  state.hoverBox = null;
+  clearPendingWalk();
+  holdSceneChange = false;
+  clearSceneText();
+}
+
+function enterOffice() {
+  state.scene = "office";
+  placeFox(OFFICE_START_X, -1);
+  setIndoors(true);
+  playEffect("door");
+  canvas.setAttribute("aria-label", "Hausmeisterbüro");
+}
+
+function leaveOffice() {
+  state.scene = "lot";
+  placeFox(LOT_DOOR_X, 1);
+  setIndoors(false);
+  playEffect("door");
   canvas.setAttribute("aria-label", "Parkplatz beim Konzern");
+}
+
+function enterCar(dest, parkedAt) {
+  state.scene = "car";
+  state.carDest = dest;
+  state.parkedAt = parkedAt;
+  state.routeChosen = false;
+  state.carPress = null;
+  state.carAt = state.t;
+  state.walking = false;
+  inventoryBtn.hidden = true;
+  setIndoors(true);
+  playEffect("door");
+  clearSceneText();
+  canvas.setAttribute("aria-label", "Im Auto");
+}
+
+function enterGarage() {
+  state.scene = "garage";
+  placeFox(GARAGE_START_X, -1);
+  state.dressed = true;
+  inventoryBtn.hidden = false;
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Tiefgarage");
+}
+
+function enterHall() {
+  state.scene = "hall";
+  placeFox(HALL_START_X, -1);
+  inventoryBtn.hidden = false;
+  setIndoors(true);
+  canvas.setAttribute("aria-label", "Hausflur");
+}
+
+function enterHomeFromHall() {
+  state.scene = "home";
+  state.wake = null;
+  state.exitOpen = false;
+  placeFox(700, -1);
+  inventoryBtn.hidden = false;
+  setIndoors(true);
+  playEffect("door");
+  canvas.setAttribute("aria-label", "Schlafzimmer");
+}
+
+function beginRide(dir) {
+  state.commute = { kind: dir, t: 0 };
+  state.walking = false;
+  inventoryBtn.hidden = true;
+  clearPendingWalk();
+  closeInventory();
+  clearSceneText();
+  clearHover();
 }
 
 function performSpot(spot) {
   if (!spot) return;
   if (state.scene === "home") {
     performHomeSpot(spot);
+    return;
+  }
+  if (state.scene === "lot" && spot.id === "janitor") {
+    enterOffice();
+    return;
+  }
+  if (state.scene === "lot" && spot.id === "car") {
+    enterCar("home", "lot");
+    return;
+  }
+  if (state.scene === "office" && spot.id === "door") {
+    leaveOffice();
+    return;
+  }
+  if (state.scene === "garage" && spot.id === "car") {
+    enterCar("work", "garage");
+    return;
+  }
+  if (state.scene === "garage" && spot.id === "elevator") {
+    beginRide("up");
+    return;
+  }
+  if (state.scene === "hall" && spot.id === "elevator") {
+    beginRide("down");
+    return;
+  }
+  if (state.scene === "hall" && spot.id === "door") {
+    enterHomeFromHall();
     return;
   }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) {
@@ -1574,10 +1785,10 @@ function onCanvasTap(event) {
       return;
     }
     walkTo(p.x);
-    setAction(state.scene === "home" ? homeWalk : state.scene === "lot" ? lotWalk : walkLine());
+    setAction(walkCopy());
     return;
   }
-  setAction(state.scene === "home" || state.scene === "lot" ? homeNothing : state.scene === "third" ? thirdNothing : nothingThere);
+  setAction(emptyCopy());
 }
 
 canvas.addEventListener("pointerdown", (event) => {
@@ -1766,7 +1977,7 @@ let nextIdle = 0;
 
 function updateScratch(frames) {
   const picking = (state.tagPickup != null && state.tagPickup < 1) || (state.tagPull != null && state.tagPull < 1);
-  if (state.scene !== "home" || state.walking || dialogueActive() || picking) {
+  if (state.coffeeDrunk || state.scene !== "home" || state.walking || dialogueActive() || picking) {
     state.scratch = null;
     idleFor = 0;
     return;
@@ -1797,6 +2008,10 @@ function updateMirror(frames) {
 }
 
 function update(frames) {
+  if (state.carPress != null) {
+    updateCarPress(frames);
+    return;
+  }
   if (state.commute) {
     updateCommute(frames);
     return;
@@ -1837,7 +2052,7 @@ function update(frames) {
   }
   if (state.walking) {
     const dx = state.targetX - state.playerX;
-    const slow = state.scene === "home" || state.scene === "lot";
+    const slow = tiredPace();
     const step = (slow ? 1.9 : 3.4) * frames;
     if (performance.now() >= nextStepAt) {
       playEffect("footstep");
@@ -1901,6 +2116,9 @@ window.__firstSceneState = () => ({
   exitOpen: state.exitOpen,
   commute: state.commute ? { ...state.commute } : null,
   routeChosen: state.routeChosen,
+  carDest: state.carDest,
+  parkedAt: state.parkedAt,
+  carPress: state.carPress,
   selectedItem: state.selectedItem,
   heldItem: state.heldItem,
   inventoryOpen: !inventoryView.hidden,

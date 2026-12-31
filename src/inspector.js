@@ -40,7 +40,7 @@ function card(item, animate) {
   wrap.className = "card";
   const canvas = document.createElement("canvas");
   const wide = item.id.startsWith("shot-") || item.id.startsWith("frame-cup-") || item.id === "fox-wake" || item.id === "fox-coffee" || item.id === "fox-dress" || item.id.startsWith("commute-") || item.id === "car-screen";
-  const fullScene = item.id === "scene-home" || item.id === "scene-first" || item.id === "scene-next" || item.id === "scene-third" || item.id === "scene-car" || item.id === "scene-lot";
+  const fullScene = item.id === "scene-home" || item.id === "scene-first" || item.id === "scene-next" || item.id === "scene-third" || item.id === "scene-car" || item.id === "scene-lot" || item.id === "scene-office" || item.id === "scene-garage" || item.id === "scene-hall";
   canvas.width = fullScene ? 960 : wide ? 480 : 320;
   canvas.height = fullScene ? 540 : wide ? 270 : 220;
   canvas.setAttribute("aria-label", item.name);
@@ -123,6 +123,7 @@ fillGroup("homeScene", false);
 fillGroup("cutscene", false);
 fillGroup("morning", false);
 fillGroup("commute", false);
+fillGroup("officeScene", false);
 fillGroup("firstScene", false);
 fillGroup("nextScene", false);
 fillGroup("thirdScene", false);
@@ -136,6 +137,7 @@ window.__assetInspector = () => ({
   cutscene: assetCatalog.cutscene.map((item) => item.id),
   morning: assetCatalog.morning.map((item) => item.id),
   commute: assetCatalog.commute.map((item) => item.id),
+  officeScene: assetCatalog.officeScene.map((item) => item.id),
   homeScene: assetCatalog.homeScene.map((item) => item.id),
   firstScene: assetCatalog.firstScene.map((item) => item.id),
   nextScene: assetCatalog.nextScene.map((item) => item.id),

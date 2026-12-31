@@ -9,6 +9,9 @@ export function holdingTag(state) {
 export function lookLine(id, state) {
   if (state.scene === "home") return homeLook(id, state);
   if (state.scene === "lot") return lotLook(id);
+  if (state.scene === "office") return officeLook(id);
+  if (state.scene === "garage") return garageLook(id);
+  if (state.scene === "hall") return hallLook(id);
   if (state.scene === "third") return thirdLook(id);
   if (state.scene === "next") return nextLook(id);
   const lines = {
@@ -32,6 +35,9 @@ export function lookLine(id, state) {
 export function talkLine(id, state) {
   if (state.scene === "home") return homeTalk(id, state);
   if (state.scene === "lot") return id === "nix" ? "Fox: Da wären wir. Ein neuer Tag voller strategischer Wischmopp-Einsätze." : "Keine Antwort.";
+  if (state.scene === "office") return id === "nix" ? "Fox: Mein Reich. Na ja. Der Raum mit dem Putzwagen." : "Keine Antwort.";
+  if (state.scene === "garage") return id === "nix" ? "Fox: Wieder unten. Das Auto steht. Ich auch. Irgendwie." : "Keine Antwort.";
+  if (state.scene === "hall") return id === "nix" ? "Fox: Vierter Stock. Die Tür kennt mich. Leider." : "Keine Antwort.";
   if (state.scene === "third") return thirdTalk(id);
   if (state.scene === "next") return nextTalk(id);
   if (id === "mara") {
@@ -320,7 +326,14 @@ function thirdUse(id, state) {
 
 export const homeNothing = "Nichts da. Fox schaut trotzdem kurz hin.";
 export const homeWalk = "Du schlurfst durch dein Schlafzimmer.";
-export const lotWalk = "Du schlurfst über den Parkplatz.";
+export const homeWalkAwake = "Du gehst durch dein Schlafzimmer.";
+export const lotWalk = "Du gehst über den Parkplatz.";
+export const officeWalk = "Du gehst durch das Hausmeisterbüro.";
+export const garageWalk = "Du gehst durch die Tiefgarage.";
+export const hallWalk = "Du gehst durch den Hausflur.";
+export const officeNothing = "Nichts da. Fox schaut trotzdem kurz hin.";
+export const garageNothing = "Nichts da. Nur Beton und ein bisschen Öl.";
+export const hallNothing = "Nichts da. Der Flur bleibt ein Flur.";
 export const badgeTaken = "Du hebst deinen Dienstausweis auf. Darauf steht HAUSMEISTER. Fox hätte lieber STRATEGE gelesen.";
 export const badgeTakenStatus = "Dienstausweis in der Hand.";
 export const badgeSelected = "Dienstausweis in der Hand. Du kannst ihn behalten oder in den Rucksack legen.";
@@ -403,7 +416,43 @@ function lotLook(id) {
     nix: "Das ist Fox. Angekommen. Begeistert ist er nicht.",
     car: "Fox' Auto hat sich selbst eingeparkt. Es fährt besser als er und weiß das auch.",
     charger: "Eine Ladesäule. Sie lädt schneller auf als Fox.",
+    janitor: "Die Tür zum Hausmeisterbüro. Ein Schild, ein Schloss, und dahinter sehr wahrscheinlich ein Mopp.",
     entrance: "Der Eingang zum Konzern. Drinnen warten sehr viele Flure auf Fox.",
   };
   return lines[id] || "Es ist ein Ding auf dem Parkplatz.";
+}
+
+function officeLook(id) {
+  const lines = {
+    nix: "Das ist Fox. Im Hausmeisterbüro. Beeindruckt ist er nicht.",
+    window: "Durch das Fenster sieht man den Parkplatz. Das Auto steht noch da. Es hat keinen Termin.",
+    cart: "Ein Putzwagen. Mopp, Eimer, und ein Lappen, der mehr erlebt hat als Fox.",
+    desk: "Ein kleiner Schreibtisch. Der Stapel Zettel hat gewonnen, ohne sich anzustrengen.",
+    coffee: "Kalter Kaffee in einer Tasse. Fox lässt ihn stehen. Heute reicht einer.",
+    overalls: "Ein zweiter Overall hängt am Haken. Er riecht nach Chlor und Feierabend.",
+    shoes: "Ersatzschuhe unter dem Overall. Abgelaufen, aber immer noch schwarz.",
+    keypad: "Das smarte Schloss kennt Fox. Begeistert ist es davon nicht.",
+    door: "Die Tür zurück auf den Parkplatz. Draußen ist es auch nicht besser.",
+  };
+  return lines[id] || "Es ist ein Ding im Hausmeisterbüro.";
+}
+
+function garageLook(id) {
+  const lines = {
+    nix: "Das ist Fox. Wieder in der Tiefgarage. Müde ist er nicht mehr. Begeistert auch nicht.",
+    elevator: "Der Aufzug. Er fährt hoch zu Fox' Wohnung.",
+    car: "Fox' Auto. Es hat ihn hergebracht und würde auch wieder wegfahren.",
+    ramp: "Die Ausfahrt. Draußen liegt die Straße, und irgendwo dahinter der Konzern.",
+  };
+  return lines[id] || "Es ist ein Ding in der Tiefgarage.";
+}
+
+function hallLook(id) {
+  const lines = {
+    nix: "Das ist Fox. Im Hausflur vor seiner Wohnung.",
+    door: "Fox' Wohnungstür. Dahinter wartet das Schlafzimmer.",
+    board: "Ein schwarzes Brett. Zettel von Leuten, die etwas wollen. Fox will vor allem rein.",
+    elevator: "Der Aufzug. Er fährt runter in die Tiefgarage.",
+  };
+  return lines[id] || "Es ist ein Ding im Hausflur.";
 }
