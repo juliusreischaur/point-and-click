@@ -1,4 +1,4 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=reception-typing";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=car-cabin";
 import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke } from "./work.js?v=reception-typing";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
@@ -36,7 +36,8 @@ import {
   UP,
   UP_SOUNDS,
   carButton,
-} from "./commute.js?v=garage-exit";
+  cabinCamera,
+} from "./commute.js?v=car-cabin";
 import {
   audioState,
   debugAudio,
@@ -901,7 +902,7 @@ function canvasPoint(event) {
   const content = canvasContentRect();
   let x = (event.clientX - content.left) / content.scale;
   let y = (event.clientY - content.top) / content.scale;
-  const cam = state.dialogueCam;
+  const cam = state.scene === "car" ? cabinCamera() : state.dialogueCam;
   if (cam && cam.z > 1.01) {
     x = cam.cx + (x - W / 2) / cam.z;
     y = cam.cy + (y - H / 2) / cam.z;

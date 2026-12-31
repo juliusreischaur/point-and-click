@@ -2,7 +2,7 @@ import { drawFox } from "./fox.js?v=smoker-phone";
 import * as home from "./home.js?v=coffee-awake";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=live-check";
-import * as commute from "./commute.js?v=garage-exit";
+import * as commute from "./commute.js?v=car-cabin";
 import * as office from "./office.js?v=live-check";
 import * as work from "./work.js?v=reception-typing";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js?v=coffee-awake";
@@ -147,7 +147,10 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   }
   if (state.scene === "car") {
     commute.drawCarScene(ctx, state, drawLayer);
+    ctx.save();
+    commute.applyCabinCamera(ctx);
     drawClickMark(ctx, state);
+    ctx.restore();
     return;
   }
   if (state.scene === "lot") {

@@ -189,12 +189,16 @@ export const PRESS = { reach: 14, down: 14, hold: 22, end: 34 };
 export const PULL = { reach: 14, hold: 26, open: 46, end: 60 };
 
 // Center screen sits on the receding dash, matching the approved sketch.
-const SCREEN_QUAD = [[549, 211], [714, 213], [715, 324], [547, 323]];
-const SCREEN_BUTTON = [[564, 286], [698, 288], [700, 314], [562, 312]];
-export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 556, y: 282, w: 152, h: 36 };
-export const HOME_BUTTON = { id: "route", name: "Zuhause", x: 556, y: 282, w: 152, h: 36 };
-export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 556, y: 282, w: 152, h: 36 };
+const SCREEN_QUAD = [[478, 156], [792, 160], [796, 358], [474, 354]];
+const SCREEN_BUTTON = [[506, 292], [762, 296], [764, 344], [504, 340]];
+export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 498, y: 286, w: 274, h: 64 };
+export const HOME_BUTTON = { id: "route", name: "Zuhause", x: 498, y: 286, w: 274, h: 64 };
+export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 498, y: 286, w: 274, h: 64 };
 export const DOOR_HANDLE = { id: "exit", name: "Türgriff", x: 164, y: 328, w: 92, h: 80 };
+// Raised cabin view: the knees and legs sit below the frame.
+export const CABIN_CAM = { x: 486, y: 208, z: 1.24 };
+const DOOR_HINGE = [304, 252];
+const DOOR_SWING = 0.15;
 // Softly glowing pull handle on the receding driver door.
 const DOOR_BUTTON = [[196, 336], [228, 332], [230, 398], [198, 402]];
 
@@ -418,6 +422,39 @@ function camera(ctx, x, y, z) {
   ctx.translate(W / 2, H / 2);
   ctx.scale(z, z);
   ctx.translate(-cx, -cy);
+}
+
+export function cabinCamera() {
+  const z = CABIN_CAM.z;
+  const hw = W / 2 / z, hh = H / 2 / z;
+  return {
+    z,
+    cx: Math.max(hw, Math.min(W - hw, CABIN_CAM.x)),
+    cy: Math.max(hh, Math.min(H - hh, CABIN_CAM.y)),
+  };
+}
+
+export function applyCabinCamera(ctx) {
+  const cam = cabinCamera();
+  camera(ctx, cam.cx, cam.cy, cam.z);
+}
+
+function doorSwingAngle(open) {
+  return -open * DOOR_SWING;
+}
+
+function swingDoorPoint(x, y, open) {
+  const a = doorSwingAngle(open);
+  const dx = x - DOOR_HINGE[0];
+  const dy = y - DOOR_HINGE[1];
+  const c = Math.cos(a), s = Math.sin(a);
+  return [DOOR_HINGE[0] + dx * c - dy * s, DOOR_HINGE[1] + dx * s + dy * c];
+}
+
+function applyDoorSwing(ctx, open) {
+  ctx.translate(DOOR_HINGE[0], DOOR_HINGE[1]);
+  ctx.rotate(doorSwingAngle(open));
+  ctx.translate(-DOOR_HINGE[0], -DOOR_HINGE[1]);
 }
 
 // Open on the same framing as the walkable scene, then ease into the ride shot.
@@ -1071,8 +1108,7 @@ function drawDriverDoor(ctx, state, open = 0) {
     ctx.restore();
   }
   ctx.save();
-  ctx.translate(-open * 168, open * 8);
-  ctx.rotate(-open * 0.04);
+  applyDoorSwing(ctx, open);
   prop(() => {
     // Door card is close and tall on the left, then shortens as it runs back to the A-pillar.
     shape(ctx, [[0, 0], [84, 0], [145, 60], [201, 120], [235, 180], [248, 228], [276, 268], [304, 340], [328, H], [0, H]], "#54565a", 2.4);
@@ -1110,6 +1146,10 @@ function drawDriverDoor(ctx, state, open = 0) {
     shape(ctx, [[8, 512], [112, 458], [164, 444], [186, 512], [8, 538]], "#4a4c50", 2);
     shape(ctx, [[20, 520], [118, 470], [154, 460], [148, 478], [18, 530]], "#3a3c40", 0);
   });
+  if (open > 0.02) {
+    // Latch edge of the swinging door, so the gap reads as a hinge rather than a slide.
+    shape(ctx, [[0, 8], [12, 8], [12, H - 4], [0, H - 4]], "#3a3c40", 2);
+  }
   ctx.restore();
 }
 
@@ -1189,8 +1229,11 @@ function drawLeftPaw(ctx, t, pull = null) {
     return;
   }
   const open = ease(clamp01((pull - PULL.hold) / (PULL.open - PULL.hold)));
-  const tx = (DOOR_BUTTON[0][0] + DOOR_BUTTON[2][0]) / 2 - open * 168;
-  const ty = (DOOR_BUTTON[0][1] + DOOR_BUTTON[2][1]) / 2 + open * 8;
+  const [tx, ty] = swingDoorPoint(
+    (DOOR_BUTTON[0][0] + DOOR_BUTTON[2][0]) / 2,
+    (DOOR_BUTTON[0][1] + DOOR_BUTTON[2][1]) / 2,
+    open,
+  );
   const reach = ease(pull / PULL.reach);
   const tug = pull >= PULL.reach ? ease(clamp01((pull - PULL.reach) / (PULL.hold - PULL.reach))) : 0;
   const back = ease(clamp01((pull - PULL.open) / (PULL.end - PULL.open)));
@@ -1213,22 +1256,29 @@ function drawMap(ctx, x, y, w, h, chosen, t) {
   ctx.clip();
   ctx.fillStyle = "#26303c";
   ctx.fillRect(x, y, w, h);
-  for (let i = 0; i < 8; i++) line(ctx, [[x + i * 44, y], [x + i * 44 - 30, y + h]], "#34404e", 5);
-  for (let j = 0; j < 4; j++) line(ctx, [[x, y + 14 + j * 28], [x + w, y + 24 + j * 28]], "#34404e", 5);
-  const route = [[x + 40, y + h - 18], [x + 90, y + h - 30], [x + 110, y + 40], [x + 190, y + 34], [x + 240, y + 20]];
+  const gx = w / 7, gy = h / 4;
+  for (let i = 0; i < 8; i++) line(ctx, [[x + i * gx, y], [x + i * gx - w * 0.12, y + h]], "#34404e", Math.max(4, h * 0.06));
+  for (let j = 0; j < 4; j++) line(ctx, [[x, y + gy * (0.35 + j)], [x + w, y + gy * (0.55 + j)]], "#34404e", Math.max(4, h * 0.06));
+  const route = [
+    [x + w * 0.14, y + h * 0.78],
+    [x + w * 0.34, y + h * 0.64],
+    [x + w * 0.42, y + h * 0.38],
+    [x + w * 0.68, y + h * 0.32],
+    [x + w * 0.86, y + h * 0.2],
+  ];
   if (chosen) {
-    line(ctx, route, "#7fe0d0", 7);
+    line(ctx, route, "#7fe0d0", Math.max(6, h * 0.08));
   } else {
     ctx.setLineDash([6, 6]);
     ctx.lineDashOffset = -t / 3;
-    line(ctx, route, "rgba(127,224,208,0.45)", 4);
+    line(ctx, route, "rgba(127,224,208,0.45)", Math.max(4, h * 0.05));
     ctx.setLineDash([]);
   }
-  oval(ctx, route[0][0], route[0][1], 6, 6, "#e8f4ff", 0);
-  oval(ctx, route[0][0], route[0][1], 3, 3, "#3a8ad8", 0);
+  oval(ctx, route[0][0], route[0][1], 7, 7, "#e8f4ff", 0);
+  oval(ctx, route[0][0], route[0][1], 3.5, 3.5, "#3a8ad8", 0);
   const [ex, ey] = route[route.length - 1];
-  oval(ctx, ex, ey, 7, 7, "#ffb85a", 0);
-  oval(ctx, ex, ey, 2.5, 2.5, "#26303c", 0);
+  oval(ctx, ex, ey, 8, 8, "#ffb85a", 0);
+  oval(ctx, ex, ey, 3, 3, "#26303c", 0);
   ctx.restore();
 }
 
@@ -1299,10 +1349,10 @@ function drawPerspectiveButton(ctx, q, label, icon, t, pressed = 0) {
     quadPoint(q, 0.96, 0.42),
     quadPoint(q, 0.04, 0.42),
   ], pressed ? "#4cc4b0" : "#7fe8d6", 0);
-  const ix = mid[0] - 62, iy = mid[1] + pressed * 2;
+  const ix = mid[0] - 78, iy = mid[1] + pressed * 2;
   ctx.save();
   ctx.translate(ix, iy);
-  ctx.scale(0.78, 0.78);
+  ctx.scale(1.05, 1.05);
   ctx.fillStyle = "#1d3a38";
   if (icon === "work") {
     ctx.beginPath();
@@ -1319,7 +1369,7 @@ function drawPerspectiveButton(ctx, q, label, icon, t, pressed = 0) {
     ctx.fill();
   }
   ctx.restore();
-  text(ctx, label, mid[0] + 12, iy + 1, 16, "#16302e", "center");
+  text(ctx, label, mid[0] + 16, iy + 1, 22, "#16302e", "center");
 }
 
 export function drawCenterScreen(ctx, state, layer = null) {
@@ -1328,10 +1378,10 @@ export function drawCenterScreen(ctx, state, layer = null) {
   const pressed = state.carPress != null && state.carPress >= PRESS.reach && state.carPress < PRESS.hold ? 1 : 0;
   const q = SCREEN_QUAD;
   const bezel = [
-    [q[0][0] - 8, q[0][1] - 8],
-    [q[1][0] + 8, q[1][1] - 8],
-    [q[2][0] + 8, q[2][1] + 8],
-    [q[3][0] - 8, q[3][1] + 8],
+    [q[0][0] - 12, q[0][1] - 12],
+    [q[1][0] + 12, q[1][1] - 12],
+    [q[2][0] + 12, q[2][1] + 12],
+    [q[3][0] - 12, q[3][1] + 12],
   ];
   prop(() => {
     shape(ctx, [[bezel[0][0] - 4, bezel[0][1] + 4], bezel[0], bezel[3], [bezel[3][0] - 6, bezel[3][1] - 2]], "#14161a", 1.8);
@@ -1342,8 +1392,8 @@ export function drawCenterScreen(ctx, state, layer = null) {
   shape(ctx, q, "#18202a", 0);
   const title = quadPoint(q, 0.08, 0.12);
   const clock = quadPoint(q, 0.92, 0.12);
-  text(ctx, "Navigation", title[0], title[1], 12, "#cfe0e8");
-  text(ctx, "6:52", clock[0], clock[1], 11, "#8aa0b0", "right");
+  text(ctx, "Navigation", title[0], title[1], 18, "#cfe0e8");
+  text(ctx, "6:52", clock[0], clock[1], 16, "#8aa0b0", "right");
   const map = [
     quadPoint(q, 0.08, 0.22),
     quadPoint(q, 0.92, 0.22),
@@ -1361,9 +1411,9 @@ export function drawCenterScreen(ctx, state, layer = null) {
   shape(ctx, map, "rgba(0,0,0,0)", 1.4);
   const prompt = quadPoint(q, 0.08, 0.66);
   if (chosen) {
-    text(ctx, home ? "Ziel: Zuhause · 16 Min." : "Ziel: Arbeit · 18 Min.", prompt[0], prompt[1], 10, "#7fe0d0");
+    text(ctx, home ? "Ziel: Zuhause · 16 Min." : "Ziel: Arbeit · 18 Min.", prompt[0], prompt[1], 15, "#7fe0d0");
   } else {
-    text(ctx, home ? "Wohin soll es gehen?" : "Vorschlag für deine Route", prompt[0], prompt[1], 9, "#a8b8c4");
+    text(ctx, home ? "Wohin soll es gehen?" : "Vorschlag für deine Route", prompt[0], prompt[1], 14, "#a8b8c4");
   }
   ctx.restore();
   const b = carButton(state);
@@ -1376,6 +1426,8 @@ export function drawCenterScreen(ctx, state, layer = null) {
 export function drawCarInterior(ctx, state, layer = null) {
   ctx.fillStyle = "#3a3c40";
   ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  applyCabinCamera(ctx);
   ctx.fillStyle = "#c5ced2";
   ctx.fillRect(0, 0, W, 250);
   ctx.save();
@@ -1396,11 +1448,12 @@ export function drawCarInterior(ctx, state, layer = null) {
     [700, 64, 400, "rgba(230,236,240,0.42)"],
     [210, 348, 96, "rgba(255,214,150,0.55)"],
   ]);
-  drawLap(ctx, state.t);
   drawCenterScreen(ctx, state, layer);
+  // Resting paws sit on the lap. The raised view drops the legs, so paws only appear while reaching.
   const exiting = state.carPressId === "exit";
-  drawLeftPaw(ctx, state.t, exiting ? state.carPress : null);
-  drawRightPaw(ctx, state.t, !exiting ? state.carPress : null, !exiting && state.carPress != null ? carButton(state) : null);
+  if (exiting && state.carPress != null) drawLeftPaw(ctx, state.t, state.carPress);
+  if (!exiting && state.carPress != null) drawRightPaw(ctx, state.t, state.carPress, carButton(state));
+  ctx.restore();
   film(ctx);
 }
 
