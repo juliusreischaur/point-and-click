@@ -470,6 +470,37 @@ function fox(ctx, state, x, y, extra = {}) {
   ctx.restore();
 }
 
+// Step Fox out of the open door as one figure. Feet stay on the sill until
+// he is standing on the ground, and the clip keeps the legs from hanging
+// in the gap under the car.
+function drawFoxSteppingOut(ctx, state, { x0, x1, sill, rise, walk, facing = 1, scale0 = 0.86 }) {
+  const fy = lerp(sill, 392, rise);
+  const fx = lerp(x0, x1, walk);
+  ctx.save();
+  if (rise < 1) {
+    ctx.beginPath();
+    ctx.rect(0, 0, W, lerp(sill, H, rise));
+    ctx.clip();
+  }
+  fox(ctx, state, fx, fy, {
+    scale: lerp(scale0, 1, rise),
+    facing,
+    walking: walk > 0.02 && walk < 1,
+    headTilt: (1 - rise) * 0.16,
+  });
+  ctx.restore();
+}
+
+function exitStep(t) {
+  const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
+  return {
+    out,
+    rise: ease(out / 0.38),
+    walk: ease((out - 0.36) / 0.64),
+    stepping: t >= EXIT.step,
+  };
+}
+
 function camera(ctx, x, y, z) {
   const hw = W / 2 / z, hh = H / 2 / z;
   const cx = Math.max(hw, Math.min(W - hw, x));
@@ -2017,21 +2048,25 @@ export function drawLotBoard(ctx, state, t) {
 
 export function drawLotExit(ctx, state, t) {
   const door = ease(t / EXIT.open) * (1 - ease((t - EXIT.shut) / 20));
-  const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
-  const inside = t < EXIT.step + 8;
+  const step = exitStep(t);
+  const inside = !step.stepping;
   const plain = (c, s, id, fn) => fn(c);
+  // Once Fox is stepping out, draw the door with the car so it stays behind him.
   drawLotScene(ctx, { ...state, nearby: null }, plain, {
     door,
     driver: inside,
     lights: false,
-    deferDoor: true,
+    deferDoor: inside,
   }, () => {
     if (inside) return;
-    const rise = ease(out / 0.4);
-    const walk = ease((out - 0.3) / 0.7);
-    const fx = lerp(LOT_CAR.x + 20, LOT_START_X, walk);
-    const fy = lerp(352, 392, rise);
-    fox(ctx, state, fx, fy, { scale: lerp(0.75, 1, rise), facing: 1, walking: out < 1 });
+    drawFoxSteppingOut(ctx, state, {
+      x0: LOT_CAR.x + 8,
+      x1: LOT_START_X,
+      sill: LOT_CAR.y - 34 * LOT_CAR.scale,
+      rise: step.rise,
+      walk: step.walk,
+      facing: 1,
+    });
   });
   film(ctx);
 }
@@ -2229,7 +2264,9 @@ function drawParkHome(ctx, state, t) {
   const cy = lerp(C.y + 58, C.y, ease(k));
   const door = ease((t - RETURN.doorOpen) / 22) * (1 - ease((t - RETURN.doorShut) / 22));
   const out = clamp01((t - RETURN.stepOut) / (RETURN.doorShut + 16 - RETURN.stepOut));
-  const inside = t < RETURN.stepOut + 8;
+  const rise = ease(out / 0.38);
+  const walk = ease((out - 0.36) / 0.64);
+  const inside = t < RETURN.stepOut;
   const parked = k >= 1;
   const carX = parked ? C.x : cx;
   const carY = parked ? C.y : cy;
@@ -2249,14 +2286,17 @@ function drawParkHome(ctx, state, t) {
     deferDoor: true,
   });
   ctx.restore();
-  if (!inside) {
-    const rise = ease(out / 0.4);
-    const walk = ease((out - 0.3) / 0.7);
-    const fx = lerp(C.x + 20, GARAGE_START_X, walk);
-    const fy = lerp(352, 392, rise);
-    fox(ctx, state, fx, fy, { scale: lerp(0.78, 1, rise), walking: out < 1 });
-  }
   if (parked) drawCarDoor(ctx, C.x, C.y, { scale: C.scale, door });
+  if (!inside) {
+    drawFoxSteppingOut(ctx, state, {
+      x0: C.x + 8,
+      x1: GARAGE_START_X,
+      sill: C.y - 34 * C.scale,
+      rise,
+      walk,
+      facing: 1,
+    });
+  }
   garageLight(ctx);
   ctx.restore();
 }
@@ -2264,8 +2304,8 @@ function drawParkHome(ctx, state, t) {
 export function drawGarageExit(ctx, state, t) {
   const C = GARAGE_CAR;
   const door = ease(t / EXIT.open) * (1 - ease((t - EXIT.shut) / 20));
-  const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
-  const inside = t < EXIT.step + 8;
+  const step = exitStep(t);
+  const inside = !step.stepping;
   cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
   drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1");
   drawCar(ctx, C.x, C.y, {
@@ -2276,14 +2316,18 @@ export function drawGarageExit(ctx, state, t) {
     t: state.t,
     deferDoor: true,
   });
-  if (!inside) {
-    const rise = ease(out / 0.4);
-    const walk = ease((out - 0.3) / 0.7);
-    const fx = lerp(C.x + 20, GARAGE_START_X, walk);
-    const fy = lerp(352, 392, rise);
-    fox(ctx, state, fx, fy, { scale: lerp(0.78, 1, rise), facing: -1, walking: out < 1 });
-  }
+  // Door behind Fox while he steps out, so the open panel cannot cut off an arm.
   drawCarDoor(ctx, C.x, C.y, { scale: C.scale, door });
+  if (!inside) {
+    drawFoxSteppingOut(ctx, state, {
+      x0: C.x + 8,
+      x1: GARAGE_START_X,
+      sill: C.y - 34 * C.scale,
+      rise: step.rise,
+      walk: step.walk,
+      facing: -1,
+    });
+  }
   garageLight(ctx);
   film(ctx);
 }

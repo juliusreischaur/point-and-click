@@ -1,4 +1,4 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=reception-hands-hidden";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=car-step-out";
 import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke } from "./work.js?v=reception-hands-hidden";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
@@ -37,7 +37,7 @@ import {
   UP_SOUNDS,
   carButton,
   cabinCamera,
-} from "./commute.js?v=reception-hands-hidden";
+} from "./commute.js?v=car-step-out";
 import {
   audioState,
   debugAudio,
