@@ -1,4 +1,4 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=fox-eyes";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=car-exit-cut";
 import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke } from "./work.js?v=fox-eyes";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
@@ -37,7 +37,7 @@ import {
   UP_SOUNDS,
   carButton,
   cabinCamera,
-} from "./commute.js?v=fox-eyes";
+} from "./commute.js?v=car-exit-cut";
 import {
   audioState,
   debugAudio,
@@ -1381,7 +1381,6 @@ function updateCarPress(frames) {
   state.carPress = Math.min(end, before + frames);
   if (exiting) {
     if (before < PULL.reach && state.carPress >= PULL.reach) playEffect("click");
-    if (before < PULL.hold && state.carPress >= PULL.hold) playEffect("door");
   } else if (before < PRESS.reach && state.carPress >= PRESS.reach) {
     playEffect("click");
   }
@@ -1528,6 +1527,7 @@ function beginCarExit() {
   state.carPressId = null;
   state.walking = false;
   state.doorAnim = { kind: atLot ? "lot-out" : "garage-out", t: 0 };
+  playEffect("door");
   inventoryBtn.hidden = true;
   clearPendingWalk();
   closeInventory();

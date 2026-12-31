@@ -167,8 +167,8 @@ export const UP_SOUNDS = [
   [UP.hallShut, "door"],
 ];
 
-// After the handle pull, Fox steps out and the last frame matches the walkable scene.
-export const EXIT = { step: 6, shut: 48, end: 72 };
+// After the interior reach, the outside door opens, Fox steps out, and the last frame matches the walkable scene.
+export const EXIT = { open: 22, step: 30, shut: 72, end: 96 };
 export const EXIT_SOUNDS = [
   [EXIT.shut, "door"],
 ];
@@ -185,8 +185,8 @@ export const DOOR_PASS_SOUNDS = [
 
 // Hand travel stays readable. The button itself snaps on at the contact frame.
 export const PRESS = { reach: 14, down: 14, hold: 22, end: 34 };
-// Left hand reaches the handle, pulls, and the door swings open.
-export const PULL = { reach: 14, hold: 26, open: 46, end: 60 };
+// Left hand reaches the handle. The cabin door stays shut; the view then cuts outside.
+export const PULL = { reach: 14, hold: 24, end: 28 };
 
 // Center screen sits on the receding dash, matching the approved sketch.
 const SCREEN_QUAD = [[478, 156], [792, 160], [796, 358], [474, 354]];
@@ -197,8 +197,6 @@ export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 498, y: 286
 export const DOOR_HANDLE = { id: "exit", name: "Türgriff", x: 164, y: 328, w: 92, h: 80 };
 // Raised cabin view: the knees and legs sit below the frame.
 export const CABIN_CAM = { x: 486, y: 208, z: 1.24 };
-const DOOR_HINGE = [304, 252];
-const DOOR_SWING = 0.15;
 // Softly glowing pull handle on the receding driver door.
 const DOOR_BUTTON = [[196, 336], [228, 332], [230, 398], [198, 402]];
 
@@ -437,24 +435,6 @@ export function cabinCamera() {
 export function applyCabinCamera(ctx) {
   const cam = cabinCamera();
   camera(ctx, cam.cx, cam.cy, cam.z);
-}
-
-function doorSwingAngle(open) {
-  return -open * DOOR_SWING;
-}
-
-function swingDoorPoint(x, y, open) {
-  const a = doorSwingAngle(open);
-  const dx = x - DOOR_HINGE[0];
-  const dy = y - DOOR_HINGE[1];
-  const c = Math.cos(a), s = Math.sin(a);
-  return [DOOR_HINGE[0] + dx * c - dy * s, DOOR_HINGE[1] + dx * s + dy * c];
-}
-
-function applyDoorSwing(ctx, open) {
-  ctx.translate(DOOR_HINGE[0], DOOR_HINGE[1]);
-  ctx.rotate(doorSwingAngle(open));
-  ctx.translate(-DOOR_HINGE[0], -DOOR_HINGE[1]);
 }
 
 // Open on the same framing as the walkable scene, then ease into the ride shot.
@@ -1047,11 +1027,6 @@ function drawCockpitMess(ctx) {
   stain(ctx, 860, 258, 12, 3, "rgba(92,62,40,0.18)");
 }
 
-function doorOpenAmount(state) {
-  if (state.carPressId !== "exit" || state.carPress == null) return 0;
-  return ease(clamp01((state.carPress - PULL.hold) / (PULL.open - PULL.hold)));
-}
-
 function drawSideOutside(ctx, parkedAt) {
   // Side glass looks out and back: nearer wall on the left, smaller toward the A-pillar.
   if (parkedAt === "lot") {
@@ -1095,20 +1070,11 @@ function drawOpenDoorIcon(ctx, t, pull) {
   glow(ctx, hx - 2, hy - 30, 34, "255,214,150", 0.24 + 0.08 * pulse);
 }
 
-function drawDriverDoor(ctx, state, open = 0) {
+function drawDriverDoor(ctx, state) {
   const pull = state.carPressId === "exit" && state.carPress != null
     ? ease(clamp01((state.carPress - PULL.reach) / (PULL.hold - PULL.reach)))
     : 0;
-  if (open > 0.02) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, 380, H);
-    ctx.clip();
-    drawSideOutside(ctx, state.parkedAt);
-    ctx.restore();
-  }
   ctx.save();
-  applyDoorSwing(ctx, open);
   prop(() => {
     // Door card is close and tall on the left, then shortens as it runs back to the A-pillar.
     shape(ctx, [[0, 0], [84, 0], [145, 60], [201, 120], [235, 180], [248, 228], [276, 268], [304, 340], [328, H], [0, H]], "#54565a", 2.4);
@@ -1146,10 +1112,6 @@ function drawDriverDoor(ctx, state, open = 0) {
     shape(ctx, [[8, 512], [112, 458], [164, 444], [186, 512], [8, 538]], "#4a4c50", 2);
     shape(ctx, [[20, 520], [118, 470], [154, 460], [148, 478], [18, 530]], "#3a3c40", 0);
   });
-  if (open > 0.02) {
-    // Latch edge of the swinging door, so the gap reads as a hinge rather than a slide.
-    shape(ctx, [[0, 8], [12, 8], [12, H - 4], [0, H - 4]], "#3a3c40", 2);
-  }
   ctx.restore();
 }
 
@@ -1228,20 +1190,14 @@ function drawLeftPaw(ctx, t, pull = null) {
     });
     return;
   }
-  const open = ease(clamp01((pull - PULL.hold) / (PULL.open - PULL.hold)));
-  const [tx, ty] = swingDoorPoint(
-    (DOOR_BUTTON[0][0] + DOOR_BUTTON[2][0]) / 2,
-    (DOOR_BUTTON[0][1] + DOOR_BUTTON[2][1]) / 2,
-    open,
-  );
+  const tx = (DOOR_BUTTON[0][0] + DOOR_BUTTON[2][0]) / 2;
+  const ty = (DOOR_BUTTON[0][1] + DOOR_BUTTON[2][1]) / 2;
   const reach = ease(pull / PULL.reach);
   const tug = pull >= PULL.reach ? ease(clamp01((pull - PULL.reach) / (PULL.hold - PULL.reach))) : 0;
-  const back = ease(clamp01((pull - PULL.open) / (PULL.end - PULL.open)));
-  const k = reach * (1 - back);
-  const hx = lerp(hx0, tx - tug * 6, k);
-  const hy = lerp(hy0, ty + tug * 5, k);
-  const ex = lerp(268, hx - 8, k);
-  const ey = lerp(560, hy + 34, k);
+  const hx = lerp(hx0, tx - tug * 6, reach);
+  const hy = lerp(hy0, ty + tug * 5, reach);
+  const ex = lerp(268, hx - 8, reach);
+  const ey = lerp(560, hy + 34, reach);
   withInk(INK, 1, () => {
     noodle(ctx, [256, 610], [ex, ey], [hx - 6, hy + 12], OVERALL, 26, 3);
     noodle(ctx, [hx - 16, hy + 14], [hx - 10, hy + 12], [hx - 6, hy + 12], OVERALL_DARK, 28, 0);
@@ -1435,8 +1391,7 @@ export function drawCarInterior(ctx, state, layer = null) {
   if (state.parkedAt === "lot") cached("windscreen-lot-v2", drawLotWindscreen, W, 280, "rgba(220,224,232,0.12)")(ctx);
   else cached("windscreen-v2", drawWindscreenView, W, 280, "rgba(220,224,232,0.12)")(ctx);
   ctx.restore();
-  const open = doorOpenAmount(state);
-  const drawDoor = (c = ctx) => drawDriverDoor(c, state, open);
+  const drawDoor = (c = ctx) => drawDriverDoor(c, state);
   if (layer) layer(ctx, state, "exit", drawDoor);
   else drawDoor();
   cached("cabin-v16", drawDashboard)(ctx);
@@ -1900,7 +1855,7 @@ export function drawLotBoard(ctx, state, t) {
 }
 
 export function drawLotExit(ctx, state, t) {
-  const door = 1 - ease((t - EXIT.shut) / 20);
+  const door = ease(t / EXIT.open) * (1 - ease((t - EXIT.shut) / 20));
   const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
   const inside = t < EXIT.step + 8;
   const plain = (c, s, id, fn) => fn(c);
@@ -2147,7 +2102,7 @@ function drawParkHome(ctx, state, t) {
 
 export function drawGarageExit(ctx, state, t) {
   const C = GARAGE_CAR;
-  const door = 1 - ease((t - EXIT.shut) / 20);
+  const door = ease(t / EXIT.open) * (1 - ease((t - EXIT.shut) / 20));
   const out = clamp01((t - EXIT.step) / (EXIT.shut + 16 - EXIT.step));
   const inside = t < EXIT.step + 8;
   cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
