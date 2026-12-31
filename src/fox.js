@@ -705,8 +705,8 @@ function smokeHandPose(smoke) {
 
 function foxSmokeTilt(state, smoke) {
   const talking = Boolean(state.talking && state.speaker === "nix");
-  const dragLook = smoke?.phase === "smoking" && smoke.beat === "drag" ? -0.34 : 0;
-  return (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08 + dragLook;
+  // A drag keeps the same level head as the rest of the smoke. He does not tip his head up.
+  return (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08;
 }
 
 function drawFoxCigarette(ctx, state, smoke, front = false) {
@@ -1067,7 +1067,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
     yawnOpen: yawning ? yawn.open : 1,
-    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08 + (smoke?.phase === "smoking" && smoke.beat === "drag" ? -0.34 : 0),
+    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08,
   });
   ctx.restore();
 

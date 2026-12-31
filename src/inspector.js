@@ -1,4 +1,4 @@
-import { drawInspectable } from "./draw.js?v=look-ahead";
+import { drawInspectable } from "./draw.js?v=straight-drag";
 import { debugAudio, enterInspectorAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
 import { assetCatalog } from "./asset-catalog.js";
 import { gameIcons } from "./game-icons.js";

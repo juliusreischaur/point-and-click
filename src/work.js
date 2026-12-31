@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=look-ahead";
+import { drawFox } from "./fox.js?v=straight-drag";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -105,6 +105,8 @@ const SMOKER_HOLD = {
   light: 96,
   phoneback: 32,
 };
+// The smoker lingers longer between drags than Fox. The drag itself stays on SMOKER_HOLD.drag.
+const SMOKER_GAP = { chill: 280, wait: 110 };
 const WAIST = [-2, -72];
 const FLING_HAND = [54, -92];
 
@@ -406,7 +408,7 @@ export function updateLotSmoker(state, frames) {
     smoker.puffRise = 0;
   }
 
-  const hold = SMOKER_HOLD[smoker.phase];
+  const hold = SMOKER_GAP[smoker.phase] || SMOKER_HOLD[smoker.phase];
   if (!hold || smoker.t < hold) return;
   smoker.t = 0;
   if (smoker.phase === "chill") smoker.phase = "raise";
@@ -492,9 +494,9 @@ function lotTalkOpen(state) {
   return Boolean((choices && !choices.hidden) || (speech && !speech.hidden));
 }
 
-function smokerHeadTilt() {
-  // He keeps his head level and looks straight ahead, including while he holds the phone and while he drags.
-  return 0;
+function smokerHeadTilt(look) {
+  // Chill and the exhale bow the head toward the phone. Every other beat looks straight ahead.
+  return look * 0.92;
 }
 
 function smokerMouthFilter(tilt) {
@@ -597,9 +599,9 @@ function smokeBeat(t, state) {
     let handCig = beatPhase === "fling" || beatPhase === "rest" || beatPhase === "pocket" ? 0 : 1;
     let phoneAway = 0;
     let lit = beatPhase === "fetch" || (beatPhase === "light" && beatT < 62) ? 0 : 1;
-    const dragging = beatPhase === "drag" || (beatPhase === "raise" && beatT > SMOKER_HOLD.raise * 0.45) || (beatPhase === "lower" && beatT < SMOKER_HOLD.lower * 0.38);
-    look = watchingFox || dragging ? 0 : beatPhase === "rest" ? 0.15 : 1;
-    tiltBack = dragging ? 1 : 0;
+    // Look into the phone only while chilling and while exhaling. Idle holds and drags stay straight ahead.
+    look = !watchingFox && (beatPhase === "chill" || beatPhase === "puff") ? 1 : 0;
+    tiltBack = 0;
     if (beatPhase === "pocket") {
       phoneAway = ease(Math.min(1, beatT / SMOKER_HOLD.pocket));
       phoneHand = mix(phone, [6, -84], phoneAway);
@@ -611,9 +613,9 @@ function smokeBeat(t, state) {
     } else if (beatPhase === "phoneback") {
       phoneAway = 1 - ease(Math.min(1, beatT / SMOKER_HOLD.phoneback));
       phoneHand = mix([6, -84], phone, 1 - phoneAway);
-      look = 1 - phoneAway;
+      look = 0;
     }
-    const tilt = smokerHeadTilt(look, tiltBack);
+    const tilt = smokerHeadTilt(look);
     const lips = smokerMouthFilter(tilt);
     const holdAt = [lips[0] + 6, lips[1] + 5];
     if (beatPhase === "fetch") {
@@ -681,7 +683,7 @@ function smokeBeat(t, state) {
   }
 
   if (watchingFox) look = 0;
-  const headTilt = smokerHeadTilt(phase ? 0 : look, tiltBack);
+  const headTilt = smokerHeadTilt(phase ? 0 : look);
   return { dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, puffRise: 0, look, offerPack, cigOut, mouthCig: cigOut < 0.28 ? 1 : 0, handCig: cigOut > 0.2 ? 1 : 0, glow: 0, tiltBack, hold, headTilt, lighterAt, lit: 1, phoneAway: 0 };
 }
 
@@ -785,14 +787,15 @@ function drawMouseHead(ctx, blink, beat) {
   });
   oval(ctx, 42, 9, 3.6, 2.9, "#3a2a28", 1.6);
   const squint = beat.flame > 0;
+  const down = beat.look > 0.4 && !squint;
   if (blink || squint) {
     line(ctx, [[0.5, -5], [9.5, -5]], INK, 1.8);
     line(ctx, [[13, -6], [21, -6]], INK, 1.8);
   } else {
     oval(ctx, 5, -5.6, 5.2, 5.8, "#f4f0e8", 1.5);
     oval(ctx, 17.2, -6.6, 4.7, 5.3, "#f4f0e8", 1.5);
-    oval(ctx, 6.3, -4.6, 1.9, 2.1, INK, 0);
-    oval(ctx, 18.2, -5.6, 1.8, 2, INK, 0);
+    oval(ctx, 6.3, down ? -0.8 : -4.6, 1.9, 2.1, INK, 0);
+    oval(ctx, 18.2, down ? -1.6 : -5.6, 1.8, 2, INK, 0);
     curve(ctx, [0.2, -12.2], [5.4, -14.6], [10.8, -12.4], INK, 1.35);
     curve(ctx, [12.4, -13.2], [16.8, -14.8], [21.2, -12.8], INK, 1.35);
   }
