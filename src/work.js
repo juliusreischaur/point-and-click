@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=light-phone";
+import { drawFox } from "./fox.js?v=fox-one-cig";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -229,12 +229,20 @@ export function updateLotSmoke(state, frames) {
       }
     }
     if (!smoke.fly && smoke.t >= 52) {
-      smoke.phase = "smoking";
-      smoke.beat = "rest";
+      // That cigarette is finished. He does not pull or light another one himself.
+      smoke.phase = "done";
+      smoke.beat = "done";
       smoke.t = 0;
       smoke.drags = 0;
+      smoke.cig = "none";
+      smoke.drag = 0;
+      smoke.glow = 0;
+      smoke.puff = 0;
+      smoke.puffRise = 0;
+      smoke.flame = 0;
+      smoke.lit = 0;
       smoke.lean = 0;
-      foxSmokePose(smoke);
+      smoke.hand = null;
     }
   }
 }
@@ -277,14 +285,7 @@ function foxSmokePose(smoke) {
       cig = "hand";
       hand = mix(FOX_MOUTH, FOX_WAIST, (k - 0.38) / 0.62);
     }
-  } else if (beat === "rest") {
-    cig = "none";
-    hand = FOX_WAIST;
-  } else if (beat === "light") {
-    const k = ease(Math.min(1, u / 28));
-    cig = u > 62 ? "hand" : "hand";
-    hand = mix(FOX_WAIST, [30, -118], k * (1 - ease(Math.max(0, (u - 70) / 26))));
-  } else if (beat === "fling" || beat === "done") {
+  } else if (beat === "rest" || beat === "fling" || beat === "done") {
     cig = "none";
     hand = FOX_WAIST;
   }
@@ -336,13 +337,6 @@ function advanceFoxBeat(state, frames) {
   else if (smoke.beat === "wait") smoke.beat = "puff";
   else if (smoke.beat === "puff") smoke.beat = smoke.drags >= 4 ? "finish" : "chill";
   else if (smoke.beat === "finish") startFoxToss(state);
-  else if (smoke.beat === "rest") smoke.beat = "light";
-  else if (smoke.beat === "light") {
-    smoke.beat = "chill";
-    smoke.drags = 0;
-    smoke.lit = 1;
-    smoke.flame = 0;
-  }
   if (smoke.phase === "smoking") foxSmokePose(smoke);
 }
 
