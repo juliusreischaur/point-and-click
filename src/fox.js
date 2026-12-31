@@ -698,7 +698,7 @@ function smokeHandPose(smoke) {
     const k = Math.min(1, u / 56);
     return [lerp(58, 34, k), lerp(-152, -132, k)];
   }
-  if (phase === "smoking" && drag > 0.02) return [lerp(20, 34, drag), lerp(-70, -132, drag)];
+  if (phase === "smoking") return smoke.hand || [22, -68];
   if (phase === "toss") {
     const k = Math.min(1, u / 36);
     if (k < 0.45) return [lerp(30, 38, k / 0.45), lerp(-128, -98, k / 0.45)];
@@ -720,10 +720,11 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
   if (phase === "take" && u > 48) mode = "hand";
   else if (phase === "mouth") mode = u > 42 ? "mouth" : "hand";
   else if (phase === "lean" || phase === "light") mode = "mouth";
-  else if (phase === "smoking") mode = (smoke.drag || 0) > 0.28 ? "hand" : "mouth";
+  else if (phase === "smoking") mode = smoke.cig === "mouth" ? "mouth" : smoke.cig === "hand" ? "hand" : "none";
   else if (phase === "toss" && u < 16) mode = "hand";
-  if (mode === "none") return;
+  if (mode === "none" && !(phase === "smoking" && (smoke.puff || 0) > 0)) return;
   const litNow = phase === "smoking" || (phase === "light" && u > 58) || (phase === "toss" && u < 16);
+  const glow = smoke.glow || 0;
   ctx.save();
   if (mode === "mouth") {
     if (front) {
@@ -741,48 +742,63 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
     }
   } else {
     const hand = smokeHandPose(smoke) || [32, -120];
-    const hold = phase === "take" ? -1.25 : phase === "mouth" || phase === "smoking" ? -1.05 : -0.55;
+    const hold = phase === "take" ? -1.25 : phase === "mouth" ? -1.05 : phase === "smoking" ? -0.22 : -0.55;
     // Seat the tan filter in the fingers. The cigarette is drawn over the paw so that end stays visible.
-    const grip = 11;
+    const grip = phase === "smoking" ? 1 : 11;
     ctx.translate(hand[0] + Math.cos(hold) * grip, hand[1] + Math.sin(hold) * grip);
     ctx.rotate(hold);
   }
-  ctx.beginPath();
-  ctx.rect(0, -2.3, 28, 4.6);
-  ctx.fillStyle = "#f4efe4";
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.fillStyle = "#d8b07a";
-  ctx.fillRect(0, -2.3, 6.2, 4.6);
-  ctx.strokeStyle = "#b08958";
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(6.2, -2.3);
-  ctx.lineTo(6.2, 2.3);
-  ctx.stroke();
-  if (litNow) {
+  if (mode !== "none") {
     ctx.beginPath();
-    ctx.ellipse(28.6, 0, 2.8, 2.8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#e07040";
+    ctx.rect(0, -2.3, 28, 4.6);
+    ctx.fillStyle = "#f4efe4";
     ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#d8b07a";
+    ctx.fillRect(0, -2.3, 6.2, 4.6);
+    ctx.strokeStyle = "#b08958";
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.ellipse(29.2, 0, 1.2, 1.2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#f0c14a";
-    ctx.fill();
+    ctx.moveTo(6.2, -2.3);
+    ctx.lineTo(6.2, 2.3);
+    ctx.stroke();
+    if (litNow) {
+      if (glow > 0.2) {
+        ctx.globalAlpha = 0.35 + glow * 0.4;
+        ctx.beginPath();
+        ctx.ellipse(29.4, 0, 5.2, 4.6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#f0a24a";
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.beginPath();
+      ctx.ellipse(28.6, 0, 2.8, 2.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = glow > 0.2 ? "#ff8a3a" : "#e07040";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(29.2, 0, 1.2, 1.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = glow > 0.2 ? "#ffe08a" : "#f0c14a";
+      ctx.fill();
+    }
   }
-  if (litNow && (smoke.puff || 0) > 0) {
-    const p = smoke.puff;
+  ctx.restore();
+  if (phase === "smoking" && (smoke.puff || 0) > 0) {
+    const fade = smoke.puff;
+    const rise = smoke.puffRise || 0;
     ctx.save();
-    ctx.globalAlpha = 0.4 * (1 - p * 0.3);
+    ctx.globalAlpha = 0.55 * fade;
     ctx.fillStyle = "#d8dde2";
     ctx.beginPath();
-    ctx.ellipse(32 + p * 8, -8 - p * 12, 5 + p * 4, 3.6 + p * 2.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(42 + rise * 16, -142 - rise * 40, 10 + rise * 7, 7 + rise * 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e8ecef";
+    ctx.beginPath();
+    ctx.ellipse(54 + rise * 20, -156 - rise * 48, 7 + rise * 5, 5 + rise * 3.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
-  ctx.restore();
 }
 
 function drawFrontFox(ctx, state, pose, drawItem, { mood, blink, mouthOpen, gesture, sleep, work, talking }) {
@@ -1074,13 +1090,14 @@ export function drawFox(ctx, state, pose, drawItem) {
   const holdingCig = smokeHand && !drink && !dress && !reach && !scratch && !pose && (
     (smokeHandPhase === "take" && (smoke.t || 0) > 48)
     || (smokeHandPhase === "mouth" && (smoke.t || 0) <= 42)
-    || (smokeHandPhase === "smoking" && (smoke.drag || 0) > 0.28)
+    || (smokeHandPhase === "smoking" && smoke.cig === "hand")
     || (smokeHandPhase === "toss" && (smoke.t || 0) < 16)
   );
   if (holdingCig) {
-    const hold = smokeHandPhase === "take" ? -1.25 : smokeHandPhase === "mouth" || smokeHandPhase === "smoking" ? -1.05 : -0.55;
+    const hold = smokeHandPhase === "take" ? -1.25 : smokeHandPhase === "mouth" ? -1.05 : smokeHandPhase === "smoking" ? -0.22 : -0.55;
     // Close the fingers on the filter end, the end that goes in the mouth.
-    drawHand(ctx, hx + Math.cos(hold) * 14, hy + Math.sin(hold) * 14, hold);
+    const reach = smokeHandPhase === "smoking" ? 2 : 14;
+    drawHand(ctx, hx + Math.cos(hold) * reach, hy + Math.sin(hold) * reach, hold);
   }
   drawFoxCigarette(ctx, state, smoke);
   ctx.restore();

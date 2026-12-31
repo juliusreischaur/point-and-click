@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=phone-pose";
+import { drawFox } from "./fox.js?v=smoke-beats";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -97,7 +97,7 @@ const SMOKER_HOLD = {
   drag: 108,
   lower: 26,
   wait: 34,
-  puff: 42,
+  puff: 132,
   finish: 54,
 };
 const WAIST = [-2, -72];
@@ -142,8 +142,9 @@ export function foxSmokeView(state) {
     lean = phase === "lean" ? ease(Math.min(1, u / 36)) : 1;
     hand = [20, -78];
   } else if (phase === "smoking") {
-    cig = "mouth";
-    if (drag > 0.02) hand = mix([20, -70], [34, -128], drag);
+    cig = smoke.cig || "hand";
+    hand = smoke.hand || [22, -68];
+    puff = smoke.puff || 0;
   } else if (phase === "toss") {
     const k = clamp01(u / 36);
     if (k < 0.45) {
@@ -189,37 +190,14 @@ export function updateLotSmoke(state, frames) {
       const order = ["offer", "take", "mouth", "lean", "light", "smoking"];
       smoke.phase = order[order.indexOf(smoke.phase) + 1];
       smoke.t = 0;
-      if (smoke.phase === "smoking") {
-        smoke.wait = 220;
-        smoke.lean = 0;
-      }
+      if (smoke.phase === "smoking") beginFoxSmoking(smoke);
     }
     return;
   }
 
   if (smoke.phase === "smoking") {
     smoke.lean = 0;
-    if (smoke.dragT > 0) {
-      smoke.dragT += frames;
-      const u = smoke.dragT;
-      if (u < 28) smoke.drag = ease(u / 28);
-      else if (u < 52) smoke.drag = 1;
-      else if (u < 84) smoke.drag = 1 - ease((u - 52) / 32);
-      else smoke.drag = 0;
-      smoke.puff = u > 56 ? clamp01((u - 56) / 22) * (1 - clamp01((u - 96) / 28)) : 0;
-      if (u >= 124) {
-        smoke.dragT = 0;
-        smoke.drag = 0;
-        smoke.puff = 0;
-        smoke.drags += 1;
-        smoke.wait = 260;
-        if (smoke.drags >= 5) startFoxToss(state);
-      }
-    } else {
-      smoke.wait -= frames;
-      smoke.puff = 0;
-      if (smoke.wait <= 0) smoke.dragT = 0.001;
-    }
+    advanceFoxBeat(state, frames);
     return;
   }
 
@@ -239,8 +217,93 @@ export function updateLotSmoke(state, frames) {
   }
 }
 
+function puffAmount(t, hold) {
+  const appear = clamp01(t / 16);
+  const fade = 1 - clamp01((t - (hold - 40)) / 40);
+  return appear * fade;
+}
+
+function puffRise(t, hold) {
+  return clamp01(t / hold);
+}
+
 function freshSmoker() {
-  return { phase: "chill", t: 0, drags: 0, glow: 0, puff: 0, fly: null, butt: null };
+  return { phase: "chill", t: 0, drags: 0, glow: 0, puff: 0, puffRise: 0, fly: null, butt: null };
+}
+
+const FOX_WAIST = [22, -68];
+const FOX_MOUTH = [34, -128];
+
+function foxSmokePose(smoke) {
+  const beat = smoke.beat || "chill";
+  const u = smoke.t || 0;
+  let cig = "hand";
+  let hand = FOX_WAIST;
+  if (beat === "raise") {
+    const k = ease(Math.min(1, u / SMOKER_HOLD.raise));
+    hand = mix(FOX_WAIST, FOX_MOUTH, k);
+    cig = k > 0.82 ? "mouth" : "hand";
+  } else if (beat === "drag") {
+    cig = "mouth";
+    hand = FOX_MOUTH;
+  } else if (beat === "lower") {
+    const k = ease(Math.min(1, u / SMOKER_HOLD.lower));
+    if (k < 0.38) {
+      cig = "mouth";
+      hand = FOX_MOUTH;
+    } else {
+      cig = "hand";
+      hand = mix(FOX_MOUTH, FOX_WAIST, (k - 0.38) / 0.62);
+    }
+  } else if (beat === "fling" || beat === "done") {
+    cig = "none";
+    hand = FOX_WAIST;
+  }
+  smoke.cig = cig;
+  smoke.hand = hand;
+  smoke.drag = cig === "mouth" ? 1 : 0;
+}
+
+function beginFoxSmoking(smoke) {
+  smoke.phase = "smoking";
+  smoke.beat = "chill";
+  smoke.t = 0;
+  smoke.drags = 0;
+  smoke.drag = 0;
+  smoke.glow = 0;
+  smoke.puff = 0;
+  smoke.puffRise = 0;
+  smoke.lean = 0;
+  foxSmokePose(smoke);
+}
+
+function advanceFoxBeat(state, frames) {
+  const smoke = state.smoke;
+  if (smoke.beat === "done") return;
+  smoke.t += frames;
+  smoke.glow = smoke.beat === "drag" ? 1 : 0;
+  if (smoke.beat === "puff") {
+    smoke.puff = puffAmount(smoke.t, SMOKER_HOLD.puff);
+    smoke.puffRise = puffRise(smoke.t, SMOKER_HOLD.puff);
+  } else {
+    smoke.puff = 0;
+    smoke.puffRise = 0;
+  }
+  foxSmokePose(smoke);
+  const hold = SMOKER_HOLD[smoke.beat];
+  if (!hold || smoke.t < hold) return;
+  smoke.t = 0;
+  if (smoke.beat === "chill") smoke.beat = "raise";
+  else if (smoke.beat === "raise") smoke.beat = "drag";
+  else if (smoke.beat === "drag") {
+    smoke.drags += 1;
+    smoke.glow = 0;
+    smoke.beat = "lower";
+  } else if (smoke.beat === "lower") smoke.beat = "wait";
+  else if (smoke.beat === "wait") smoke.beat = "puff";
+  else if (smoke.beat === "puff") smoke.beat = smoke.drags >= 4 ? "finish" : "chill";
+  else if (smoke.beat === "finish") startFoxToss(state);
+  if (smoke.phase === "smoking") foxSmokePose(smoke);
 }
 
 function handoffBusy(state) {
@@ -294,9 +357,12 @@ export function updateLotSmoker(state, frames) {
   smoker.t += frames;
   smoker.glow = smoker.phase === "drag" ? 1 : 0;
   if (smoker.phase === "puff") {
-    const u = smoker.t;
-    smoker.puff = clamp01(u / 16) * (1 - clamp01((u - 28) / 22));
-  } else smoker.puff = 0;
+    smoker.puff = puffAmount(smoker.t, SMOKER_HOLD.puff);
+    smoker.puffRise = puffRise(smoker.t, SMOKER_HOLD.puff);
+  } else {
+    smoker.puff = 0;
+    smoker.puffRise = 0;
+  }
 
   const hold = SMOKER_HOLD[smoker.phase];
   if (!hold || smoker.t < hold) return;
@@ -500,7 +566,7 @@ function smokeBeat(t, state) {
     puff = smoker?.puff || 0;
     phoneHand = phone;
     return {
-      dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, look, offerPack,
+      dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, puffRise: smoker?.puffRise || 0, look, offerPack,
       cigOut: handCig, mouthCig, handCig, glow: smoker?.glow || 0, tiltBack, hold, headTilt: tilt,
       lighterAt, lit: 1,
     };
@@ -508,7 +574,7 @@ function smokeBeat(t, state) {
 
   if (watchingFox) look = 0;
   const headTilt = smokerHeadTilt(phase ? 0 : look, tiltBack);
-  return { dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, look, offerPack, cigOut, mouthCig: cigOut < 0.28 ? 1 : 0, handCig: cigOut > 0.2 ? 1 : 0, glow: 0, tiltBack, hold, headTilt, lighterAt, lit: 1 };
+  return { dragHand, phoneHand, pack, packOut, stick, lighter, flame, drag, puff, puffRise: 0, look, offerPack, cigOut, mouthCig: cigOut < 0.28 ? 1 : 0, handCig: cigOut > 0.2 ? 1 : 0, glow: 0, tiltBack, hold, headTilt, lighterAt, lit: 1 };
 }
 
 function mouseHand(ctx, x, y, angle) {
@@ -778,13 +844,12 @@ function drawMouse(ctx, state) {
     mouseHand(ctx, beat.phoneHand[0] - 6, beat.phoneHand[1] + 8, -0.15);
     drawMouseHead(ctx, blink, beat);
     if ((beat.handCig || 0) > 0.2) {
-      // Filter sits in the fingers while the cigarette is held at the waist.
-      const cigX = beat.dragHand[0] < 8 ? beat.dragHand[0] - 16 : beat.dragHand[0] + 6;
-      const cigA = beat.dragHand[0] < 8 ? Math.PI + 0.42 : -0.42;
-      drawCigarette(ctx, cigX, beat.dragHand[1] - 2, 1, cigA, beat.glow || 0);
+      // Filter starts in the free hand. The lit end sticks out past the fingers.
+      const outward = beat.dragHand[0] < 10;
+      drawCigarette(ctx, beat.dragHand[0] + (outward ? -1 : 3), beat.dragHand[1], 1, outward ? Math.PI - 0.28 : -0.42, beat.glow || 0);
     }
     if ((beat.handCig || 0) > 0.2 || (beat.mouthCig || 0) > 0.45 || beat.hold || state.smoker?.phase === "fling" || state.smoker?.phase === "done") {
-      mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], beat.hold ? -0.55 : -0.15);
+      mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], beat.hold ? -0.55 : beat.dragHand[0] < 10 ? 2.7 : -0.15);
     }
     if ((beat.mouthCig || 0) > 0.45) {
       // Keep the seated cigarette and glowing tip visible over the right hand.
@@ -794,17 +859,12 @@ function drawMouse(ctx, state) {
     if (beat.packOut > 0.2 && beat.offerPack < 0.55) drawPack(ctx, beat.dragHand[0] + 4, beat.dragHand[1] - 2, beat.stick > 0.4);
     if (beat.lighter > 0.15 && beat.flame < 1 && beat.lighterAt) drawLighter(ctx, beat.lighterAt[0], beat.lighterAt[1], beat.flame);
     if (beat.puff > 0) {
-      const rise = beat.puff;
+      const rise = beat.puffRise || 0;
       const lips = smokerMouthFilter(beat.headTilt || 0);
-      ctx.globalAlpha = 0.5 * (1 - rise * 0.25);
-      oval(ctx, lips[0] + 6 + rise * 10, lips[1] - 8 - rise * 12, 8 + rise * 8, 6 + rise * 6, "#d8dde2", 0);
-      oval(ctx, lips[0] + 16 + rise * 14, lips[1] - 18 - rise * 16, 6 + rise * 5, 4.6 + rise * 3.4, "#e4e8ec", 0);
-      oval(ctx, lips[0] + 10 + rise * 8, lips[1] - 30 - rise * 14, 4.2 + rise * 3.2, 3.4 + rise * 2.4, "#eef1f4", 0);
-      ctx.globalAlpha = 1;
-    } else if ((beat.handCig || 0) > 0.2) {
-      const drift = (state.t % 110) / 110;
-      ctx.globalAlpha = 0.22 * (1 - drift);
-      oval(ctx, beat.dragHand[0] + 28 + drift * 4, beat.dragHand[1] - 10 - drift * 12, 3.2 + drift * 2.4, 2.4 + drift * 1.8, "#d8dde2", 0);
+      ctx.globalAlpha = 0.58 * beat.puff;
+      oval(ctx, lips[0] + 8 + rise * 16, lips[1] - 10 - rise * 42, 9 + rise * 7, 6.5 + rise * 5, "#d8dde2", 0);
+      oval(ctx, lips[0] + 18 + rise * 22, lips[1] - 22 - rise * 50, 7 + rise * 5, 5 + rise * 3.6, "#e4e8ec", 0);
+      oval(ctx, lips[0] + 12 + rise * 14, lips[1] - 34 - rise * 58, 5 + rise * 3.4, 3.8 + rise * 2.6, "#eef1f4", 0);
       ctx.globalAlpha = 1;
     }
   });
