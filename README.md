@@ -6,7 +6,7 @@ You are **Fox**, a fox who works as a janitor at a large corporation and would l
 
 After Fox finishes his coffee he looks a bit more awake, walks at a normal pace, and no longer yawns or scratches. In the car, tapping the destination or **Fahrt starten** shows his hand pressing the screen, and the button reacts as soon as the hand touches it.
 
-At the start you can choose **Normal** or **Playtester**. Normal plays the wake-up and a fresh morning. Playtester starts Fox already dressed, with coffee drunk, the badge and the phone taken, and ready to leave for work.
+At the start you can choose **Normal** or **Playtester**. Normal plays the wake-up and a fresh morning. Playtester starts Fox already dressed, with coffee drunk, the badge and the phone taken, and ready to leave for work. In Playtester, starting the car trip skips the drive: Fox arrives at the corporation lot or back in the apartment garage, ready to keep testing. Normal still plays the drive to work and the drive home.
 
 The earlier outdoor and indoor scenes are still in the game. Open [https://juliusreischaur.github.io/point-and-click/?start=draussen](https://juliusreischaur.github.io/point-and-click/?start=draussen) to play them. There, a crow named **Mara** is stuck behind a jammed freight hatch, and a freight tag on the wet concrete can change that.
 

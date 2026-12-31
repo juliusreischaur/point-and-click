@@ -191,6 +191,7 @@ const nextHotspots = [
 const startParams = new URLSearchParams(window.location.search);
 const startOutside = startParams.get("start") === "draussen";
 let modeChosen = startOutside;
+let playtesterMode = false;
 let lastAction = "";
 let nextStepAt = 0;
 let gameStarted = false;
@@ -1362,7 +1363,13 @@ function finishCarPress() {
     state.routeChosen = true;
     return;
   }
-  beginCommute(state.carDest === "home" ? "return" : "drive");
+  const kind = state.carDest === "home" ? "return" : "drive";
+  // Playtester lands at the destination so the trip does not have to be watched.
+  if (playtesterMode) {
+    arriveFromCarTrip(kind);
+    return;
+  }
+  beginCommute(kind);
 }
 
 function updateCarPress(frames) {
@@ -1394,6 +1401,23 @@ function updateCommute(frames) {
   c.finished = true;
 }
 
+function arriveFromCarTrip(kind) {
+  canvas.style.cursor = "crosshair";
+  if (kind === "drive") {
+    state.scene = "lot";
+    state.playerX = LOT_START_X;
+    state.targetX = LOT_START_X;
+    state.playerY = FLOOR_Y;
+    state.facing = 1;
+    state.dressed = true;
+    inventoryBtn.hidden = false;
+    setIndoors(false);
+    canvas.setAttribute("aria-label", "Parkplatz beim Konzern");
+    return;
+  }
+  enterGarage();
+}
+
 function finishCommute() {
   const c = state.commute;
   if (!c?.finished) return;
@@ -1415,20 +1439,8 @@ function finishCommute() {
     canvas.setAttribute("aria-label", "Im Auto");
     return;
   }
-  if (kind === "drive") {
-    state.scene = "lot";
-    state.playerX = LOT_START_X;
-    state.targetX = LOT_START_X;
-    state.playerY = FLOOR_Y;
-    state.facing = 1;
-    state.dressed = true;
-    inventoryBtn.hidden = false;
-    setIndoors(false);
-    canvas.setAttribute("aria-label", "Parkplatz beim Konzern");
-    return;
-  }
-  if (kind === "return") {
-    enterGarage();
+  if (kind === "drive" || kind === "return") {
+    arriveFromCarTrip(kind);
     return;
   }
   if (kind === "up") {
@@ -1952,6 +1964,7 @@ function applyPlaytesterStart() {
 function chooseMode(playtester) {
   if (modeChosen) return;
   modeChosen = true;
+  playtesterMode = Boolean(playtester);
   if (modeChoice) modeChoice.hidden = true;
   if (playtester) applyPlaytesterStart();
   else {
@@ -2500,6 +2513,7 @@ window.__firstSceneState = () => ({
   paused,
   gameStarted,
   modeChosen,
+  playtesterMode,
   playtester: modeChosen && state.coffeeDrunk && state.dressed && state.wake == null && state.badgeTaken,
   phone: isPhone(),
   portrait: isPortrait(),
