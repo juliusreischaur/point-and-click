@@ -1,7 +1,7 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
 import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-phone";
 import { drawLotFolk, drawLotHandoff } from "./work.js?v=no-indoor-litter";
-import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js?v=coffee-awake";
+import { FOX_CAR, drawCar, drawCarDoor, drawCarFront, drawCarRear } from "./car.js?v=garage-exit";
 import { drawHome } from "./home.js?v=coffee-awake";
 
 const W = 960, H = 540;
@@ -1446,37 +1446,81 @@ function drawRampBg(ctx) {
 function drawRamp(ctx, state, t) {
   const D = DRIVE;
   if (t < D.ramp) {
-    // Inside the garage, the car pulls away toward the exit.
-    const k = ease((t - 20) / (D.ramp - 20));
+    // Inside the garage, the car drives toward the exit.
+    const k = ease(clamp01((t - 20) / (D.ramp - 20)));
+    const C = GARAGE_CAR;
     ctx.save();
-    camera(ctx, 520, 310, 1);
     cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
-    const { x, y, w, h } = GARAGE_LIFT;
-    drawElevator(ctx, x, y, w, h, 0, "-1");
-    const cx = lerp(GARAGE_CAR.x, 1250, k * k);
-    drawCar(ctx, cx, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, driver: true, lights: true, spin: (cx - GARAGE_CAR.x) / 30, t: state.t });
+    drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1");
+    const cx = lerp(C.x, 980, k);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 168, W, H - 168);
+    ctx.clip();
+    drawCar(ctx, cx, C.y, {
+      scale: C.scale,
+      facing: 1,
+      driver: true,
+      lights: true,
+      spin: (cx - C.x) / 30,
+      t: state.t,
+    });
+    ctx.restore();
     garageLight(ctx);
     ctx.restore();
     return;
   }
   const k = clamp01((t - D.ramp) / (D.traffic - D.ramp));
   ctx.save();
-  camera(ctx, 500, 310, 1);
+  // Reverse of the home arrival: out of the doorway facing the player, then turn onto the road.
+  const emerge = ease(clamp01(k / 0.32));
+  const roll = ease(clamp01((k - 0.32) / 0.12));
+  const turn = ease(clamp01((k - 0.50) / 0.16));
+  const away = ease(clamp01((k - 0.68) / 0.32));
+  let cx, cy, sc;
+  if (k < 0.32) {
+    cx = 280;
+    cy = lerp(308, 398, emerge);
+    sc = lerp(0.4, 0.84, emerge);
+  } else if (k < 0.50) {
+    cx = 280;
+    cy = lerp(398, 430, roll);
+    sc = lerp(0.84, 0.92, roll);
+  } else if (k < 0.68) {
+    cx = 280;
+    cy = 430;
+    sc = 0.92;
+  } else {
+    cx = lerp(280, 1040, away);
+    cy = lerp(430, 448, away);
+    sc = lerp(0.92, 1, away);
+  }
+  camera(ctx, 460, 310, 1);
   cached("ramp", drawRampBg, W, H, "rgba(220,220,236,0.15)")(ctx);
-  // The car comes up out of the garage and turns onto the street.
-  const up = ease(k / 0.45);
-  const go = clamp01((k - 0.3) / 0.7);
-  const cx = lerp(270, 320, up) + 900 * go * go;
-  const cy = lerp(lerp(326, 400, up), 450, ease(go * 2));
-  const sc = lerp(lerp(0.45, 0.8, up), 0.95, ease(go * 2));
   ctx.save();
-  if (cy < 372) {
+  // Keep the emerging car on the ramp and inside the doorway until it is on the street.
+  if (k < 0.50 || cy < 372) {
     ctx.beginPath();
-    ctx.rect(110, 196, 340, 134);
+    ctx.rect(118, 200, 324, 130);
     ctx.rect(0, 330, W, 210);
     ctx.clip();
   }
-  drawCar(ctx, cx, cy, { scale: sc, driver: true, lights: true, spin: cx / 28, t: state.t, tilt: -0.06 * Math.sin(up * Math.PI) });
+  if (turn <= 0) {
+    drawCarFront(ctx, cx, cy, sc, FOX_CAR, { driver: true, lights: true, t: state.t });
+  } else if (turn < 0.45) {
+    const squash = lerp(1, 0.78, turn / 0.45);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(squash, 1);
+    ctx.translate(-cx, -cy);
+    drawCarFront(ctx, cx, cy, sc, FOX_CAR, { driver: true, lights: true, t: state.t });
+    ctx.restore();
+  } else if (turn < 1) {
+    const grow = lerp(0.78, 1, (turn - 0.45) / 0.55);
+    drawCar(ctx, cx, cy, { scale: sc, facing: grow, driver: true, lights: true, spin: 0, t: state.t });
+  } else {
+    drawCar(ctx, cx, cy, { scale: sc, facing: 1, driver: true, lights: true, spin: cx / 28, t: state.t });
+  }
   ctx.restore();
   light(ctx, "ramp", "#8e90b0", [
     [800, 160, 260, "rgba(255,226,180,0.9)"],

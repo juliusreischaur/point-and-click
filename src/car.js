@@ -442,3 +442,134 @@ export function drawCarRear(ctx, x, y, scale, colors, opts = {}) {
   });
   ctx.restore();
 }
+
+// A car seen from the front, used when it rolls out of the home garage.
+export function drawCarFront(ctx, x, y, scale, colors, opts = {}) {
+  const { driver = false, sensor = true, pale = false, lean = 0, lights = false, t = 0 } = opts;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  shadow(ctx, 0, 0, 110, 12, 0.26);
+  ctx.rotate(lean);
+  withInk(BG_INK, pale ? 0.4 : 0.55, () => {
+    const { body, light, dark } = colors;
+    for (const s of [-1, 1]) {
+      roundRect(ctx, s * 78 - 16, -40, 32, 40, 6);
+      fillInk(ctx, "#24262a", 3);
+    }
+    const cabin = () => {
+      ctx.beginPath();
+      ctx.moveTo(-84, -96);
+      ctx.quadraticCurveTo(-74, -160, -50, -164);
+      ctx.lineTo(50, -164);
+      ctx.quadraticCurveTo(74, -160, 84, -96);
+      ctx.closePath();
+    };
+    if (sensor) {
+      roundRect(ctx, -24, -178, 48, 14, 7);
+      fillInk(ctx, "#3c4248", 2.6);
+      ctx.fillStyle = lights ? "#7fe0d0" : "#4f8a82";
+      ctx.fillRect(-16, -172, 32, 2.5);
+    }
+    flat(ctx, cabin, body, 3.5);
+    const glass = () => {
+      ctx.beginPath();
+      ctx.moveTo(-70, -104);
+      ctx.quadraticCurveTo(-62, -150, -44, -154);
+      ctx.lineTo(44, -154);
+      ctx.quadraticCurveTo(62, -150, 70, -104);
+      ctx.closePath();
+    };
+    flat(ctx, glass, GLASS, 2.6, () => {
+      if (driver) {
+        withInk(INK, 1.2, () => {
+          ctx.save();
+          // Driver sits on the car's left, which is the viewer's right from the front.
+          ctx.translate(28, -118);
+          ctx.scale(0.72, 0.72);
+          roundRect(ctx, -16, 16, 32, 22, 7);
+          fillInk(ctx, OVERALL, 2.5);
+          drawFoxHead(ctx, { glasses: false, blink: t % 150 < 8, tilt: 0, mood: "alert" });
+          ctx.restore();
+        });
+        ctx.fillStyle = "rgba(60,74,92,0.28)";
+        ctx.fillRect(-80, -160, 160, 58);
+      }
+      line(ctx, [[-36, -108], [-8, -152]], "rgba(200,220,240,0.22)", 10);
+      if (colors.worn) {
+        line(ctx, [[42, -142], [54, -134], [50, -126]], "rgba(220,230,240,0.4)", 1.6);
+        ctx.fillStyle = "rgba(120,104,84,0.28)";
+        ctx.fillRect(-70, -112, 140, 8);
+      }
+    });
+    const hood = () => {
+      ctx.beginPath();
+      ctx.moveTo(-92, -104);
+      ctx.lineTo(92, -104);
+      ctx.quadraticCurveTo(104, -92, 100, -78);
+      ctx.lineTo(-100, -78);
+      ctx.quadraticCurveTo(-104, -92, -92, -104);
+      ctx.closePath();
+    };
+    flat(ctx, hood, light, 2.8, () => {
+      if (colors.worn) {
+        oval(ctx, -20, -92, 28, 6, "rgba(225,228,218,0.22)", 0);
+        dent(ctx, 36, -90, 12, 5);
+      }
+    });
+    const shell = () => roundRect(ctx, -100, -86, 200, 70, 20);
+    flat(ctx, shell, body, 3.5, () => {
+      ctx.fillStyle = dark;
+      ctx.fillRect(-100, -42, 200, 26);
+      weather(ctx, shell, -100, -86, 200, 70, colors.worn ? 1 : 0.4);
+      if (colors.worn) {
+        oval(ctx, -48, -64, 30, 9, "rgba(225,228,218,0.2)", 0);
+        shape(ctx, [[28, -74], [96, -72], [96, -44], [34, -46]], "rgba(150,150,146,0.5)", 0);
+        dent(ctx, -58, -58, 14, 7);
+        dent(ctx, 62, -56, 10, 6);
+        scuffs(ctx, -78, -50, 34);
+        scuffs(ctx, 30, -66, 36, 2);
+        for (const [hx, hy, r] of [[-84, -36, 6], [-28, -32, 5], [42, -34, 6], [84, -40, 5]]) {
+          oval(ctx, hx, hy, r * 1.5, r * 0.7, RUST, 0);
+        }
+        grime(ctx, -100, 100, -58, -16, 23);
+      }
+    });
+    for (const s of [-1, 1]) {
+      shape(ctx, [[s * 52, -78], [s * 86, -76], [s * 88, -62], [s * 50, -64]], lights ? "#fff6d8" : "#dfe6ea", 2.2);
+    }
+    roundRect(ctx, -28, -72, 56, 16, 4);
+    fillInk(ctx, "#2e3238", 2);
+    for (let i = 0; i < 4; i++) line(ctx, [[-20, -68 + i * 3], [20, -68 + i * 3]], "#4a5058", 1.4);
+    roundRect(ctx, -24, -50, 48, 14, 2);
+    fillInk(ctx, "#e8e8e2", 1.8);
+    ctx.fillStyle = "#3a6ea8";
+    ctx.fillRect(-23, -49, 6, 12);
+    roundRect(ctx, -92, -36, 184, 12, 4);
+    fillInk(ctx, dark, 2);
+    if (colors.worn) {
+      shape(ctx, [[-96, -40], [-68, -46], [-66, -36], [-94, -30]], "#a8acb0", 1.8);
+      shape(ctx, [[62, -34], [90, -40], [92, -32], [64, -28]], "#9a9ea2", 1.6);
+      curve(ctx, [18, -58], [30, -52], [42, -56], CREASE, 2.4);
+      oval(ctx, -8, -54, 12, 3, DIRT, 0);
+    }
+    for (const s of [-1, 1]) oval(ctx, s * 96, -108, 10, 6, body, 2.2);
+  });
+  if (lights) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (const s of [-1, 1]) {
+      ctx.save();
+      ctx.translate(s * 68, -70);
+      ctx.scale(1, 0.45);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 70);
+      g.addColorStop(0, "rgba(255,240,200,0.45)");
+      g.addColorStop(1, "rgba(255,240,200,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(-70, -70, 140, 140);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
