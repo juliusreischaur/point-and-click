@@ -127,11 +127,15 @@ export const PRESS = { reach: 14, down: 14, hold: 22, end: 34 };
 // Left hand reaches the handle, pulls, and the door swings open.
 export const PULL = { reach: 14, hold: 26, open: 46, end: 60 };
 
-const SCREEN = { x: 430, y: 262, w: 330, h: 236 };
-export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 477, y: 411, w: 236, h: 60 };
-export const HOME_BUTTON = { id: "route", name: "Zuhause", x: 477, y: 411, w: 236, h: 60 };
-export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 477, y: 411, w: 236, h: 60 };
-export const DOOR_HANDLE = { id: "exit", name: "Türgriff", x: 96, y: 286, w: 118, h: 72 };
+const SCREEN = { x: 404, y: 316, w: 316, h: 190 };
+export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 444, y: 438, w: 236, h: 54 };
+export const HOME_BUTTON = { id: "route", name: "Zuhause", x: 444, y: 438, w: 236, h: 54 };
+export const START_BUTTON = { id: "start", name: "Fahrt starten", x: 444, y: 438, w: 236, h: 54 };
+export const DOOR_HANDLE = { id: "exit", name: "Türgriff", x: 46, y: 292, w: 132, h: 78 };
+
+// Driver POV: windscreen across the top, side glass left of the A-pillar, door under that glass.
+const WINDSCREEN = [[214, 34], [786, 34], [712, 292], [312, 292]];
+const SIDE_GLASS = [[8, 78], [156, 52], [246, 248], [8, 276]];
 
 export function carButton(state) {
   if (state.routeChosen) return START_BUTTON;
@@ -752,40 +756,51 @@ function drawWindscreenView(ctx) {
   });
 }
 
+function clipPoly(ctx, pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.clip();
+}
+
 function drawDashboard(ctx) {
   prop(() => {
-    // Roof lining and pillars.
-    shape(ctx, [[0, 0], [W, 0], [W, 30], [0, 30]], "#4a4c52", 3);
-    shape(ctx, [[0, 0], [90, 0], [40, 320], [0, 330]], "#3e4046", 3);
-    shape(ctx, [[W, 0], [870, 0], [920, 320], [W, 330]], "#3a3c42", 3);
-    // Rear-view mirror.
-    line(ctx, [[480, 28], [480, 44]], "#2a2c30", 6);
-    rr(ctx, 420, 42, 120, 34, 10, "#2a2c30", 3);
-    rr(ctx, 426, 47, 108, 24, 7, "#6a7484", 0);
-    // Dashboard.
+    // Roof lining across the top of the cabin.
+    shape(ctx, [[0, 0], [W, 0], [W, 28], [0, 28]], "#4a4c52", 3);
+    // Right A-pillar frames the windscreen.
+    shape(ctx, [[800, 0], [872, 0], [812, 318], [742, 308], [768, 70]], "#3a3c42", 3);
+    shape(ctx, [[816, 10], [852, 10], [800, 292], [762, 286]], "#4c5058", 0);
+    // Left A-pillar sits between the side window and the windscreen.
+    shape(ctx, [[148, 0], [214, 0], [312, 292], [268, 318], [246, 248], [156, 52]], "#3e4046", 3);
+    shape(ctx, [[168, 12], [198, 10], [286, 286], [262, 300], [248, 236]], "#555a64", 0);
+    // Rear-view mirror hangs in the windscreen.
+    line(ctx, [[500, 26], [500, 42]], "#2a2c30", 6);
+    rr(ctx, 438, 40, 124, 32, 10, "#2a2c30", 3);
+    rr(ctx, 444, 45, 112, 22, 7, "#6a7484", 0);
+    // Dashboard under the windscreen. The driver door stays to the left of it.
     const dash = () => {
       ctx.beginPath();
-      ctx.moveTo(0, 320);
-      ctx.quadraticCurveTo(480, 280, W, 320);
+      ctx.moveTo(248, 308);
+      ctx.quadraticCurveTo(500, 286, W, 308);
       ctx.lineTo(W, H);
-      ctx.lineTo(0, H);
+      ctx.lineTo(248, H);
       ctx.closePath();
     };
     flat(ctx, dash, "#4c4f56", 3.5, () => {
       ctx.fillStyle = "#5a5d64";
       ctx.beginPath();
-      ctx.moveTo(0, 320);
-      ctx.quadraticCurveTo(480, 280, W, 320);
-      ctx.lineTo(W, 350);
-      ctx.quadraticCurveTo(480, 310, 0, 350);
+      ctx.moveTo(248, 308);
+      ctx.quadraticCurveTo(500, 286, W, 308);
+      ctx.lineTo(W, 338);
+      ctx.quadraticCurveTo(500, 316, 248, 338);
       ctx.fill();
-      softShade(ctx, dash, 480, 320, 480, H, 0.25);
-      weather(ctx, dash, 0, 290, W, 250, 1);
+      softShade(ctx, dash, 560, 310, 560, H, 0.25);
+      weather(ctx, dash, 248, 290, 712, 250, 1);
     });
-    line(ctx, [[0, 356], [W, 356]], "rgba(127,224,208,0.35)", 3);
+    line(ctx, [[268, 344], [W, 344]], "rgba(127,224,208,0.35)", 3);
     // Vents.
     for (const vx of [800, 880]) {
-      rr(ctx, vx, 380, 60, 22, 8, "#2e3034", 2.5);
+      rr(ctx, vx, 378, 60, 22, 8, "#2e3034", 2.5);
       for (let i = 1; i < 3; i++) line(ctx, [[vx + 6, 380 + i * 7], [vx + 54, 380 + i * 7]], "#55585e", 2);
     }
     // Glove box, jammed open with papers.
@@ -795,13 +810,13 @@ function drawDashboard(ctx) {
     shape(ctx, [[846, 424], [900, 430], [896, 450], [842, 446]], "#d8c8a0", 1.8);
     shape(ctx, [[890, 426], [926, 422], [924, 446], [892, 448]], "#b8c8d0", 1.8);
     line(ctx, [[850, 462], [880, 462]], "#2e3034", 4);
-    // Small driver display, just inboard of the door.
-    rr(ctx, 286, 322, 112, 28, 8, "#22252a", 3);
-    text(ctx, "0 km/h", 324, 336, 12, "#cfe8e4", "center");
-    text(ctx, "P", 378, 336, 13, "#7fe0d0", "center");
+    // Small driver display, just inboard of the door. No steering wheel.
+    rr(ctx, 292, 348, 104, 26, 8, "#22252a", 3);
+    text(ctx, "0 km/h", 326, 361, 12, "#cfe8e4", "center");
+    text(ctx, "P", 376, 361, 13, "#7fe0d0", "center");
     drawCockpitMess(ctx);
     // Screen mount.
-    shape(ctx, [[570, 490], [620, 490], [640, H], [550, H]], "#2a2c30", 3);
+    shape(ctx, [[540, 496], [590, 496], [608, H], [522, H]], "#2a2c30", 3);
   });
 }
 
@@ -847,55 +862,41 @@ function wrapper(ctx, x, y, w, h, color, rot = 0) {
 }
 
 function drawCockpitMess(ctx) {
-  // Open storage shelf where a steering wheel would be.
-  rr(ctx, 110, 380, 250, 26, 8, "#2e3034", 2.5);
-  for (let i = 1; i < 3; i++) line(ctx, [[118, 380 + i * 8.5], [352, 380 + i * 8.5]], "#55585e", 2);
-  shape(ctx, [[90, 440], [380, 440], [400, H], [70, H]], "#3a3d43", 2.8);
-  shape(ctx, [[100, 448], [370, 448], [376, 470], [94, 470]], "#2c2e33", 0);
+  // Open storage shelf where a steering wheel would be, between the door and the screen.
+  rr(ctx, 276, 392, 118, 22, 8, "#2e3034", 2.5);
+  for (let i = 1; i < 3; i++) line(ctx, [[284, 392 + i * 7], [386, 392 + i * 7]], "#55585e", 2);
+  shape(ctx, [[268, 448], [392, 448], [400, H], [260, H]], "#3a3d43", 2.8);
+  shape(ctx, [[276, 456], [384, 456], [388, 474], [272, 474]], "#2c2e33", 0);
   // Stains and crumbs on the dash.
-  stain(ctx, 70, 340, 30, 7);
-  stain(ctx, 360, 330, 26, 6);
-  stain(ctx, 820, 336, 34, 7);
-  stain(ctx, 60, 420, 22, 14, "rgba(92,62,40,0.35)");
+  stain(ctx, 300, 328, 22, 6);
+  stain(ctx, 760, 332, 28, 6);
   stain(ctx, 880, 490, 30, 10, "rgba(92,62,40,0.35)");
-  curve(ctx, [340, 334], [344, 360], [340, 376], "rgba(92,62,40,0.4)", 4);
-  for (const [x, y] of [[120, 340], [300, 336], [312, 344], [390, 420], [800, 414], [920, 420], [50, 380]]) oval(ctx, x, y, 2.5, 1.8, "#c8a070", 0);
+  curve(ctx, [742, 336], [746, 358], [740, 372], "rgba(92,62,40,0.4)", 4);
+  for (const [x, y] of [[318, 336], [360, 340], [780, 414], [920, 420], [300, 400]]) oval(ctx, x, y, 2.5, 1.8, "#c8a070", 0);
   // Scratch and tape on the dash.
-  line(ctx, [[400, 470], [412, 490], [406, 510]], "rgba(200,200,200,0.25)", 2);
-  shape(ctx, [[20, 370], [70, 364], [72, 376], [22, 382]], "#a8acb0", 1.8);
+  line(ctx, [[400, 500], [412, 516], [406, 528]], "rgba(200,200,200,0.25)", 2);
   // Papers and receipts on top of the dash.
-  shape(ctx, [[392, 314], [428, 310], [432, 328], [394, 332]], "#efece4", 2);
-  shape(ctx, [[398, 320], [430, 322], [428, 338], [396, 336]], "#e2d6b8", 2);
-  wrapper(ctx, 80, 330, 44, 14, "#c85a4a", -0.2);
-  paperBall(ctx, 118, 326, 11);
-  // Coffee cup on the dash.
-  coffeeCup(ctx, 46, 336, 0.8, -0.08);
+    shape(ctx, [[330, 298], [366, 294], [370, 312], [332, 316]], "#efece4", 2);
+    shape(ctx, [[336, 304], [368, 306], [366, 320], [334, 318]], "#e2d6b8", 2);
+  wrapper(ctx, 760, 322, 36, 12, "#e0b040", 0.25);
+  paperBall(ctx, 736, 318, 10);
+  // Coffee cup on the dash, just left of the screen.
+  coffeeCup(ctx, 378, 328, 0.64, -0.08);
   // Right side of the dash.
-  shape(ctx, [[790, 318], [860, 320], [866, 338], [786, 336]], "#d8d0bc", 2);
-  coffeeCup(ctx, 900, 340, 0.75, 1.45);
-  wrapper(ctx, 830, 326, 36, 12, "#e0b040", 0.25);
-  paperBall(ctx, 940, 330, 10, "#9ab0c0");
+  shape(ctx, [[790, 314], [860, 316], [866, 334], [786, 332]], "#d8d0bc", 2);
+  coffeeCup(ctx, 900, 336, 0.72, 1.45);
+  paperBall(ctx, 940, 326, 10, "#9ab0c0");
   // Trash piled in the shelf.
-  shape(ctx, [[120, 470], [200, 456], [214, 500], [126, 510]], "#c8a878", 2.4);
-  line(ctx, [[130, 480], [200, 470]], "rgba(90,60,40,0.4)", 2);
-  coffeeCup(ctx, 250, 520, 1.05, 0.12);
-  shape(ctx, [[290, 470], [350, 476], [344, 530], [284, 524]], "#e8e2d2", 2.4);
-  oval(ctx, 318, 498, 12, 8, "#c85a4a", 1.8);
-  paperBall(ctx, 190, 520, 18, "#e6e0d0");
-  paperBall(ctx, 370, 500, 14, "#b8c8a0");
-  wrapper(ctx, 230, 470, 46, 14, "#4a8ab8", -0.35);
-  wrapper(ctx, 300, 456, 40, 12, "#e0b040", 0.2);
-  // Can lying on its side.
-  ctx.save();
-  ctx.translate(150, 500);
-  ctx.rotate(-0.4);
-  rr(ctx, -22, -10, 44, 20, 5, "#6a9a6a", 2.4);
-  oval(ctx, 22, 0, 4, 10, "#c8ccd0", 2);
-  ctx.restore();
+  shape(ctx, [[276, 478], [330, 470], [338, 508], [280, 514]], "#c8a878", 2.4);
+  line(ctx, [[284, 488], [328, 482]], "rgba(90,60,40,0.4)", 2);
+  coffeeCup(ctx, 318, 528, 0.86, 0.12);
+  shape(ctx, [[348, 482], [392, 488], [388, 528], [344, 524]], "#e8e2d2", 2.2);
+  paperBall(ctx, 292, 522, 14, "#e6e0d0");
+  wrapper(ctx, 360, 468, 40, 12, "#4a8ab8", -0.35);
   // A receipt stuck in the vent.
-  shape(ctx, [[300, 384], [330, 382], [334, 420], [306, 424]], "#f2eee6", 1.8);
-  line(ctx, [[310, 396], [326, 395]], "rgba(80,70,60,0.35)", 1.6);
-  line(ctx, [[311, 404], [324, 403]], "rgba(80,70,60,0.35)", 1.6);
+  shape(ctx, [[292, 396], [318, 394], [322, 428], [296, 432]], "#f2eee6", 1.8);
+  line(ctx, [[300, 408], [314, 407]], "rgba(80,70,60,0.35)", 1.6);
+  line(ctx, [[301, 416], [312, 415]], "rgba(80,70,60,0.35)", 1.6);
 }
 
 function doorOpenAmount(state) {
@@ -974,7 +975,7 @@ function drawDriverDoor(ctx, state, open = 0) {
   if (open > 0.02) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 40, 280, 500);
+    ctx.rect(0, 28, 300, 512);
     ctx.clip();
     drawSideOutside(ctx, state.parkedAt);
     ctx.restore();
@@ -983,59 +984,53 @@ function drawDriverDoor(ctx, state, open = 0) {
   ctx.translate(-open * 130, open * 4);
   ctx.rotate(-open * 0.04);
   prop(() => {
-    // Driver's door runs along the left side and recedes toward the dash vanishing point.
-    // Near edge is large at the left; the far edge meets the A-pillar.
-    shape(ctx, [[0, 34], [78, 28], [232, 318], [268, 540], [0, 540]], "#3a3e45", 3.2);
-    // A-pillar, thick and diagonal, from the roof down to the dash.
-    shape(ctx, [[46, 0], [118, 0], [248, 322], [196, 336], [128, 78], [70, 42]], "#4a4e56", 3);
-    shape(ctx, [[62, 8], [104, 8], [220, 300], [188, 310]], "#5c616a", 0);
-
-    // Side window: tall at the rear, shorter where it meets the pillar.
-    const glass = [[14, 86], [124, 92], [196, 214], [188, 268], [12, 292]];
-    shape(ctx, glass, "#2a3038", 2.6);
+    // Door card and window frame along the left side of the cabin.
+    shape(ctx, [[0, 28], [168, 28], [258, 268], [286, 540], [0, 540]], "#3a3e45", 3.2);
+    // Side window sits left of the A-pillar, above the door panel.
+    shape(ctx, SIDE_GLASS, "#2a3038", 2.6);
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(glass[0][0], glass[0][1]);
-    for (let i = 1; i < glass.length; i++) ctx.lineTo(glass[i][0], glass[i][1]);
-    ctx.closePath();
-    ctx.clip();
+    clipPoly(ctx, SIDE_GLASS);
     drawSideOutside(ctx, state.parkedAt);
     ctx.fillStyle = "rgba(70,84,104,0.28)";
-    ctx.fillRect(0, 60, 230, 250);
-    line(ctx, [[36, 110], [70, 250]], "rgba(210,224,236,0.26)", 8);
-    // Mirror sits outside, small because it is farther along the door.
-    shape(ctx, [[150, 168], [186, 176], [182, 214], [146, 206]], "#6d7782", 1.8);
+    ctx.fillRect(0, 40, 270, 250);
+    line(ctx, [[28, 100], [54, 240]], "rgba(210,224,236,0.26)", 8);
+    // Mirror is outside, seen through the side window near the A-pillar.
+    shape(ctx, [[168, 168], [214, 176], [208, 216], [162, 208]], "#6d7782", 1.8);
+    shape(ctx, [[174, 174], [206, 180], [202, 208], [170, 202]], "#8a96a4", 0);
     ctx.restore();
-    shape(ctx, glass, "rgba(0,0,0,0)", 2.2);
+    shape(ctx, SIDE_GLASS, "rgba(0,0,0,0)", 2.2);
+    // Window frame lip.
+    shape(ctx, [[0, 268], [250, 246], [258, 268], [0, 292]], "#454952", 2.4);
 
-    // Worn inner panel, wider at the near bottom and narrowing toward the pillar.
-    const panel = [[8, 286], [196, 262], [262, 532], [4, 536]];
+    // Door panel under the side window, along the left edge.
+    const panel = [[0, 286], [252, 264], [278, 532], [0, 536]];
     shape(ctx, panel, "#4a4e55", 2.8);
-    weather(ctx, () => poly(ctx, panel), 0, 250, 270, 290, 0.9);
-    oval(ctx, 58, 390, 24, 7, "rgba(92,62,40,0.35)", 0);
-    line(ctx, [[28, 408], [78, 422], [54, 450]], "rgba(200,200,200,0.22)", 2);
-    shape(ctx, [[16, 300], [54, 296], [58, 308], [18, 312]], "#a8acb0", 1.6);
+    weather(ctx, () => poly(ctx, panel), 0, 250, 280, 290, 0.9);
+    oval(ctx, 64, 400, 24, 7, "rgba(92,62,40,0.35)", 0);
+    line(ctx, [[24, 418], [74, 434], [48, 462]], "rgba(200,200,200,0.22)", 2);
+    shape(ctx, [[14, 300], [52, 294], [56, 306], [16, 312]], "#a8acb0", 1.6);
 
     // Armrest follows the beltline toward the dash.
-    shape(ctx, [[14, 292], [198, 268], [214, 338], [12, 366]], "#35383f", 2.6);
-    shape(ctx, [[24, 306], [184, 284], [192, 308], [22, 332]], "#2a2d33", 0);
-    const hx = 118 - pull * 8;
+    shape(ctx, [[6, 300], [246, 276], [256, 336], [4, 362]], "#35383f", 2.6);
+    shape(ctx, [[16, 314], [232, 292], [238, 314], [14, 336]], "#2a2d33", 0);
+    const hx = 64 - pull * 8;
     const hy = 286 + pull * 5;
-    // Pull handle lies along the armrest.
-    shape(ctx, [[hx, hy], [hx + 72, hy - 8], [hx + 76, hy + 10], [hx + 4, hy + 18]], pull ? "#8a9098" : "#6d737c", 2.2);
-    drawOpenDoorIcon(ctx, 112 - pull * 8, 312 + pull * 4, state.t, pull);
+    // Pull handle lies along the armrest, with the glowing open-door icon on it.
+    shape(ctx, [[hx, hy], [hx + 86, hy - 10], [hx + 90, hy + 8], [hx + 4, hy + 18]], pull ? "#8a9098" : "#6d737c", 2.2);
+    shape(ctx, [[hx + 10, hy + 4], [hx + 74, hy - 4], [hx + 76, hy + 4], [hx + 12, hy + 12]], "#2a2d33", 0);
+    drawOpenDoorIcon(ctx, 72 - pull * 8, 312 + pull * 4, state.t, pull);
     // Window switches, larger because they are nearer the driver.
-    shape(ctx, [[28, 336], [86, 328], [90, 348], [30, 356]], "#2e3036", 1.8);
-    shape(ctx, [[34, 340], [54, 338], [56, 346], [36, 348]], "#55585e", 1.2);
-    shape(ctx, [[58, 338], [78, 336], [80, 344], [60, 346]], "#55585e", 1.2);
+    shape(ctx, [[22, 346], [84, 336], [88, 356], [24, 366]], "#2e3036", 1.8);
+    shape(ctx, [[28, 350], [50, 348], [52, 356], [30, 358]], "#55585e", 1.2);
+    shape(ctx, [[54, 347], [76, 345], [78, 353], [56, 355]], "#55585e", 1.2);
 
     // Door pocket with the same litter, foreshortened with the panel.
-    shape(ctx, [[18, 430], [206, 404], [228, 516], [12, 528]], "#2c2e34", 2.4);
-    shape(ctx, [[28, 440], [196, 416], [202, 438], [26, 460]], "#24262c", 0);
-    coffeeCup(ctx, 58, 506, 0.74, -0.25);
-    wrapper(ctx, 118, 468, 42, 13, "#c85a4a", 0.18);
-    paperBall(ctx, 168, 486, 12, "#e6e0d0");
-    crumpledDoor(ctx, 96, 500, 8, "#d8c8a0");
+    shape(ctx, [[14, 436], [214, 412], [232, 522], [8, 532]], "#2c2e34", 2.4);
+    shape(ctx, [[24, 446], [204, 424], [210, 444], [22, 466]], "#24262c", 0);
+    coffeeCup(ctx, 52, 510, 0.72, -0.25);
+    wrapper(ctx, 112, 474, 42, 13, "#c85a4a", 0.18);
+    paperBall(ctx, 164, 492, 12, "#e6e0d0");
+    crumpledDoor(ctx, 96, 506, 8, "#d8c8a0");
   });
   ctx.restore();
 }
@@ -1047,8 +1042,8 @@ function crumpledDoor(ctx, x, y, r, color) {
 function drawRightPaw(ctx, t, press = null, button = null) {
   const b = Math.sin(t / 40) * 1.5;
   // Rest on Fox's lap, at the bottom middle of the view.
-  const rx = 408;
-  const ry = 518 + b;
+  const rx = 430;
+  const ry = 520 + b;
   if (press == null || !button) {
     withInk(INK, 1, () => {
       noodle(ctx, [430, 600], [418, 556 + b], [rx + 8, ry + 8], OVERALL, 32, 3);
@@ -1079,8 +1074,8 @@ function drawRightPaw(ctx, t, press = null, button = null) {
 function drawLeftPaw(ctx, t, pull = null) {
   const b = Math.sin(t / 42) * 1.4;
   // Rest on Fox's lap, at the bottom left of the view.
-  const hx0 = 72;
-  const hy0 = 516 + b;
+  const hx0 = 64;
+  const hy0 = 518 + b;
   if (pull == null) {
     withInk(INK, 1, () => {
       noodle(ctx, [48, 600], [58, 556 + b], [hx0, hy0 + 8], OVERALL, 32, 3);
@@ -1092,7 +1087,7 @@ function drawLeftPaw(ctx, t, pull = null) {
   }
   const open = ease(clamp01((pull - PULL.hold) / (PULL.open - PULL.hold)));
   const tx = DOOR_HANDLE.x + DOOR_HANDLE.w * 0.48 - open * 130;
-  const ty = DOOR_HANDLE.y + 36 + open * 4;
+  const ty = DOOR_HANDLE.y + 40 + open * 4;
   const reach = ease(pull / PULL.reach);
   const tug = pull >= PULL.reach ? ease(clamp01((pull - PULL.reach) / (PULL.hold - PULL.reach))) : 0;
   const back = ease(clamp01((pull - PULL.open) / (PULL.end - PULL.open)));
@@ -1193,11 +1188,11 @@ export function drawCenterScreen(ctx, state, layer = null) {
   rr(ctx, x, y, w, h, 10, "#18202a", 0);
   text(ctx, "Navigation", x + 22, y + 22, 16, "#cfe0e8");
   text(ctx, "6:52", x + w - 22, y + 22, 14, "#8aa0b0", "right");
-  drawMap(ctx, x + 22, y + 40, w - 44, 70, chosen, state.t);
+  drawMap(ctx, x + 22, y + 38, w - 44, 58, chosen, state.t);
   if (chosen) {
-    text(ctx, home ? "Ziel: Zuhause  ·  16 Min." : "Ziel: Arbeit  ·  18 Min.", x + 22, y + 126, 15, "#7fe0d0");
+    text(ctx, home ? "Ziel: Zuhause  ·  16 Min." : "Ziel: Arbeit  ·  18 Min.", x + 22, y + 110, 15, "#7fe0d0");
   } else {
-    text(ctx, home ? "Wohin soll es gehen?" : "Vorschlag für deine Route", x + 22, y + 126, 15, "#a8b8c4");
+    text(ctx, home ? "Wohin soll es gehen?" : "Vorschlag für deine Route", x + 22, y + 110, 15, "#a8b8c4");
   }
   ctx.restore();
   const b = carButton(state);
@@ -1208,30 +1203,37 @@ export function drawCenterScreen(ctx, state, layer = null) {
 }
 
 export function drawCarInterior(ctx, state, layer = null) {
+  ctx.fillStyle = "#3a3c42";
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  clipPoly(ctx, WINDSCREEN);
   if (state.parkedAt === "lot") cached("windscreen-lot", drawLotWindscreen, W, 340, "rgba(220,224,232,0.15)")(ctx);
   else cached("windscreen", drawWindscreenView, W, 340, "rgba(220,224,232,0.15)")(ctx);
-  cached("dashboard-door-5", drawDashboard)(ctx);
-  // Smudges on the windscreen.
-  ctx.save();
-  for (const [x, y, rx, ry] of [[150, 270, 60, 14], [820, 260, 50, 12], [300, 120, 18, 10], [700, 90, 12, 8]]) oval(ctx, x, y, rx, ry, "rgba(200,190,170,0.12)", 0);
-  line(ctx, [[860, 120], [840, 150], [850, 176], [830, 200]], "rgba(230,236,245,0.3)", 1.6);
-  line(ctx, [[840, 150], [816, 146]], "rgba(230,236,245,0.3)", 1.4);
   ctx.restore();
-  // Faint reflection on the glass.
-  ctx.save();
-  ctx.fillStyle = "rgba(220,230,255,0.05)";
-  poly(ctx, [[280, 30], [380, 30], [260, 300], [180, 300]]);
-  ctx.fill();
-  ctx.restore();
-  light(ctx, "interior", "#7a7e96", [
-    [480, 120, 420, "rgba(220,230,250,0.8)"],
-    [595, 380, 300, "rgba(220,255,250,1)"],
-  ]);
-  glow(ctx, 595, 380, 220, "127,224,208", 0.12);
   const open = doorOpenAmount(state);
   const drawDoor = (c = ctx) => drawDriverDoor(c, state, open);
   if (layer) layer(ctx, state, "exit", drawDoor);
   else drawDoor();
+  cached("dashboard-pov-2", drawDashboard)(ctx);
+  // Smudges on the windscreen.
+  ctx.save();
+  clipPoly(ctx, WINDSCREEN);
+  for (const [x, y, rx, ry] of [[340, 250, 50, 12], [680, 240, 44, 11], [360, 110, 18, 10], [640, 86, 12, 8]]) oval(ctx, x, y, rx, ry, "rgba(200,190,170,0.12)", 0);
+  line(ctx, [[700, 110], [682, 140], [690, 166], [672, 188]], "rgba(230,236,245,0.3)", 1.6);
+  line(ctx, [[682, 140], [658, 136]], "rgba(230,236,245,0.3)", 1.4);
+  ctx.restore();
+  // Faint reflection on the glass.
+  ctx.save();
+  clipPoly(ctx, WINDSCREEN);
+  ctx.fillStyle = "rgba(220,230,255,0.05)";
+  poly(ctx, [[360, 34], [450, 34], [390, 292], [310, 292]]);
+  ctx.fill();
+  ctx.restore();
+  light(ctx, "interior-pov", "#7a7e96", [
+    [500, 120, 400, "rgba(220,230,250,0.8)"],
+    [562, 400, 280, "rgba(220,255,250,1)"],
+  ]);
+  glow(ctx, 562, 400, 210, "127,224,208", 0.12);
   drawCenterScreen(ctx, state, layer);
   const exiting = state.carPressId === "exit";
   drawLeftPaw(ctx, state.t, exiting ? state.carPress : null);
