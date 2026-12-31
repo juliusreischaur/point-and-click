@@ -1915,22 +1915,55 @@ function drawLeaveLot(ctx, state, t) {
 function drawHomeRamp(ctx, state, t) {
   const k = clamp01((t - RETURN.ramp) / (RETURN.garage - RETURN.ramp));
   ctx.save();
-  const down = ease(k);
-  const cx = lerp(980, 300, down);
-  const cy = lerp(400, 300, down);
-  const sc = lerp(0.95, 0.55, down);
-  // Hold the ramp while the car crosses and turns in.
+  // Road, stop in front of the entrance, turn toward it, then drive inside.
+  const road = ease(clamp01(k / 0.34));
+  const turn = ease(clamp01((k - 0.46) / 0.16));
+  const enter = ease(clamp01((k - 0.64) / 0.36));
+  let cx, cy, sc;
+  if (k < 0.34) {
+    cx = lerp(1040, 280, road);
+    cy = lerp(448, 430, road);
+    sc = lerp(1, 0.92, road);
+  } else if (k < 0.46) {
+    cx = 280;
+    cy = 430;
+    sc = 0.92;
+  } else if (k < 0.64) {
+    cx = 280;
+    cy = lerp(430, 398, turn);
+    sc = lerp(0.92, 0.84, turn);
+  } else {
+    cx = 280;
+    cy = lerp(398, 308, enter);
+    sc = lerp(0.84, 0.4, enter);
+  }
   camera(ctx, 460, 310, 1);
   cached("ramp", drawRampBg, W, H, "rgba(220,220,236,0.15)")(ctx);
   ctx.save();
-  if (cy < 372) {
+  // Once the car is aimed into the opening, keep it on the ramp and inside the doorway.
+  if (k >= 0.64 || cy < 372) {
     ctx.beginPath();
-    ctx.rect(110, 196, 340, 134);
+    ctx.rect(118, 200, 324, 130);
     ctx.rect(0, 330, W, 210);
     ctx.clip();
   }
-  // Nose first, down into the garage.
-  drawCar(ctx, cx, cy, { scale: sc, facing: -1, driver: true, lights: true, spin: -cx / 28, t: state.t, tilt: -0.05 * Math.sin(down * Math.PI) });
+  if (turn <= 0) {
+    drawCar(ctx, cx, cy, { scale: sc, facing: -1, driver: true, lights: true, spin: -cx / 28, t: state.t });
+  } else if (turn < 0.4) {
+    // Keep the profile readable while the nose swings toward the opening.
+    const squash = lerp(1, 0.78, turn / 0.4);
+    drawCar(ctx, cx, cy, { scale: sc, facing: -squash, driver: true, lights: true, spin: 0, t: state.t });
+  } else if (turn < 1) {
+    const grow = lerp(0.88, 1, (turn - 0.4) / 0.6);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(grow, 1);
+    ctx.translate(-cx, -cy);
+    drawCarRear(ctx, cx, cy, sc, FOX_CAR, { driver: true });
+    ctx.restore();
+  } else {
+    drawCarRear(ctx, cx, cy, sc, FOX_CAR, { driver: true });
+  }
   ctx.restore();
   light(ctx, "ramp", "#8e90b0", [
     [800, 160, 260, "rgba(255,226,180,0.9)"],
@@ -1943,30 +1976,33 @@ function drawParkHome(ctx, state, t) {
   const C = GARAGE_CAR;
   const k = clamp01((t - RETURN.garage) / (RETURN.parked - RETURN.garage));
   ctx.save();
-  camera(ctx, 540, 328, 1.08);
+  // Same framing as the garage Fox walks around in after the car stops.
   cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
   drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1");
-  // Come in through the exit, nose first, then turn to face the way out.
-  const enter = ease(clamp01(k / 0.78));
-  const turn = clamp01((k - 0.78) / 0.22);
-  const facing = turn < 0.5 ? -1 : 1;
-  const squash = turn <= 0 ? 1 : turn < 0.5 ? lerp(1, 0.18, turn * 2) : lerp(0.18, 1, (turn - 0.5) * 2);
-  const cx = lerp(1020, C.x, enter);
+  // Enter from the left, already facing the way the car leaves later.
+  // Roll in along the near lane so the car passes in front of the elevator wall.
+  const enter = k;
+  const nose = 176 * C.scale;
+  const cx = lerp(-nose + 28, C.x, enter);
+  const cy = lerp(C.y + 58, C.y, ease(k));
   const door = ease((t - RETURN.doorOpen) / 22) * (1 - ease((t - RETURN.doorShut) / 22));
   const out = clamp01((t - RETURN.stepOut) / (RETURN.doorShut + 16 - RETURN.stepOut));
   const inside = t < RETURN.stepOut + 8;
+  const parked = k >= 1;
+  const carX = parked ? C.x : cx;
+  const carY = parked ? C.y : cy;
   ctx.save();
+  // Keep the arriving car on the garage floor, in front of the back wall.
   ctx.beginPath();
-  ctx.rect(0, 0, 800, H);
-  ctx.rect(800, 118, 160, 230);
+  ctx.rect(0, 168, W, H - 168);
   ctx.clip();
-  drawCar(ctx, cx, C.y, {
+  drawCar(ctx, carX, carY, {
     scale: C.scale,
-    facing: facing * squash,
-    door: facing === 1 && turn >= 1 ? door : 0,
+    facing: 1,
+    door: parked ? door : 0,
     driver: inside,
     lights: t < RETURN.parked + 40,
-    spin: (facing < 0 ? -cx : cx) / 28,
+    spin: carX / 28,
     t: state.t,
     deferDoor: true,
   });
@@ -1978,7 +2014,7 @@ function drawParkHome(ctx, state, t) {
     const fy = lerp(352, 392, rise);
     fox(ctx, state, fx, fy, { scale: lerp(0.78, 1, rise), walking: out < 1 });
   }
-  if (facing === 1) drawCarDoor(ctx, cx, C.y, { scale: C.scale, door });
+  if (parked) drawCarDoor(ctx, C.x, C.y, { scale: C.scale, door });
   garageLight(ctx);
   ctx.restore();
 }
