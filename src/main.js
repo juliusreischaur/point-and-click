@@ -1377,6 +1377,13 @@ function updateCommute(frames) {
     if (before < at && c.t >= at) playEffect(sound);
   }
   if (c.t < end) return;
+  // Hold the last frame so it can be drawn before controls come back.
+  c.finished = true;
+}
+
+function finishCommute() {
+  const c = state.commute;
+  if (!c?.finished) return;
   const kind = c.kind;
   state.commute = null;
   canvas.style.cursor = "crosshair";
@@ -1526,6 +1533,13 @@ function updateDoorAnim(frames) {
     if (before < at && anim.t >= at) playEffect(sound);
   }
   if (anim.t < end) return;
+  // Hold the last frame so it can be drawn before controls come back.
+  anim.finished = true;
+}
+
+function finishDoorAnim() {
+  const anim = state.doorAnim;
+  if (!anim?.finished) return;
   const kind = anim.kind;
   state.doorAnim = null;
   canvas.style.cursor = "crosshair";
@@ -2300,6 +2314,14 @@ function updateMirror(frames) {
 }
 
 function update(frames) {
+  if (state.commute?.finished) {
+    finishCommute();
+    return;
+  }
+  if (state.doorAnim?.finished) {
+    finishDoorAnim();
+    return;
+  }
   if (state.carPress != null) {
     updateCarPress(frames);
     return;
