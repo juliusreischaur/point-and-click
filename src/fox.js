@@ -1,7 +1,7 @@
-import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=playtest-fixes";
+import { INK, curve, fillInk, flat, ink, lerp, line, noodle, oval, shadow, shape, softShade } from "./art.js?v=dialogue-cuts";
 import { reachPose } from "./morning-light.js";
-import { dressPose, drawLooseOverall, drawOverallPile, drawZipper } from "./dressing.js?v=playtest-fixes";
-import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=playtest-fixes";
+import { dressPose, drawLooseOverall, drawOverallPile, drawZipper } from "./dressing.js?v=dialogue-cuts";
+import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=dialogue-cuts";
 
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";

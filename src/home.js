@@ -1,10 +1,10 @@
-import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=playtest-fixes";
-import { drawFox, drawFoxHead } from "./fox.js?v=playtest-fixes";
-import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=playtest-fixes";
-import { DRESS, dressX, dressPose } from "./dressing.js?v=playtest-fixes";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=dialogue-cuts";
+import { drawFox, drawFoxHead } from "./fox.js?v=dialogue-cuts";
+import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=dialogue-cuts";
+import { DRESS, dressX, dressPose } from "./dressing.js?v=dialogue-cuts";
 import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
-import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=playtest-fixes";
-export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=playtest-fixes";
+import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=dialogue-cuts";
+export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=dialogue-cuts";
 
 export const HOME_START_X = 270;
 
@@ -18,11 +18,11 @@ export const WAKE = {
 };
 
 export const SHOTS = {
-  "shot-room": 100,
-  "shot-phone": WAKE.phone + 70,
-  "shot-face": WAKE.face + 80,
-  "shot-yawn": WAKE.sit + 100,
-  "shot-out": WAKE.out + 110,
+  "shot-room": 40,
+  "shot-phone": WAKE.phone + 40,
+  "shot-face": WAKE.face + 40,
+  "shot-yawn": WAKE.sit + 40,
+  "shot-out": WAKE.out + 40,
 };
 
 export const HOME_SPOTS = [
@@ -771,26 +771,18 @@ function drawForeground(ctx) {
 
 function cameraFor(w) {
   if (w == null || w >= WAKE.end) return { x: 480, y: 270, z: 1, r: 0 };
-  if (w < WAKE.phone) {
-    const k = ease(w / WAKE.phone);
-    return { x: lerp(480, 330, k), y: lerp(270, 290, k), z: lerp(1, 1.35, k), r: 0 };
-  }
+  // Held shots, then a hard cut. The room stays wide enough to show its depth.
+  if (w < 80) return { x: 480, y: 292, z: 1, r: 0 };
+  if (w < WAKE.phone) return { x: 318, y: 308, z: 1.32, r: 0 };
   if (w < WAKE.face) {
-    const k = (w - WAKE.phone) / (WAKE.face - WAKE.phone);
-    const shake = Math.sin(w * 1.7) * 0.8;
-    return { x: 394 + shake, y: 284, z: lerp(4.2, 5, ease(k)), r: lerp(-0.05, 0.03, k) };
+    const shake = Math.sin(w * 1.7) * 0.7;
+    return { x: 394 + shake, y: 284, z: 4.6, r: -0.03 };
   }
-  if (w < WAKE.sit) {
-    const k = (w - WAKE.face) / (WAKE.sit - WAKE.face);
-    const snap = ease((w - WAKE.face - 40) / 8);
-    return { x: 136, y: 262, z: lerp(3.2, 3.4, k) + snap * 0.7, r: 0.04 * (1 - snap) };
-  }
-  if (w < WAKE.out) {
-    const k = ease((w - WAKE.sit) / (WAKE.out - WAKE.sit));
-    return { x: lerp(210, 250, k), y: lerp(256, 256, k), z: lerp(2.2, 1.85, k), r: 0 };
-  }
-  const k = ease((w - WAKE.out) / (WAKE.end - WAKE.out));
-  return { x: lerp(260, 480, k), y: lerp(290, 270, k), z: lerp(1.6, 1, k), r: 0 };
+  if (w < WAKE.sit) return { x: 136, y: 264, z: 3.55, r: 0.03 };
+  if (w < WAKE.sit + 90) return { x: 196, y: 286, z: 2.15, r: 0 };
+  if (w < WAKE.out) return { x: 250, y: 278, z: 1.62, r: 0 };
+  if (w < WAKE.stand) return { x: 300, y: 300, z: 1.38, r: 0 };
+  return { x: 480, y: 270, z: 1, r: 0 };
 }
 
 function applyCamera(ctx, W, H, cam) {

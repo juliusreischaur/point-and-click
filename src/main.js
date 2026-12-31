@@ -1,6 +1,6 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=playtest-fixes";
-import { DRINK, SCRATCH_LEN } from "./morning.js?v=playtest-fixes";
-import { DRESS, SHOE_X } from "./dressing.js?v=playtest-fixes";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=dialogue-cuts";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts";
+import { DRESS, SHOE_X } from "./dressing.js?v=dialogue-cuts";
 import { LAMP, REACH } from "./morning-light.js";
 import {
   DRIVE,
@@ -33,7 +33,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=playtest-fixes";
+} from "./audio.js?v=dialogue-cuts";
 import {
   badgeLabel,
   badgePutAway,
@@ -87,7 +87,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=playtest-fixes";
+} from "./lines.js?v=dialogue-cuts";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -178,6 +178,8 @@ let pendingWalk = null;
 let holdSceneChange = false;
 let dialogueQueue = [];
 let afterDialogue = null;
+let dialogueLineAt = 0;
+let dialogueBeat = 0;
 let lastFrameAt = 0;
 let gameSpeed = readGameSpeed();
 let pointerSession = null;
@@ -389,6 +391,8 @@ function endMaraTalk() {
 function showLine(line) {
   hideChoices();
   hideSpeech();
+  dialogueLineAt = state.t;
+  if (state.maraTalkingTo && isSpoken(line.who)) dialogueBeat += 1;
   state.speech = spokenText(line.text);
   if (isSpoken(line.who)) {
     state.speaker = line.who;
@@ -416,6 +420,7 @@ function say(text, kind = "narrator") {
 function startConversation(lines, onDone) {
   dialogueQueue = lines.slice(1);
   afterDialogue = onDone || null;
+  dialogueBeat = 0;
   if (!lines.length) {
     finishDialogue();
     return;
@@ -726,12 +731,46 @@ function canvasContentRect() {
   };
 }
 
+function clampCam(x, y, z) {
+  const hw = W / 2 / z;
+  const hh = H / 2 / z;
+  return {
+    x,
+    y,
+    z,
+    cx: Math.max(hw, Math.min(W - hw, x)),
+    cy: Math.max(hh, Math.min(H - hh, y)),
+  };
+}
+
+function dialogueCamera() {
+  const talking = state.maraTalkingTo && maraPresent() && (dialogueActive() || !speechBubble.hidden || !choicesEl.hidden);
+  if (!talking) return null;
+  // Choices and every third beat pull back to the whole scene.
+  if (!choicesEl.hidden || dialogueBeat % 3 === 0) return clampCam(480, 300, 1);
+  const held = state.t - dialogueLineAt;
+  const speaker = state.speaker === "mara" ? "mara" : "nix";
+  const focus = held >= 70 ? (speaker === "mara" ? "nix" : "mara") : speaker;
+  if (focus === "mara") return clampCam(maraWorldX(), 292, 1.9);
+  return clampCam(state.playerX, state.playerY - 108, 1.9);
+}
+
+function mapWorld(x, y) {
+  const cam = state.dialogueCam;
+  if (!cam || cam.z <= 1.01) return { x, y };
+  return {
+    x: (x - cam.cx) * cam.z + W / 2,
+    y: (y - cam.cy) * cam.z + H / 2,
+  };
+}
+
 function canvasToFrame(cx, cy) {
   const content = canvasContentRect();
   const frame = frameEl.getBoundingClientRect();
+  const mapped = mapWorld(cx, cy);
   return {
-    x: content.left - frame.left + cx * content.scale,
-    y: content.top - frame.top + cy * content.scale,
+    x: content.left - frame.left + mapped.x * content.scale,
+    y: content.top - frame.top + mapped.y * content.scale,
   };
 }
 
@@ -824,10 +863,14 @@ function positionSpeechBubble() {
 
 function canvasPoint(event) {
   const content = canvasContentRect();
-  return {
-    x: (event.clientX - content.left) / content.scale,
-    y: (event.clientY - content.top) / content.scale,
-  };
+  let x = (event.clientX - content.left) / content.scale;
+  let y = (event.clientY - content.top) / content.scale;
+  const cam = state.dialogueCam;
+  if (cam && cam.z > 1.01) {
+    x = cam.cx + (x - W / 2) / cam.z;
+    y = cam.cy + (y - H / 2) / cam.z;
+  }
+  return { x, y };
 }
 
 function walkTo(x) {
@@ -2141,6 +2184,7 @@ function loop(now) {
     state.frameScale = frames;
     update(frames);
     keepTalkFacing();
+    state.dialogueCam = dialogueCamera();
     updateNearby();
     drawScene(ctx, W, H, state, FLOOR_Y);
     positionSpeechBubble();
@@ -2199,6 +2243,8 @@ window.__firstSceneState = () => ({
   speaker: state.speaker,
   talking: state.talking,
   choicesOpen: !choicesEl.hidden,
+  dialogueCam: state.dialogueCam ? { ...state.dialogueCam } : null,
+  dialogueBeat,
   narrationOpen: !narrationEl.hidden,
   speechOpen: !speechBubble.hidden,
   paused,

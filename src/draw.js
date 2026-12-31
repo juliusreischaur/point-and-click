@@ -1,7 +1,7 @@
-import { drawFox } from "./fox.js?v=playtest-fixes";
-import * as home from "./home.js?v=playtest-fixes";
-import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=playtest-fixes";
-import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=playtest-fixes";
+import { drawFox } from "./fox.js?v=dialogue-cuts";
+import * as home from "./home.js?v=dialogue-cuts";
+import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=dialogue-cuts";
+import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=dialogue-cuts";
 import * as commute from "./commute.js";
 import * as office from "./office.js";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js";
@@ -55,6 +55,16 @@ function wash(ctx, color, blobs) {
   ctx.restore();
 }
 
+function applyDialogueCam(ctx, W, H, state) {
+  const cam = state.dialogueCam;
+  if (!cam || cam.z <= 1.01) return false;
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(cam.z, cam.z);
+  ctx.translate(-cam.cx, -cam.cy);
+  return true;
+}
+
 export function drawScene(ctx, W, H, state, FLOOR_Y) {
   const c = state.commute;
   if (c?.kind === "leave") {
@@ -66,8 +76,6 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
         drawNix(ctx, { ...state, playerX: state.playerX + (790 - state.playerX) * k, playerY: 392 - 60 * k, facing: 1, walking: true });
         ctx.restore();
       }, drawHeldItem);
-      ctx.fillStyle = `rgba(0,0,0,${Math.max(0, (c.t - (commute.LEAVE.hall - 10)) / 10)})`;
-      ctx.fillRect(0, 0, W, H);
       return;
     }
     commute.drawLeave(ctx, state, c.t);
@@ -116,13 +124,16 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
     return;
   }
   if (state.scene === "next") {
+    const zoomed = applyDialogueCam(ctx, W, H, state);
     drawNextScene(ctx, W, H, state, FLOOR_Y);
+    if (zoomed) ctx.restore();
     return;
   }
   if (state.scene === "third") {
     drawThirdScene(ctx, W, H, state, FLOOR_Y);
     return;
   }
+  const zoomed = applyDialogueCam(ctx, W, H, state);
   drawBackdrop(ctx, W, H, FLOOR_Y);
   drawWallBits(ctx, W);
   drawLayer(ctx, state, "sign", (c = ctx) => drawSign(c, state));
@@ -135,6 +146,7 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
   drawLayer(ctx, state, "nix", (c = ctx) => drawNix(c, state));
   drawRain(ctx, W, H, state);
   drawClickMark(ctx, state);
+  if (zoomed) ctx.restore();
 }
 
 function drawBackdrop(ctx, W, H, FLOOR_Y) {
