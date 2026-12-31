@@ -579,10 +579,18 @@ export function drawExit(ctx, state) {
   withInk(BG_INK, 0.5, () => drawExitBody(ctx, state));
 }
 
+function exitAmount(state) {
+  if (state.exitOpen === true) return 1;
+  if (!state.exitOpen) return 0;
+  const n = Number(state.exitOpen);
+  return Number.isFinite(n) ? clamp01(n) : 1;
+}
+
 function drawExitBody(ctx, state) {
   const x = 728, y = 116, w = 100, h = 202;
+  const open = exitAmount(state);
   shape(ctx, [[x - 8, y - 8], [x + w + 8, y - 8], [x + w + 8, y + h], [x - 8, y + h]], "#ece7dc", 4);
-  if (state.exitOpen) {
+  if (open >= 0.999) {
     ctx.fillStyle = "#e8dcc4";
     ctx.fillRect(x, y, w, h);
     shape(ctx, [[x, y + h - 40], [x + w, y + h - 40], [x + w, y + h], [x, y + h]], "#a8957a", 0);
@@ -592,6 +600,17 @@ function drawExitBody(ctx, state) {
     ink(ctx, 3.5);
     shape(ctx, [[x, y], [x + 34, y + 18], [x + 34, y + h + 22], [x, y + h]], "#d8d2c6", 4);
     shape(ctx, [[x + 34, y + 18], [x + 40, y + 16], [x + 40, y + h + 18], [x + 34, y + h + 22]], "#b8b0a2", 3);
+    return;
+  }
+  if (open > 0.001) {
+    ctx.fillStyle = "#e8dcc4";
+    ctx.fillRect(x, y, w, h);
+    shape(ctx, [[x, y + h - 40], [x + w, y + h - 40], [x + w, y + h], [x, y + h]], "#a8957a", 0);
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ink(ctx, 3.5);
+    const swing = open * 52;
+    shape(ctx, [[x, y], [x + w - swing, y + 12 * open], [x + w - swing, y + h + 8 * open], [x, y + h]], "#e4ded2", 4);
     return;
   }
   const door = () => { ctx.beginPath(); ctx.rect(x, y, w, h); };
@@ -919,8 +938,12 @@ export function drawHome(ctx, W, H, state, layer, drawPlayer, drawItem) {
   backdrop(!(w != null && w < WAKE.phone))(ctx);
   oval(ctx, 840, 438, 4, 2, state.t % 90 < 45 ? "#bfeee6" : "#9cc4be", 0);
   drawPaleWindow(ctx, state);
-  const exitKey = `exit-${Boolean(state.exitOpen)}-${Boolean(state.badgeTaken)}`;
-  layer(ctx, state, "exit", (c = ctx) => cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(c));
+  const exitAmt = state.exitOpen === true ? 1 : !state.exitOpen ? 0 : clamp01(Number(state.exitOpen) || 0);
+  const exitKey = `exit-${exitAmt >= 1}-${Boolean(state.badgeTaken)}`;
+  layer(ctx, state, "exit", (c = ctx) => {
+    if (exitAmt > 0 && exitAmt < 1) drawExit(c, state);
+    else cached(exitKey, 710, 100, 140, 250, (g) => drawExit(g, state))(c);
+  });
   layer(ctx, state, "cupboard", (c = ctx) => (d != null ? drawCupboard(c, state) : cached(`cupboard-${Boolean(state.dressed)}`, 790, 90, 170, 370, (g) => drawCupboard(g, state))(c)));
   layer(ctx, state, "books", (c = ctx) => cached("books", 455, 133, 140, 100, drawBooks)(c));
   layer(ctx, state, "coffee", (c = ctx) => drawCoffee(c, state));

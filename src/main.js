@@ -18,6 +18,8 @@ import {
   EXIT_SOUNDS,
   DOOR_PASS,
   DOOR_PASS_SOUNDS,
+  HOME_IN,
+  HOME_IN_SOUNDS,
   LEAVE,
   LEAVE_SOUNDS,
   OUT,
@@ -1521,8 +1523,8 @@ function beginCarExit() {
 }
 
 function beginDoorAnim(kind) {
-  state.doorAnim = { kind, t: 0 };
-  playEffect("door");
+  state.doorAnim = { kind, t: 0, fromX: state.playerX, fromY: state.playerY, facing: state.facing };
+  if (kind !== "home-in") playEffect("door");
   state.walking = false;
   state.targetX = state.playerX;
   state.scratch = null;
@@ -1536,8 +1538,8 @@ function beginDoorAnim(kind) {
 
 function updateDoorAnim(frames) {
   const anim = state.doorAnim;
-  const end = anim.kind === "board" ? BOARD.end : anim.kind === "lot-out" || anim.kind === "garage-out" ? EXIT.end : DOOR_PASS.end;
-  const sounds = anim.kind === "board" ? BOARD_SOUNDS : anim.kind === "lot-out" || anim.kind === "garage-out" ? EXIT_SOUNDS : DOOR_PASS_SOUNDS;
+  const end = anim.kind === "home-in" ? HOME_IN.end : anim.kind === "board" ? BOARD.end : anim.kind === "lot-out" || anim.kind === "garage-out" ? EXIT.end : DOOR_PASS.end;
+  const sounds = anim.kind === "home-in" ? HOME_IN_SOUNDS : anim.kind === "board" ? BOARD_SOUNDS : anim.kind === "lot-out" || anim.kind === "garage-out" ? EXIT_SOUNDS : DOOR_PASS_SOUNDS;
   const before = anim.t;
   anim.t = Math.min(end, before + frames);
   for (const [at, sound] of sounds) {
@@ -1574,6 +1576,11 @@ function finishDoorAnim() {
   }
   if (kind === "office-in") {
     enterOffice();
+    inventoryBtn.hidden = false;
+    return;
+  }
+  if (kind === "home-in") {
+    enterHomeFromHall(false);
     inventoryBtn.hidden = false;
     return;
   }
@@ -1617,14 +1624,14 @@ function enterHallFromHome() {
   canvas.setAttribute("aria-label", "Hausflur");
 }
 
-function enterHomeFromHall() {
+function enterHomeFromHall(playDoor = true) {
   state.scene = "home";
   state.wake = null;
   state.exitOpen = false;
   placeFox(700, -1);
   inventoryBtn.hidden = false;
   setIndoors(true);
-  playEffect("door");
+  if (playDoor) playEffect("door");
   canvas.setAttribute("aria-label", "Schlafzimmer");
 }
 
@@ -1688,7 +1695,7 @@ function performSpot(spot) {
     return;
   }
   if (state.scene === "hall" && spot.id === "door") {
-    enterHomeFromHall();
+    beginDoorAnim("home-in");
     return;
   }
   if (state.scene === "first" && spot.id === "hatch" && state.hatchOpen) {

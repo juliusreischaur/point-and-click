@@ -104,6 +104,10 @@ export function drawScene(ctx, W, H, state, FLOOR_Y) {
     });
     return;
   }
+  if (door?.kind === "home-in") {
+    commute.drawHallEnter(ctx, state, door.t, drawHeldItem);
+    return;
+  }
   const c = state.commute;
   if (c?.kind === "out" || (c?.kind === "leave" && c.t < commute.LEAVE.hall)) {
     const span = c.kind === "out" ? commute.OUT.end : commute.LEAVE.hall;

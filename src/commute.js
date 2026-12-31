@@ -2,6 +2,7 @@ import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp
 import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-phone";
 import { drawLotFolk, drawLotHandoff } from "./work.js?v=smoker-phone";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js?v=coffee-awake";
+import { drawHome } from "./home.js?v=coffee-awake";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -125,6 +126,17 @@ export const RIDE_SOUNDS = [
   [RIDE.garageOut + 6, "footstep"],
   [RIDE.garageOut + 18, "footstep"],
   [RIDE.garageShut, "door"],
+];
+
+// Hall door opens first. Fox walks in only after the doorway is clear.
+export const HOME_IN = { open: 6, enter: 36, inside: 70, shut: 108, end: 132 };
+export const HOME_IN_SOUNDS = [
+  [HOME_IN.open, "door"],
+  [HOME_IN.enter + 4, "footstep"],
+  [HOME_IN.enter + 18, "footstep"],
+  [HOME_IN.inside + 6, "footstep"],
+  [HOME_IN.inside + 20, "footstep"],
+  [HOME_IN.shut, "door"],
 ];
 
 // Garage to floor 4. Fox walks in, the cabin climbs, and he steps out in the hall.
@@ -2231,6 +2243,95 @@ export function drawHallPlay(ctx, state, layer, drawPlayer) {
     [480, 420, 400, "rgba(220,210,200,0.4)", 0.4],
   ]);
   film(ctx);
+}
+
+function doorFrom(state) {
+  const anim = state.doorAnim;
+  return {
+    x: Number.isFinite(anim?.fromX) ? anim.fromX : HALL_DOOR_X,
+    y: Number.isFinite(anim?.fromY) ? anim.fromY : 392,
+  };
+}
+
+// Fox's hall door is painted shut in the cached background. Redraw it when it opens.
+function drawHallDoor(ctx, open) {
+  if (open <= 0.01) return;
+  const x = 330, y = 120, w = 92, h = 210;
+  prop(() => {
+    rect(ctx, x, y, w, h, "#2c2824", 0);
+    rect(ctx, x + 6, y + 8, w - 12, h - 16, "#cbb892", 0);
+    shape(ctx, [[x + 6, y + h - 36], [x + w - 6, y + h - 36], [x + w - 6, y + h - 8], [x + 6, y + h - 8]], "#a89070", 0);
+    const swing = open * 58;
+    const leaf = () => poly(ctx, [
+      [x, y],
+      [x + w - swing, y + 10 * open],
+      [x + w - swing, y + h - 2],
+      [x, y + h],
+    ]);
+    flat(ctx, leaf, "#c4bbaa", 3, () => {
+      weather(ctx, leaf, x, y, w, h, 0.7);
+    });
+    if (open < 0.92) {
+      const hx = x + w - swing - 16;
+      rr(ctx, hx, y + 90, 10, 24, 3, "#3c4248", 2);
+    }
+  });
+}
+
+export function drawHallEnter(ctx, state, t, drawItem) {
+  const D = HOME_IN;
+  if (t < D.inside) {
+    const open = ease((t - D.open) / 20);
+    const step = ease(clamp01((t - D.enter) / 28));
+    const from = doorFrom(state);
+    cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
+    drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, 0, "4");
+    drawHallDoor(ctx, open);
+    const fx = lerp(from.x, 368, step);
+    const fy = lerp(from.y, 334, step);
+    const drawF = () => fox(ctx, state, fx, fy, {
+      scale: lerp(1, 0.9, step),
+      facing: -1,
+      walking: step > 0 && step < 1,
+    });
+    if (step > 0.55) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(330, 120, 92, 214);
+      ctx.clip();
+      drawF();
+      ctx.restore();
+    } else {
+      drawF();
+    }
+    light(ctx, "hall", "#8a8aa4", [
+      [280, 60, 320, "rgba(255,236,200,0.9)"],
+      [680, 60, 340, "rgba(255,236,200,0.95)"],
+      [480, 420, 400, "rgba(220,210,200,0.4)", 0.4],
+    ]);
+    film(ctx);
+    return;
+  }
+  const shut = ease((t - D.shut) / 18);
+  const open = 1 - shut;
+  const walk = ease(clamp01((t - D.inside) / 28));
+  const fx = lerp(756, 700, walk);
+  const homeState = {
+    ...state,
+    scene: "home",
+    nearby: null,
+    hover: null,
+    wake: null,
+    exitOpen: open < 0.02 ? false : open,
+    playerX: fx,
+    playerY: 392,
+    facing: -1,
+    walking: walk < 1,
+  };
+  const plain = (c, s, id, fn) => fn(c);
+  drawHome(ctx, W, H, homeState, plain, () => {
+    fox(ctx, homeState, fx, 392, { facing: -1, walking: walk < 1 });
+  }, drawItem || (() => {}));
 }
 
 export function drawCommuteShot(ctx, state, kind, t) {
