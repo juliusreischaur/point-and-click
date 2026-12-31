@@ -9,7 +9,7 @@
     <title>Die erste Szene</title>
     <link rel="icon" href="data:," />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./src/style.css?v=fox-awake" />
+    <link rel="stylesheet" href="./src/style.css?v=playtest-fixes" />
     <style>
       #inventory-btn {
         position: absolute !important;
@@ -41,6 +41,13 @@
         <button type="button" id="home-guide-dismiss">Alles klar</button>
       </div>
     </aside>
+    <div id="mode-choice" hidden>
+      <div id="mode-choice-card">
+        <p id="mode-choice-kicker">Wie möchtest du starten?</p>
+        <button type="button" id="mode-normal">Normal<span>Fox wacht auf, und der Morgen beginnt von vorn.</span></button>
+        <button type="button" id="mode-playtester">Playtester<span>Fox ist schon angezogen, hat Kaffee getrunken und kann zur Arbeit.</span></button>
+      </div>
+    </div>
     <div id="frame">
       <canvas id="scene" width="960" height="540" aria-label="Schlafzimmer"></canvas>
       <div id="narration" hidden aria-live="polite">
@@ -80,6 +87,6 @@
       </button>
       <p id="status" role="status"></p>
     </div>
-    <script type="module" src="./src/main.js?v=fox-awake"></script>
+    <script type="module" src="./src/main.js?v=playtest-fixes"></script>
   </body>
 </html>

@@ -1,6 +1,6 @@
-import { BG_INK, INK, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-awake";
-import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=fox-awake";
-import { DRESS_X, SHOE_X, cupboardOpen, drawLooseOverall, overallInCupboard, shoesOnFloor } from "./dressing.js?v=fox-awake";
+import { BG_INK, INK, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, shadow, shape, softShade, weather, withInk } from "./art.js?v=playtest-fixes";
+import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=playtest-fixes";
+import { DRESS_X, SHOE_X, cupboardOpen, drawLooseOverall, overallInCupboard, shoesOnFloor } from "./dressing.js?v=playtest-fixes";
 
 export const MIRROR = { turn: 24, close: 64, back: 250, end: 280 };
 

@@ -1,7 +1,7 @@
-import { drawFox } from "./fox.js?v=fox-awake";
-import * as home from "./home.js?v=fox-awake";
-import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-awake";
-import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=fox-awake";
+import { drawFox } from "./fox.js?v=playtest-fixes";
+import * as home from "./home.js?v=playtest-fixes";
+import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=playtest-fixes";
+import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=playtest-fixes";
 import * as commute from "./commute.js";
 import * as office from "./office.js";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js";

@@ -1,4 +1,4 @@
-import { clamp01, ease, lerp } from "./art.js?v=fox-awake";
+import { clamp01, ease, lerp } from "./art.js?v=playtest-fixes";
 
 export const LAMP = { x: 560, y: 252 };
 export const LAMP_X = 646;

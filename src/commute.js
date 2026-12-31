@@ -1,5 +1,5 @@
-import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-awake";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=fox-awake";
+import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=playtest-fixes";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=playtest-fixes";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js";
 
 const W = 960, H = 540;
@@ -111,7 +111,7 @@ export const RIDE_SOUNDS = [
   [RIDE.garageOpen, "door"],
 ];
 
-export const PRESS = { reach: 14, down: 22, hold: 42, end: 54 };
+export const PRESS = { reach: 5, down: 7, hold: 14, end: 20 };
 
 const SCREEN = { x: 430, y: 262, w: 330, h: 236 };
 export const ROUTE_BUTTON = { id: "route", name: "Arbeit", x: 477, y: 411, w: 236, h: 60 };
@@ -898,7 +898,7 @@ function drawFoxPaw(ctx, t, press = null, button = null) {
   const tx = button.x + button.w * 0.5;
   const ty = button.y + button.h * 0.48;
   const reach = ease(press / PRESS.reach);
-  const down = ease((press - PRESS.reach) / 8);
+  const down = press >= PRESS.reach ? 1 : 0;
   const back = ease((press - PRESS.hold) / (PRESS.end - PRESS.hold));
   const k = reach * (1 - back);
   const hx = lerp(100, tx, k);
@@ -988,9 +988,7 @@ export function drawCenterScreen(ctx, state, layer = null) {
   const { x, y, w, h } = SCREEN;
   const chosen = Boolean(state.routeChosen);
   const home = state.carDest === "home";
-  const pressed = state.carPress != null && state.carPress >= PRESS.reach && state.carPress < PRESS.hold
-    ? ease((state.carPress - PRESS.reach) / 6) * (1 - ease((state.carPress - PRESS.down) / 8))
-    : 0;
+  const pressed = state.carPress != null && state.carPress >= PRESS.reach && state.carPress < PRESS.hold ? 1 : 0;
   prop(() => {
     rr(ctx, x - 10, y - 10, w + 20, h + 20, 18, "#1e2024", 3.5);
   });
@@ -1493,7 +1491,8 @@ function drawHomeRamp(ctx, state, t) {
     ctx.rect(0, 330, W, 210);
     ctx.clip();
   }
-  drawCar(ctx, cx, cy, { scale: sc, driver: true, lights: true, spin: cx / 28, t: state.t, tilt: 0.05 * Math.sin(down * Math.PI) });
+  // Nose first, down into the garage.
+  drawCar(ctx, cx, cy, { scale: sc, facing: -1, driver: true, lights: true, spin: -cx / 28, t: state.t, tilt: -0.05 * Math.sin(down * Math.PI) });
   ctx.restore();
   light(ctx, "ramp", "#8e90b0", [
     [800, 160, 260, "rgba(255,226,180,0.9)"],
@@ -1506,11 +1505,31 @@ function drawParkHome(ctx, state, t) {
   const k = clamp01((t - RETURN.garage) / (RETURN.parked - RETURN.garage));
   cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
   drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, 0, "-1");
-  const cx = lerp(1180, C.x, ease(k));
+  // Come in through the exit, nose first, then turn to face the way out.
+  const enter = ease(clamp01(k / 0.78));
+  const turn = clamp01((k - 0.78) / 0.22);
+  const facing = turn < 0.5 ? -1 : 1;
+  const squash = turn <= 0 ? 1 : turn < 0.5 ? lerp(1, 0.18, turn * 2) : lerp(0.18, 1, (turn - 0.5) * 2);
+  const cx = lerp(1020, C.x, enter);
   const door = ease((t - RETURN.doorOpen) / 22) * (1 - ease((t - RETURN.doorShut) / 22));
   const out = clamp01((t - RETURN.stepOut) / (RETURN.doorShut + 16 - RETURN.stepOut));
   const inside = t < RETURN.stepOut + 8;
-  drawCar(ctx, cx, C.y, { scale: C.scale, door, driver: inside, lights: t < RETURN.parked + 40, spin: cx / 28, t: state.t, deferDoor: true });
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, 800, H);
+  ctx.rect(800, 118, 160, 230);
+  ctx.clip();
+  drawCar(ctx, cx, C.y, {
+    scale: C.scale,
+    facing: facing * squash,
+    door: facing === 1 && turn >= 1 ? door : 0,
+    driver: inside,
+    lights: t < RETURN.parked + 40,
+    spin: (facing < 0 ? -cx : cx) / 28,
+    t: state.t,
+    deferDoor: true,
+  });
+  ctx.restore();
   if (!inside) {
     const rise = ease(out / 0.4);
     const walk = ease((out - 0.3) / 0.7);
@@ -1518,7 +1537,7 @@ function drawParkHome(ctx, state, t) {
     const fy = lerp(352, 392, rise);
     fox(ctx, state, fx, fy, { scale: lerp(0.78, 1, rise), walking: out < 1 });
   }
-  drawCarDoor(ctx, cx, C.y, { scale: C.scale, door });
+  if (facing === 1) drawCarDoor(ctx, cx, C.y, { scale: C.scale, door });
   garageLight(ctx);
 }
 

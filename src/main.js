@@ -1,6 +1,6 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=fox-awake";
-import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-awake";
-import { DRESS, SHOE_X } from "./dressing.js?v=fox-awake";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=playtest-fixes";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=playtest-fixes";
+import { DRESS, SHOE_X } from "./dressing.js?v=playtest-fixes";
 import { LAMP, REACH } from "./morning-light.js";
 import {
   DRIVE,
@@ -33,7 +33,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-awake";
+} from "./audio.js?v=playtest-fixes";
 import {
   badgeLabel,
   badgePutAway,
@@ -87,7 +87,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-awake";
+} from "./lines.js?v=playtest-fixes";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -115,6 +115,9 @@ const homeGuide = document.getElementById("home-guide");
 const homeGuideText = document.getElementById("home-guide-text");
 const homeGuideSteps = document.getElementById("home-guide-steps");
 const homeGuideDismiss = document.getElementById("home-guide-dismiss");
+const modeChoice = document.getElementById("mode-choice");
+const modeNormal = document.getElementById("mode-normal");
+const modePlaytester = document.getElementById("mode-playtester");
 
 const W = canvas.width;
 const H = canvas.height;
@@ -164,7 +167,9 @@ const nextHotspots = [
   { id: "nix", name: "Fox", x: 0, y: 0, w: 0, h: 0, followPlayer: true },
 ];
 
-const startOutside = new URLSearchParams(window.location.search).get("start") === "draussen";
+const startParams = new URLSearchParams(window.location.search);
+const startOutside = startParams.get("start") === "draussen";
+let modeChosen = startOutside;
 let lastAction = "";
 let nextStepAt = 0;
 let gameStarted = false;
@@ -524,7 +529,7 @@ function closeInventory() {
 }
 
 function inCutscene() {
-  return state.wake != null || state.mirrorLook != null || state.commute != null;
+  return !modeChosen || state.wake != null || state.mirrorLook != null || state.commute != null;
 }
 
 function busyAnimating() {
@@ -1251,7 +1256,7 @@ function updateCarPress(frames) {
   if (state.carPress == null) return;
   const before = state.carPress;
   state.carPress = Math.min(PRESS.end, before + frames);
-  if (before < PRESS.down && state.carPress >= PRESS.down) playEffect("click");
+  if (before < PRESS.reach && state.carPress >= PRESS.reach) playEffect("click");
   if (state.carPress >= PRESS.end) finishCarPress();
 }
 
@@ -1648,6 +1653,43 @@ function guideIsOpen() {
   return Boolean(homeGuide && !homeGuide.hidden);
 }
 
+function applyPlaytesterStart() {
+  state.wake = null;
+  state.coffeeDrunk = true;
+  state.dressed = true;
+  state.hasBadge = true;
+  state.badgeTaken = true;
+  state.hasPhone = true;
+  state.phoneTaken = true;
+  state.lampOn = true;
+  state.lampOnAt = state.t;
+  state.playerX = HOME_START_X;
+  state.targetX = HOME_START_X;
+  state.facing = 1;
+  inventoryBtn.hidden = false;
+  syncInventory();
+  canvas.style.cursor = "crosshair";
+  canvas.setAttribute("aria-label", "Schlafzimmer");
+}
+
+function chooseMode(playtester) {
+  if (modeChosen) return;
+  modeChosen = true;
+  if (modeChoice) modeChoice.hidden = true;
+  if (playtester) applyPlaytesterStart();
+  else {
+    state.wake = 0;
+    inventoryBtn.hidden = true;
+  }
+  syncPhoneLayout();
+}
+
+function syncModeChoice() {
+  if (!modeChoice) return;
+  const show = !modeChosen && !startOutside && !guideIsOpen() && !phoneNeedsRotate();
+  modeChoice.hidden = !show;
+}
+
 function syncPhoneLayout() {
   syncHomeGuide();
   const guideUp = guideIsOpen();
@@ -1657,6 +1699,7 @@ function syncPhoneLayout() {
   document.documentElement.classList.toggle("phone-portrait", rotate && !guideUp);
   document.documentElement.classList.toggle("phone-landscape", landscapePhone && !guideUp);
   document.documentElement.classList.toggle("desktop-play", desktop && !guideUp);
+  syncModeChoice();
   rotateEl.hidden = guideUp || !rotate;
   frameEl.hidden = guideUp || rotate;
   fitPhoneLandscape();
@@ -1804,7 +1847,17 @@ canvas.addEventListener("pointerdown", (event) => {
     dragging: false,
     held: false,
     holdTimer: 0,
+    carPress: false,
   };
+  if (!paused && gameStarted && modeChosen && state.scene === "car" && !inCutscene() && !busyAnimating() && inventoryView.hidden && moreMenu.hidden) {
+    const p = canvasPoint(event);
+    const spot = hitTest(p.x, p.y);
+    if (spot) {
+      unlockAudio();
+      pressCarButton(spot);
+      pointerSession.carPress = true;
+    }
+  }
   if (event.pointerType !== "mouse") {
     pointerSession.holdTimer = window.setTimeout(() => {
       if (!pointerSession || pointerSession.id !== event.pointerId) return;
@@ -1823,9 +1876,11 @@ canvas.addEventListener("pointerup", (event) => {
     clientY: event.clientY,
   };
   const dragged = pointerSession.dragging;
+  const pressedCar = pointerSession.carPress;
   clearPointerSession();
   if (event.pointerType !== "mouse") clearHover();
   else setHoverFromPoint(canvasPoint(release));
+  if (pressedCar) return;
   onCanvasTap(release);
   if (dragged && event.pointerType !== "mouse") clearHover();
 });
@@ -1910,6 +1965,7 @@ document.body.addEventListener(
 );
 
 function updateWake(frames) {
+  if (!modeChosen || state.wake == null) return;
   const before = state.wake;
   state.wake = Math.min(WAKE.end, state.wake + frames);
   const now = state.wake;
@@ -2147,6 +2203,8 @@ window.__firstSceneState = () => ({
   speechOpen: !speechBubble.hidden,
   paused,
   gameStarted,
+  modeChosen,
+  playtester: modeChosen && state.coffeeDrunk && state.dressed && state.wake == null && state.badgeTaken,
   phone: isPhone(),
   portrait: isPortrait(),
   gameSpeed,
@@ -2195,6 +2253,16 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", syncPhoneLayout);
   window.visualViewport.addEventListener("scroll", syncPhoneLayout);
 }
+
+modeNormal?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  chooseMode(false);
+});
+
+modePlaytester?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  chooseMode(true);
+});
 
 homeGuideDismiss.addEventListener("click", (event) => {
   event.stopPropagation();

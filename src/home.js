@@ -1,10 +1,10 @@
-import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=fox-awake";
-import { drawFox, drawFoxHead } from "./fox.js?v=fox-awake";
-import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=fox-awake";
-import { DRESS, dressX, dressPose } from "./dressing.js?v=fox-awake";
+import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=playtest-fixes";
+import { drawFox, drawFoxHead } from "./fox.js?v=playtest-fixes";
+import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=playtest-fixes";
+import { DRESS, dressX, dressPose } from "./dressing.js?v=playtest-fixes";
 import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
-import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=fox-awake";
-export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=fox-awake";
+import { CUPBOARD_SPOT, MIRROR, drawCupboard, drawMirrorCloseUp, drawMirrorReflection, mirrorCamera, mirrorCloseUp } from "./morning-actions.js?v=playtest-fixes";
+export { MIRROR, drawCupboard, drawMirrorCloseUp, drawPhoneShape } from "./morning-actions.js?v=playtest-fixes";
 
 export const HOME_START_X = 270;
 
