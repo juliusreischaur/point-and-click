@@ -25,6 +25,8 @@ import {
   RETURN_SOUNDS,
   RIDE,
   RIDE_SOUNDS,
+  UP,
+  UP_SOUNDS,
   carButton,
 } from "./commute.js?v=live-check";
 import {
@@ -1362,8 +1364,8 @@ function updateCarPress(frames) {
 
 function updateCommute(frames) {
   const c = state.commute;
-  const end = c.kind === "leave" ? LEAVE.end : c.kind === "drive" ? DRIVE.end : c.kind === "return" ? RETURN.end : RIDE.end;
-  const sounds = c.kind === "leave" ? LEAVE_SOUNDS : c.kind === "drive" ? DRIVE_SOUNDS : c.kind === "return" ? RETURN_SOUNDS : RIDE_SOUNDS;
+  const end = c.kind === "leave" ? LEAVE.end : c.kind === "drive" ? DRIVE.end : c.kind === "return" ? RETURN.end : c.kind === "up" ? UP.end : RIDE.end;
+  const sounds = c.kind === "leave" ? LEAVE_SOUNDS : c.kind === "drive" ? DRIVE_SOUNDS : c.kind === "return" ? RETURN_SOUNDS : c.kind === "up" ? UP_SOUNDS : RIDE_SOUNDS;
   const before = c.t;
   c.t = Math.min(end, before + frames);
   for (const [at, sound] of sounds) {

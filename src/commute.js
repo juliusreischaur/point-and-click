@@ -112,6 +112,36 @@ export const RIDE_SOUNDS = [
   [RIDE.garageOpen, "door"],
 ];
 
+// Garage to floor 4. Fox walks in, the cabin climbs, and he steps out in the hall.
+export const UP = {
+  walk: 6,
+  call: 52,
+  open: 74,
+  enter: 108,
+  shut: 148,
+  lift: 178,
+  move: 198,
+  stop: 328,
+  hall: 356,
+  hallOpen: 376,
+  hallOut: 408,
+  hallShut: 456,
+  end: 500,
+};
+
+export const UP_SOUNDS = [
+  [18, "footstep"],
+  [36, "footstep"],
+  [UP.call, "elevator"],
+  [UP.shut, "door"],
+  [UP.move, "motor"],
+  [UP.stop, "elevator"],
+  [UP.hallOpen, "door"],
+  [UP.hallOut + 8, "footstep"],
+  [UP.hallOut + 28, "footstep"],
+  [UP.hallShut, "door"],
+];
+
 // Short door beats on the work parking lot and in the janitor office.
 export const BOARD = { open: 0, walk: 12, shut: 40, end: 58 };
 export const DOOR_PASS = { open: 0, through: 10, shut: 28, end: 42 };
@@ -1958,58 +1988,77 @@ export function drawReturn(ctx, state, t) {
 }
 
 function drawRideUp(ctx, state, t) {
-  const R = RIDE;
-  if (t < R.lift) {
-    const open = ease((t - R.hallOpen) / 22) * (1 - ease((t - R.hallShut) / 24));
-    const walk = clamp01((t - R.hall) / (R.hallOpen + 16 - R.hall));
-    const step = ease((t - R.hallIn) / 30);
+  const U = UP;
+  if (t < U.lift) {
+    const open = ease((t - U.open) / 24) * (1 - ease((t - U.shut) / 22));
+    const walk = clamp01((t - U.walk) / (U.open + 18 - U.walk));
+    const step = ease((t - U.enter) / 34);
     ctx.save();
-    camera(ctx, 430, 310, 1.06);
+    camera(ctx, 400, 312, 1.08);
     cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
-    const fx = lerp(lerp(GARAGE_START_X, 180, walk), 165, step);
-    const fy = lerp(392, 322, step);
-    const inside = fy <= GARAGE_LIFT.y + GARAGE_LIFT.h;
-    const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(1, 0.86, step), walking: walk < 1 || (step > 0 && step < 1) });
+    drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
+    const fx = lerp(lerp(GARAGE_START_X, 198, walk), 165, step);
+    const fy = lerp(392, 318, step);
+    const inside = step > 0.42;
+    const drawF = () => fox(ctx, state, fx, fy, {
+      scale: lerp(1, 0.84, step),
+      facing: -1,
+      walking: (walk > 0 && walk < 1) || (step > 0 && step < 1),
+      nixFacesPlayer: step >= 1,
+    });
     drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
     if (!inside) drawF();
-    drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
     garageLight(ctx);
     ctx.restore();
     return;
   }
-  if (t < R.garage) {
-    const k = clamp01((t - R.liftMove) / (R.liftStop - R.liftMove));
+  if (t < U.hall) {
+    const k = clamp01((t - U.move) / (U.stop - U.move));
     const moving = k > 0 && k < 1;
-    const shake = moving ? Math.sin(t * 1.3) * 0.8 : 0;
+    const shake = moving ? Math.sin(t * 1.15) * 0.7 : 0;
+    const jolt = t > U.stop ? Math.sin(clamp01((t - U.stop) / 12) * Math.PI) * 2.4 : 0;
     ctx.save();
-    ctx.translate(shake, 0);
-    camera(ctx, 500, 290, 1.2);
+    ctx.translate(shake, -jolt);
+    camera(ctx, 512, 292, 1.24);
     cached("lift", drawLiftBg, W, H, "rgba(240,236,230,0.2)")(ctx);
     const floors = ["-1", "EG", "1", "2", "3", "4"];
     const idx = Math.min(floors.length - 1, Math.floor(k * (floors.length - 1) + 0.0001));
     prop(() => {
       rr(ctx, 620, 96, 110, 64, 8, "#2e3238", 3);
-      text(ctx, floors[idx], 690, 128, 28, "#ffb85a", "center");
+      text(ctx, floors[idx], 678, 128, 28, "#ffb85a", "center");
+      const bob = moving ? Math.sin(t / 6) * 2 : 0;
+      shape(ctx, [[704, 138 - bob], [722, 138 - bob], [713, 118 - bob]], moving || k >= 1 ? "#ffb85a" : "#6a5a44", 0);
     });
-    fox(ctx, state, 470, 470, { scale: 1.45, nixFacesPlayer: true, mood: state.coffeeDrunk ? "alert" : "groggy" });
+    if (moving) {
+      const ly = 620 - ((t * 8) % 700);
+      ctx.fillStyle = vgrad(ctx, ly - 36, ly + 36, [[0, "rgba(255,240,210,0)"], [0.5, "rgba(255,240,210,0.14)"], [1, "rgba(255,240,210,0)"]]);
+      ctx.fillRect(0, ly - 36, W, 72);
+    }
+    fox(ctx, state, 468, 468, { scale: 1.42, nixFacesPlayer: true, mood: state.coffeeDrunk ? "alert" : "groggy" });
     light(ctx, "lift", "#9a98aa", [[480, 40, 520, "rgba(255,240,214,1)"]]);
     ctx.restore();
     return;
   }
-  const open = ease((t - R.garageOpen) / 22);
-  const out = ease((t - R.garageOut) / 28);
+  const open = ease((t - U.hallOpen) / 22) * (1 - ease((t - U.hallShut) / 22));
+  const out = ease((t - U.hallOut) / 36);
   ctx.save();
-  camera(ctx, 560, 300, 1.04);
+  camera(ctx, 548, 304, 1.05);
   cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
-  const fx = lerp(675, HALL_START_X, out);
-  const fy = lerp(322, 392, out);
-  const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
-  const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(0.86, 1, out), walking: out < 1 });
+  const fx = lerp(678, HALL_START_X, out);
+  const fy = lerp(318, 392, out);
+  const inside = out < 0.38;
+  const drawF = () => fox(ctx, state, fx, fy, {
+    scale: lerp(0.84, 1, out),
+    facing: -1,
+    walking: out > 0 && out < 1,
+    nixFacesPlayer: out <= 0,
+  });
   drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, open, "4", inside ? drawF : null);
   if (!inside) drawF();
   light(ctx, "hall", "#8a8aa4", [
     [280, 60, 320, "rgba(255,236,200,0.9)"],
     [680, 60, 340, "rgba(255,236,200,0.95)"],
+    [480, 420, 400, "rgba(220,210,200,0.4)", 0.4],
   ]);
   ctx.restore();
 }
@@ -2057,8 +2106,13 @@ function drawRideDown(ctx, state, t) {
 }
 
 export function drawRide(ctx, state, t, dir) {
-  if (dir === "up") drawRideUp(ctx, state, t);
-  else drawRideDown(ctx, state, t);
+  if (dir === "up") {
+    drawRideUp(ctx, state, t);
+    film(ctx);
+    fade(ctx, Math.max(1 - clamp01(t / 10), clamp01((t - (UP.end - 12)) / 12)));
+    return;
+  }
+  drawRideDown(ctx, state, t);
   film(ctx);
   fade(ctx, Math.max(cutFade(t, [RIDE.lift, RIDE.garage]), 1 - clamp01(t / 10), clamp01((t - (RIDE.end - 10)) / 10)));
 }
