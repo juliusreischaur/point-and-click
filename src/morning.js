@@ -1,4 +1,4 @@
-import { INK, clamp01, curve, ease, flat, ink, lerp, oval } from "./art.js?v=fox-miserable";
+import { INK, clamp01, curve, ease, flat, ink, lerp, oval } from "./art.js?v=fox-awake";
 
 export const SCRATCH_LEN = 110;
 

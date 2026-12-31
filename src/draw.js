@@ -1,7 +1,7 @@
-import { drawFox } from "./fox.js?v=fox-miserable";
-import * as home from "./home.js?v=fox-miserable";
-import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
-import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=fox-miserable";
+import { drawFox } from "./fox.js?v=fox-awake";
+import * as home from "./home.js?v=fox-awake";
+import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=fox-awake";
+import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=fox-awake";
 import * as commute from "./commute.js";
 import * as office from "./office.js";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js";
@@ -1010,7 +1010,7 @@ export function drawInspectable(ctx, W, H, id, state) {
   }
   if (id === "fox-dressed") {
     previewBackdrop(ctx, W, H, true);
-    drawNix(ctx, { ...state, playerX: W / 2, playerY: H - 14, facing: 1, dressed: true });
+    drawNix(ctx, { ...state, playerX: W / 2, playerY: H - 14, facing: 1, dressed: true, coffeeDrunk: true });
     return;
   }
   if (id === "fox-phone-hold") {

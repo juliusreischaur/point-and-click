@@ -1,5 +1,5 @@
-import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-miserable";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=fox-miserable";
+import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-awake";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=fox-awake";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarRear } from "./car.js";
 
 const W = 960, H = 540;

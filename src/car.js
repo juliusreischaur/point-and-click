@@ -1,5 +1,5 @@
-import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-miserable";
-import { drawFoxHead, OVERALL } from "./fox.js?v=fox-miserable";
+import { BG_INK, INK, curve, fillInk, flat, lerp, line, oval, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=fox-awake";
+import { drawFoxHead, OVERALL } from "./fox.js?v=fox-awake";
 
 export const FOX_CAR = { body: "#7d9a90", light: "#9aafa6", dark: "#647d75", worn: true };
 
@@ -137,7 +137,7 @@ function drawSeatedFox(ctx, t) {
   ctx.beginPath();
   ctx.roundRect(-16, 14, 30, 40, 8);
   fillInk(ctx, OVERALL, 3);
-  drawFoxHead(ctx, { glasses: false, blink: t % 150 < 8, tilt: 0.06 });
+  drawFoxHead(ctx, { glasses: false, blink: t % 150 < 8, tilt: 0, mood: "alert" });
   ctx.restore();
 }
 

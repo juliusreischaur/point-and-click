@@ -1,6 +1,6 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=fox-miserable";
-import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-miserable";
-import { DRESS, SHOE_X } from "./dressing.js?v=fox-miserable";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X, LOT_DOOR_X } from "./draw.js?v=fox-awake";
+import { DRINK, SCRATCH_LEN } from "./morning.js?v=fox-awake";
+import { DRESS, SHOE_X } from "./dressing.js?v=fox-awake";
 import { LAMP, REACH } from "./morning-light.js";
 import {
   DRIVE,
@@ -33,7 +33,7 @@ import {
   silenceAudio,
   startAudio,
   toggleMute,
-} from "./audio.js?v=fox-miserable";
+} from "./audio.js?v=fox-awake";
 import {
   badgeLabel,
   badgePutAway,
@@ -87,7 +87,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=fox-miserable";
+} from "./lines.js?v=fox-awake";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -2133,6 +2133,7 @@ window.__firstSceneState = () => ({
   maraFacing: state.maraFacing,
   maraTalkingTo: state.maraTalkingTo,
   playerX: state.playerX,
+  t: state.t,
   facing: state.facing,
   nixTalkingTo: state.nixTalkingTo,
   nixFacesPlayer: state.nixFacesPlayer,
