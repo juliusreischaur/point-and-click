@@ -1,5 +1,5 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=phone-back";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke } from "./work.js?v=phone-back";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoker-drag";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke, updateLotSmoker } from "./work.js?v=smoker-drag";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";
@@ -37,7 +37,7 @@ import {
   UP_SOUNDS,
   carButton,
   cabinCamera,
-} from "./commute.js?v=phone-back";
+} from "./commute.js?v=smoker-drag";
 import {
   audioState,
   debugAudio,
@@ -2409,6 +2409,7 @@ function update(frames) {
   if (state.tagPull != null && state.tagPull < 1) {
     state.tagPull = Math.min(1, state.tagPull + frames / 42);
   }
+  updateLotSmoker(state, frames);
   updateLotSmoke(state, frames);
   if (state.walking) {
     const dx = state.targetX - state.playerX;
@@ -2502,6 +2503,7 @@ window.__firstSceneState = () => ({
   nixFacesPlayer: state.nixFacesPlayer,
   walking: state.walking,
   smoke: state.smoke ? { phase: state.smoke.phase, drags: state.smoke.drags, t: state.smoke.t, drag: state.smoke.drag, butt: state.smoke.butt, fly: Boolean(state.smoke.fly) } : null,
+  smoker: state.smoker ? { phase: state.smoker.phase, t: state.smoker.t, drags: state.smoker.drags, glow: state.smoker.glow, puff: state.smoker.puff, fly: Boolean(state.smoker.fly), butt: state.smoker.butt } : null,
   pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
   speaker: state.speaker,
