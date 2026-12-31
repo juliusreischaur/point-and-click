@@ -1,10 +1,10 @@
-import { drawFox } from "./fox.js?v=fox-one-cig";
+import { drawFox } from "./fox.js?v=smoker-relight";
 import * as home from "./home.js?v=phone-pose";
 import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=live-check";
-import * as commute from "./commute.js?v=fox-one-cig";
+import * as commute from "./commute.js?v=smoker-relight";
 import * as office from "./office.js?v=live-check";
-import * as work from "./work.js?v=fox-one-cig";
+import * as work from "./work.js?v=smoker-relight";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js?v=phone-pose";
 
 const MORNING_FRAMES = {

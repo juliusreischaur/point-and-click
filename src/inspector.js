@@ -1,4 +1,4 @@
-import { drawInspectable } from "./draw.js?v=fox-one-cig";
+import { drawInspectable } from "./draw.js?v=smoker-relight";
 import { debugAudio, enterInspectorAudio, playExclusiveAmbient, playExclusiveEffect } from "./audio.js";
 import { assetCatalog } from "./asset-catalog.js";
 import { gameIcons } from "./game-icons.js";
