@@ -1,5 +1,5 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoker-drag";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke, updateLotSmoker } from "./work.js?v=smoker-drag";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=phone-pose";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke, updateLotSmoker } from "./work.js?v=phone-pose";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";
@@ -37,7 +37,7 @@ import {
   UP_SOUNDS,
   carButton,
   cabinCamera,
-} from "./commute.js?v=smoker-drag";
+} from "./commute.js?v=phone-pose";
 import {
   audioState,
   debugAudio,

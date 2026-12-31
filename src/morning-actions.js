@@ -1,5 +1,5 @@
 import { BG_INK, INK, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
-import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=smoker-drag";
+import { OVERALL, OVERALL_DARK, drawBoot, drawFox } from "./fox.js?v=phone-pose";
 import { DRESS_X, SHOE_X, cupboardOpen, drawLooseOverall, overallInCupboard, shoesOnFloor } from "./dressing.js?v=live-check";
 
 export const MIRROR = { turn: 24, close: 64, back: 250, end: 280 };

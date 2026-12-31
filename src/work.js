@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=smoker-drag";
+import { drawFox } from "./fox.js?v=phone-pose";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -354,7 +354,7 @@ function lotTalkOpen(state) {
 
 function smokerHeadTilt(look, tiltBack) {
   // Looking at the phone tips the head down. A drag tips it back and up.
-  return look * 0.28 - tiltBack * 0.55;
+  return look * 0.52 - tiltBack * 0.55;
 }
 
 function smokerMouthFilter(tilt) {
@@ -396,8 +396,8 @@ function foxCigaretteTip(state) {
 function smokeBeat(t, state) {
   const smoke = state?.smoke;
   const phase = smoke?.phase;
-  // Phone sits lower and a little out. The back faces the camera while he looks down at the screen.
-  const phone = [11, -98];
+  // Phone sits in front of the chest, close to the body, screen toward his face.
+  const phone = [7, -94];
   const rest = [18, -96];
   const pocket = [8, -82];
   const offer = [58, -118];
@@ -612,8 +612,8 @@ function drawMouseHead(ctx, blink, beat) {
   } else {
     oval(ctx, 5, -5.6, 5.2, 5.8, "#f4f0e8", 1.5);
     oval(ctx, 17.2, -6.6, 4.7, 5.3, "#f4f0e8", 1.5);
-    oval(ctx, 6.3, down ? -3.1 : up ? -6.4 : -4.6, 1.9, 2.1, INK, 0);
-    oval(ctx, 18.2, down ? -4.1 : up ? -7.2 : -5.6, 1.8, 2, INK, 0);
+    oval(ctx, 6.3, down ? -2.4 : up ? -6.4 : -4.6, 1.9, 2.1, INK, 0);
+    oval(ctx, 18.2, down ? -3.4 : up ? -7.2 : -5.6, 1.8, 2, INK, 0);
     curve(ctx, [0.2, -12.2], [5.4, -14.6], [10.8, -12.4], INK, 1.35);
     curve(ctx, [12.4, -13.2], [16.8, -14.8], [21.2, -12.8], INK, 1.35);
   }
@@ -674,21 +674,21 @@ function drawPack(ctx, x, y, stick) {
 function drawPhone(ctx, x, y, t) {
   ctx.save();
   ctx.translate(x, y);
-  // Back of the phone faces the camera. The top tilts up toward his downward look.
-  ctx.rotate(-0.78);
-  rect(ctx, -7.4, -12.2, 14.8, 22.2, "#2a3138", 1.4);
-  rect(ctx, -6.2, -11, 12.4, 19.8, "#3d4650", 0);
-  rect(ctx, -5.2, -9.6, 6.4, 6.2, "#1c2228", 1.05);
-  oval(ctx, -3.4, -7.8, 1.55, 1.55, "#8aa0ae", 0.7);
-  oval(ctx, -3.4, -7.8, 0.7, 0.7, "#d5e2ea", 0);
-  oval(ctx, -0.7, -7.8, 1.35, 1.35, "#6d8492", 0.7);
-  oval(ctx, -0.7, -7.8, 0.55, 0.55, "#c5d4de", 0);
-  oval(ctx, -2.05, -5.15, 0.7, 0.7, "#e7d27a", 0);
+  // Held upright in front of the chest. The back faces the camera and the top tips toward his face.
+  ctx.rotate(-0.38);
+  rect(ctx, -6.6, -13.4, 13.2, 24.4, "#2a3138", 1.4);
+  rect(ctx, -5.5, -12.2, 11, 22, "#3d4650", 0);
+  rect(ctx, -4.6, -10.6, 5.8, 5.6, "#1c2228", 1.05);
+  oval(ctx, -3.1, -9, 1.45, 1.45, "#8aa0ae", 0.7);
+  oval(ctx, -3.1, -9, 0.65, 0.65, "#d5e2ea", 0);
+  oval(ctx, -0.6, -9, 1.25, 1.25, "#6d8492", 0.7);
+  oval(ctx, -0.6, -9, 0.5, 0.5, "#c5d4de", 0);
+  oval(ctx, -1.9, -6.5, 0.65, 0.65, "#e7d27a", 0);
   ctx.fillStyle = "rgba(255,255,255,0.16)";
-  ctx.fillRect(3.4, -9.2, 1.5, 16.4);
+  ctx.fillRect(2.8, -10.2, 1.3, 17.2);
   const pulse = 0.45 + 0.2 * Math.sin(t / 18);
   ctx.globalAlpha = pulse;
-  oval(ctx, 3.6, 6.8, 1.1, 1.1, "#9eb0bc", 0);
+  oval(ctx, 3.1, 7.2, 1.05, 1.05, "#9eb0bc", 0);
   ctx.globalAlpha = 1;
   ctx.restore();
 }
@@ -753,8 +753,10 @@ function drawMouse(ctx, state) {
     shape(ctx, [[-8, -129], [3, -126], [0, -119], [-10, -125]], COAT_DARK, 1.55);
     shape(ctx, [[13, -128], [5, -126], [10, -119], [14, -125]], COAT_DARK, 1.55);
     oval(ctx, 4, -132, 6.2, 5.2, MOUSE, 1.8);
-    mouseArm(ctx, -9, -118, beat.phoneHand[0], beat.phoneHand[1], true);
-    drawPhone(ctx, beat.phoneHand[0] - 1, beat.phoneHand[1] - 2, state.t);
+    mouseArm(ctx, -9, -118, beat.phoneHand[0] - 1, beat.phoneHand[1] + 8, true);
+    // Chest-height grip. The phone stays in front of the coat, not out by the snout.
+    drawPhone(ctx, beat.phoneHand[0], beat.phoneHand[1] - 2, state.t);
+    mouseHand(ctx, beat.phoneHand[0] + 1, beat.phoneHand[1] + 8, -0.7);
     drawMouseHead(ctx, blink, beat);
     mouseArm(ctx, 13, -118, beat.dragHand[0], beat.dragHand[1], false);
     if ((beat.handCig || 0) > 0.2) {

@@ -1,8 +1,8 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-drag";
-import { drawLotFolk, drawLotHandoff } from "./work.js?v=smoker-drag";
-import { FOX_CAR, drawCar, drawCarDoor, drawCarFront, drawCarRear } from "./car.js?v=smoker-drag";
-import { drawHome } from "./home.js?v=smoker-drag";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=phone-pose";
+import { drawLotFolk, drawLotHandoff } from "./work.js?v=phone-pose";
+import { FOX_CAR, drawCar, drawCarDoor, drawCarFront, drawCarRear } from "./car.js?v=phone-pose";
+import { drawHome } from "./home.js?v=phone-pose";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
