@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=straight-drag";
+import { drawFox } from "./fox.js?v=throw-front";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -953,8 +953,9 @@ function drawMouse(ctx, state) {
         mouseHand(ctx, beat.phoneHand[0] - 2, beat.phoneHand[1] + 4, 0.4);
       }
     };
-    // During a drag the cigarette arm comes up to the mouth and must sit in front of the phone arm.
-    const cigInFront = (beat.mouthCig || 0) > 0.45 || beat.hold || beat.dragHand[1] < -100;
+    // During a drag or the throw, the cigarette arm and hand sit in front of the phone arm and phone hand.
+    const throwing = state.smoker?.phase === "fling";
+    const cigInFront = throwing || (beat.mouthCig || 0) > 0.45 || beat.hold || beat.dragHand[1] < -100;
     if (!cigInFront) drawCigaretteArm();
     drawPhoneArm();
     drawMouseHead(ctx, blink, beat);
