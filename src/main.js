@@ -1,5 +1,5 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=coffee-awake";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X } from "./work.js?v=coffee-awake";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=desk-back";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X } from "./work.js?v=desk-back";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";

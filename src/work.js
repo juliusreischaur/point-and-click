@@ -893,17 +893,20 @@ function drawDesk(ctx, state, beat) {
     weather(ctx, () => poly(ctx, [[318, 292], [620, 292], [636, 348], [304, 348]]), 304, 292, 332, 56, 0.7);
     rect(ctx, 408, 308, 112, 26, "#e7e2d6", 2);
     text(ctx, "EMPFANG", 464, 321, 12, "#3a3e48", "center");
-    const glow = beat.mode === "type" || beat.mode === "read" ? "#9fe0d4" : "#7eb8b0";
-    rect(ctx, 508, 214, 52, 40, "#2c333c", 2);
-    rect(ctx, 512, 218, 44, 30, glow, 0);
-    const scroll = Math.floor((beat.screen || state.t) / 10) % 4;
-    for (let i = 0; i < 4; i++) {
-      line(ctx, [[518, 224 + i * 6], [518 + 18 + ((i + scroll) % 3) * 6, 224 + i * 6]], "#2a4a48", 1.3);
+    const glow = beat.mode === "type" || beat.mode === "read" ? "rgba(159, 224, 212, 0.82)" : "rgba(126, 184, 176, 0.48)";
+    // Rear casing faces the room; the lit screen faces the receptionist.
+    shape(ctx, [[505, 211], [561, 213], [559, 218], [507, 216]], glow, 0);
+    const back = () => poly(ctx, [[504, 216], [562, 218], [567, 255], [499, 253]]);
+    shape(ctx, [[504, 216], [562, 218], [567, 255], [499, 253]], "#3a424a", 2);
+    softShade(ctx, back, 562, 218, 499, 253, 0.2);
+    weather(ctx, back, 499, 216, 68, 40, 0.35);
+    for (let i = 0; i < 5; i++) {
+      line(ctx, [[512, 226 + i * 4.2], [552, 227 + i * 4.2]], "#2a3036", 1.15);
     }
-    rect(ctx, 528, 254, 12, 12, "#3c4248", 1.6);
-    rect(ctx, 500, 266, 64, 8, "#3c4248", 1.6);
-    for (let i = 0; i < 8; i++) rect(ctx, 504 + i * 7, 267.5, 5, 5, beat.type && Math.floor(state.t / 3 + i) % 2 ? "#d8dce0" : "#8a9098", 0);
-    oval(ctx, 570, 272, 6, 4, "#3c4248", 1.4);
+    oval(ctx, 533, 247, 3.4, 3.4, "#4c565e", 1.2);
+    oval(ctx, 533, 247, 1.3, 1.3, "#6a727a", 0);
+    rect(ctx, 527, 253, 12, 13, "#3c4248", 1.6);
+    shape(ctx, [[510, 266], [558, 267], [562, 274], [506, 273]], "#3c4248", 1.6);
     rect(ctx, 366, 242, 42, 24, "#2e3238", 1.8);
     rect(ctx, 372, 248, 12, 8, "#4a5258", 0);
     oval(ctx, 396, 252, 2.2, 2.2, beat.ring ? "#e0b450" : "#6a7278", 0);

@@ -4,7 +4,7 @@ import { CUP_CORNER, DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, DRESS_X, SHOE_X } from "./dressing.js?v=live-check";
 import * as commute from "./commute.js?v=coffee-awake";
 import * as office from "./office.js?v=live-check";
-import * as work from "./work.js?v=coffee-awake";
+import * as work from "./work.js?v=desk-back";
 import { FOX_CAR, drawCar, drawCarRear } from "./car.js?v=coffee-awake";
 
 const MORNING_FRAMES = {
