@@ -1575,8 +1575,10 @@ function enterHomeFromHall() {
 }
 
 function beginRide(dir) {
-  state.commute = { kind: dir, t: 0 };
   state.walking = false;
+  state.targetX = state.playerX;
+  // The ride starts where Fox already stands, after the walk to the elevator.
+  state.commute = { kind: dir, t: 0, fromX: state.playerX, fromY: state.playerY, facing: state.facing };
   inventoryBtn.hidden = true;
   clearPendingWalk();
   closeInventory();

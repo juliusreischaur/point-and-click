@@ -139,8 +139,6 @@ export const UP = {
 };
 
 export const UP_SOUNDS = [
-  [18, "footstep"],
-  [36, "footstep"],
   [UP.call, "elevator"],
   [UP.shut, "door"],
   [UP.move, "motor"],
@@ -388,6 +386,21 @@ function camera(ctx, x, y, z) {
   ctx.translate(W / 2, H / 2);
   ctx.scale(z, z);
   ctx.translate(-cx, -cy);
+}
+
+// Open on the same framing as the walkable scene, then ease into the ride shot.
+function rideCamera(ctx, t, x, y, z) {
+  const k = ease(clamp01(t / 18));
+  camera(ctx, lerp(W / 2, x, k), lerp(H / 2, y, k), lerp(1, z, k));
+}
+
+function rideFrom(state, fallbackX) {
+  const c = state.commute;
+  return {
+    x: Number.isFinite(c?.fromX) ? c.fromX : fallbackX,
+    y: Number.isFinite(c?.fromY) ? c.fromY : 392,
+    facing: c?.facing === -1 ? -1 : 1,
+  };
 }
 
 function bars(ctx, k = 1) {
@@ -2036,19 +2049,19 @@ function drawRideUp(ctx, state, t) {
   const U = UP;
   if (t < U.lift) {
     const open = ease((t - U.open) / 24) * (1 - ease((t - U.shut) / 22));
-    const walk = clamp01((t - U.walk) / (U.open + 18 - U.walk));
     const step = ease((t - U.enter) / 34);
+    const from = rideFrom(state, 180);
     ctx.save();
-    camera(ctx, 400, 312, 1.08);
+    rideCamera(ctx, t, 400, 312, 1.08);
     cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
     drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
-    const fx = lerp(lerp(GARAGE_START_X, 198, walk), 165, step);
-    const fy = lerp(392, 318, step);
+    const fx = lerp(from.x, 165, step);
+    const fy = lerp(from.y, 318, step);
     const inside = step > 0.42;
     const drawF = () => fox(ctx, state, fx, fy, {
       scale: lerp(1, 0.84, step),
-      facing: -1,
-      walking: (walk > 0 && walk < 1) || (step > 0 && step < 1),
+      facing: step > 0 ? -1 : from.facing,
+      walking: step > 0 && step < 1,
       nixFacesPlayer: step >= 1,
     });
     drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
@@ -2112,15 +2125,19 @@ function drawRideDown(ctx, state, t) {
   const R = RIDE;
   if (t < R.lift) {
     const open = ease((t - R.hallOpen) / 22) * (1 - ease((t - R.hallShut) / 24));
-    const walk = clamp01((t - R.hall) / (R.hallOpen + 16 - R.hall));
     const step = ease((t - R.hallIn) / 30);
+    const from = rideFrom(state, 660);
     ctx.save();
-    camera(ctx, 540, 300, 1.04);
+    rideCamera(ctx, t, 540, 300, 1.04);
     cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
-    const fx = lerp(lerp(HALL_START_X, 600, walk), 675, step);
-    const fy = lerp(392, 322, step);
+    const fx = lerp(from.x, 675, step);
+    const fy = lerp(from.y, 322, step);
     const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
-    const drawF = () => fox(ctx, state, fx, fy, { scale: lerp(1, 0.86, step), walking: walk < 1 || (step > 0 && step < 1) });
+    const drawF = () => fox(ctx, state, fx, fy, {
+      scale: lerp(1, 0.86, step),
+      facing: step > 0 ? 1 : from.facing,
+      walking: step > 0 && step < 1,
+    });
     drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, open, "4", inside ? drawF : null);
     if (!inside) drawF();
     light(ctx, "hall", "#8a8aa4", [
@@ -2154,12 +2171,12 @@ export function drawRide(ctx, state, t, dir) {
   if (dir === "up") {
     drawRideUp(ctx, state, t);
     film(ctx);
-    fade(ctx, Math.max(1 - clamp01(t / 10), clamp01((t - (UP.end - 12)) / 12)));
+    fade(ctx, clamp01((t - (UP.end - 12)) / 12));
     return;
   }
   drawRideDown(ctx, state, t);
   film(ctx);
-  fade(ctx, Math.max(cutFade(t, [RIDE.lift, RIDE.garage]), 1 - clamp01(t / 10), clamp01((t - (RIDE.end - 10)) / 10)));
+  fade(ctx, Math.max(cutFade(t, [RIDE.lift, RIDE.garage]), clamp01((t - (RIDE.end - 10)) / 10)));
 }
 
 export function drawGaragePlay(ctx, state, layer, drawPlayer) {
