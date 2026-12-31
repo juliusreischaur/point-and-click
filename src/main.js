@@ -1,5 +1,5 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoke-beats";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke, updateLotSmoker } from "./work.js?v=smoke-beats";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoke-pass";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, foxReceivingCigarette, updateLotSmoke, updateLotSmoker } from "./work.js?v=smoke-pass";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";
@@ -37,7 +37,7 @@ import {
   UP_SOUNDS,
   carButton,
   cabinCamera,
-} from "./commute.js?v=smoke-beats";
+} from "./commute.js?v=smoke-pass";
 import {
   audioState,
   debugAudio,
@@ -107,7 +107,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=smoke-beats";
+} from "./lines.js?v=smoke-pass";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");
@@ -499,7 +499,13 @@ function showChoices(options) {
         endMaraTalk();
         return;
       }
-      startConversation(option.lines, option.askCigarette ? () => beginCigaretteHandoff(state) : option.leave ? startMaraLeave : null);
+      startConversation(option.lines, option.askCigarette ? () => {
+        // Stay put for the pass. Walking away pauses the handoff mid-reach.
+        pendingWalk = null;
+        state.walking = false;
+        state.targetX = state.playerX;
+        beginCigaretteHandoff(state);
+      } : option.leave ? startMaraLeave : null);
     });
     choicesEl.append(button);
   }
@@ -911,6 +917,11 @@ function canvasPoint(event) {
 }
 
 function walkTo(x) {
+  if (foxReceivingCigarette(state)) {
+    state.walking = false;
+    state.targetX = state.playerX;
+    return;
+  }
   state.targetX = Math.max(WALK_MIN, Math.min(WALK_MAX, x));
   state.walking = Math.abs(state.targetX - state.playerX) > 2;
   if (state.walking) state.facing = state.targetX >= state.playerX ? 1 : -1;
@@ -2095,6 +2106,10 @@ function onCanvasTap(event) {
   }
   if (!choicesEl.hidden) return;
   if (advanceDialogue()) return;
+  if (foxReceivingCigarette(state)) {
+    unlockAudio();
+    return;
+  }
   unlockAudio();
   playClick();
   const spot = hitTest(p.x, p.y);
@@ -2411,6 +2426,11 @@ function update(frames) {
   }
   updateLotSmoker(state, frames);
   updateLotSmoke(state, frames);
+  if (foxReceivingCigarette(state) && state.walking) {
+    state.walking = false;
+    state.targetX = state.playerX;
+    pendingWalk = null;
+  }
   if (state.walking) {
     const dx = state.targetX - state.playerX;
     const slow = tiredPace();
@@ -2502,8 +2522,8 @@ window.__firstSceneState = () => ({
   nixTalkingTo: state.nixTalkingTo,
   nixFacesPlayer: state.nixFacesPlayer,
   walking: state.walking,
-  smoke: state.smoke ? { phase: state.smoke.phase, beat: state.smoke.beat || null, cig: state.smoke.cig || null, drags: state.smoke.drags, t: state.smoke.t, drag: state.smoke.drag, puff: state.smoke.puff || 0, glow: state.smoke.glow || 0, butt: state.smoke.butt, fly: Boolean(state.smoke.fly) } : null,
-  smoker: state.smoker ? { phase: state.smoker.phase, t: state.smoker.t, drags: state.smoker.drags, glow: state.smoker.glow, puff: state.smoker.puff, puffRise: state.smoker.puffRise || 0, fly: Boolean(state.smoker.fly), butt: state.smoker.butt } : null,
+  smoke: state.smoke ? { phase: state.smoke.phase, beat: state.smoke.beat || null, cig: state.smoke.cig || null, drags: state.smoke.drags, t: state.smoke.t, drag: state.smoke.drag, puff: state.smoke.puff || 0, glow: state.smoke.glow || 0, butt: state.smoke.butt, fly: state.smoke.fly ? { x: state.smoke.fly.x, y: state.smoke.fly.y } : null, hand: state.smoke.hand || null } : null,
+  smoker: state.smoker ? { phase: state.smoker.phase, t: state.smoker.t, drags: state.smoker.drags, glow: state.smoker.glow, puff: state.smoker.puff, puffRise: state.smoker.puffRise || 0, fly: Boolean(state.smoker.fly), butt: Boolean(state.smoker.butt) } : null,
   pendingWalk: pendingWalk ? pendingWalk.id : null,
   speech: state.speech,
   speaker: state.speaker,

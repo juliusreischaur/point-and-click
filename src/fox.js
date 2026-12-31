@@ -699,17 +699,14 @@ function smokeHandPose(smoke) {
     return [lerp(58, 34, k), lerp(-152, -132, k)];
   }
   if (phase === "smoking") return smoke.hand || [22, -68];
-  if (phase === "toss") {
-    const k = Math.min(1, u / 36);
-    if (k < 0.45) return [lerp(30, 38, k / 0.45), lerp(-128, -98, k / 0.45)];
-    return [lerp(38, 52, (k - 0.45) / 0.55), lerp(-98, -72, (k - 0.45) / 0.55)];
-  }
+  if (phase === "toss") return smoke.hand || [22, -68];
   return null;
 }
 
 function foxSmokeTilt(state, smoke) {
   const talking = Boolean(state.talking && state.speaker === "nix");
-  return (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08;
+  const dragLook = smoke?.phase === "smoking" && smoke.beat === "drag" ? -0.34 : 0;
+  return (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08 + dragLook;
 }
 
 function drawFoxCigarette(ctx, state, smoke, front = false) {
@@ -721,9 +718,9 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
   else if (phase === "mouth") mode = u > 42 ? "mouth" : "hand";
   else if (phase === "lean" || phase === "light") mode = "mouth";
   else if (phase === "smoking") mode = smoke.cig === "mouth" ? "mouth" : smoke.cig === "hand" ? "hand" : "none";
-  else if (phase === "toss" && u < 16) mode = "hand";
+  else if (phase === "toss" && u < 34) mode = "hand";
   if (mode === "none" && !(phase === "smoking" && (smoke.puff || 0) > 0)) return;
-  const litNow = phase === "smoking" || (phase === "light" && u > 58) || (phase === "toss" && u < 16);
+  const litNow = (phase === "smoking" && smoke.lit !== 0 && smoke.beat !== "rest") || (phase === "light" && u > 58) || (phase === "toss" && u < 34);
   const glow = smoke.glow || 0;
   ctx.save();
   if (mode === "mouth") {
@@ -742,9 +739,9 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
     }
   } else {
     const hand = smokeHandPose(smoke) || [32, -120];
-    const hold = phase === "take" ? -1.25 : phase === "mouth" ? -1.05 : phase === "smoking" ? -0.22 : -0.55;
+    const hold = phase === "take" ? -1.25 : phase === "mouth" ? -1.05 : phase === "smoking" || phase === "toss" ? -0.22 : -0.55;
     // Seat the tan filter in the fingers. The cigarette is drawn over the paw so that end stays visible.
-    const grip = phase === "smoking" ? 1 : 11;
+    const grip = phase === "smoking" || phase === "toss" ? 1 : 11;
     ctx.translate(hand[0] + Math.cos(hold) * grip, hand[1] + Math.sin(hold) * grip);
     ctx.rotate(hold);
   }
@@ -784,6 +781,23 @@ function drawFoxCigarette(ctx, state, smoke, front = false) {
     }
   }
   ctx.restore();
+  if (phase === "smoking" && smoke.beat === "light") {
+    const hand = smoke.hand || [30, -118];
+    ctx.save();
+    ctx.translate(hand[0] - 8, hand[1] + 10);
+    ctx.fillStyle = "#c45a3a";
+    ctx.fillRect(-5, -10, 10, 14);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-5, -10, 10, 14);
+    if (smoke.flame) {
+      ctx.beginPath();
+      ctx.ellipse(0, -16, 3.2, 5.4, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#f0c14a";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   if (phase === "smoking" && (smoke.puff || 0) > 0) {
     const fade = smoke.puff;
     const rise = smoke.puffRise || 0;
@@ -1053,7 +1067,7 @@ export function drawFox(ctx, state, pose, drawItem) {
     mouthOpen,
     glasses: state.glasses ?? !(sleep || work),
     yawnOpen: yawning ? yawn.open : 1,
-    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08,
+    tilt: dress ? dress.head : drink ? drink.head : reach ? reach.head : scratch ? scratch.head : yawn ? yawn.head : (state.headTilt || 0) + (state.armsUp ? 0 : state.coffeeDrunk ? -0.06 : 0.12) + (talking ? Math.sin(state.t / 12) * 0.01 : 0) + (smoke?.lean || 0) * 0.08 + (smoke?.phase === "smoking" && smoke.beat === "drag" ? -0.34 : 0),
   });
   ctx.restore();
 
@@ -1091,12 +1105,12 @@ export function drawFox(ctx, state, pose, drawItem) {
     (smokeHandPhase === "take" && (smoke.t || 0) > 48)
     || (smokeHandPhase === "mouth" && (smoke.t || 0) <= 42)
     || (smokeHandPhase === "smoking" && smoke.cig === "hand")
-    || (smokeHandPhase === "toss" && (smoke.t || 0) < 16)
+    || (smokeHandPhase === "toss" && (smoke.t || 0) < 34)
   );
   if (holdingCig) {
-    const hold = smokeHandPhase === "take" ? -1.25 : smokeHandPhase === "mouth" ? -1.05 : smokeHandPhase === "smoking" ? -0.22 : -0.55;
+    const hold = smokeHandPhase === "take" ? -1.25 : smokeHandPhase === "mouth" ? -1.05 : smokeHandPhase === "smoking" || smokeHandPhase === "toss" ? -0.22 : -0.55;
     // Close the fingers on the filter end, the end that goes in the mouth.
-    const reach = smokeHandPhase === "smoking" ? 2 : 14;
+    const reach = smokeHandPhase === "smoking" || smokeHandPhase === "toss" ? 2 : 14;
     drawHand(ctx, hx + Math.cos(hold) * reach, hy + Math.sin(hold) * reach, hold);
   }
   drawFoxCigarette(ctx, state, smoke);
