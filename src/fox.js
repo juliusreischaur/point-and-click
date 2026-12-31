@@ -3,6 +3,19 @@ import { reachPose } from "./morning-light.js";
 import { dressPose, drawLooseOverall, drawOverallPile, drawZipper } from "./dressing.js?v=coffee-awake";
 import { DRINK, drawCup, drawDrip, drawScratchMarks, drawSwirlMarks, drinkPose, scratchPose, yawnPose } from "./morning.js?v=coffee-awake";
 
+// Hand target is already in Fox's local space. The arm follows the same reach as the lamp.
+function buttonPressPose(state) {
+  const press = state.buttonPress;
+  const facing = state.facing || 1;
+  const k = press.k;
+  const lean = lerp(0.15, 0.08, k);
+  const wx = (press.target[0] - facing * 12 - state.playerX) * facing;
+  const wy = press.target[1] + (press.down || 0) * 3 - (state.playerY - 70);
+  const c = Math.cos(-lean), s = Math.sin(-lean);
+  const target = [wx * c - wy * s, wx * s + wy * c - 72];
+  return { k, lean, target, head: lerp(0.1, 0.02, k) };
+}
+
 const FUR = "#e2813a";
 const FUR_DARK = "#c96a2c";
 const CREAM = "#f7ead2";
@@ -846,7 +859,7 @@ export function drawFox(ctx, state, pose, drawItem) {
   const walk = state.walking ? Math.sin(phase) : 0;
   const dress = state.dress != null ? dressPose(state.dress) : null;
   const drink = state.drink != null ? drinkPose(state.drink) : null;
-  const reach = state.lampReach != null && !drink && !dress ? reachPose(state) : null;
+  const reach = state.buttonPress && !drink && !dress ? buttonPressPose(state) : state.lampReach != null && !drink && !dress ? reachPose(state) : null;
   const idle = !state.coffeeDrunk && !drink && !dress && !reach && state.scratch ? state.scratch : null;
   const yawn = idle?.kind === "yawn" ? yawnPose(idle.t) : null;
   const scratch = idle && !yawn ? scratchPose(idle.kind, idle.t) : null;

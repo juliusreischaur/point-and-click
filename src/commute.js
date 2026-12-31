@@ -1,27 +1,32 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-idle";
-import { drawLotFolk, drawLotHandoff } from "./work.js?v=smoker-idle";
-import { FOX_CAR, drawCar, drawCarDoor, drawCarFront, drawCarRear } from "./car.js?v=fox-eyes";
-import { drawHome } from "./home.js?v=fox-eyes";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=elevator-press";
+import { drawLotFolk, drawLotHandoff } from "./work.js?v=elevator-press";
+import { FOX_CAR, drawCar, drawCarDoor, drawCarFront, drawCarRear } from "./car.js?v=elevator-press";
+import { drawHome } from "./home.js?v=elevator-press";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
 
 export const LEAVE = {
   hall: 50,
-  hallOpen: 120,
-  hallIn: 150,
-  hallShut: 190,
-  lift: 230,
-  liftDown: 250,
-  liftStop: 380,
-  garage: 410,
-  garageOpen: 425,
-  garageOut: 455,
-  carOpen: 560,
-  carIn: 590,
-  carShut: 630,
-  end: 680,
+  hallBtn: 196,
+  hallPress: 200,
+  hallPressOn: 214,
+  hallOpen: 252,
+  hallIn: 282,
+  hallShut: 322,
+  lift: 362,
+  liftPress: 438,
+  liftPressOn: 452,
+  liftDown: 530,
+  liftStop: 660,
+  garage: 690,
+  garageOpen: 705,
+  garageOut: 735,
+  carOpen: 840,
+  carIn: 870,
+  carShut: 910,
+  end: 960,
 };
 
 export const DRIVE = {
@@ -36,9 +41,11 @@ export const DRIVE = {
 };
 
 export const LEAVE_SOUNDS = [
-  ...[10, 36, 64, 92, 120, 470, 498, 526, 554].map((at) => [at, "footstep"]),
+  ...[10, 36, 64, 92, 120, 148, 176, 290, 308, 374, 392, 410, 498, 514, 750, 778, 806, 834].map((at) => [at, "footstep"]),
+  [LEAVE.hallPressOn, "click"],
   [LEAVE.hallOpen, "elevator"],
   [LEAVE.hallShut, "door"],
+  [LEAVE.liftPressOn, "click"],
   [LEAVE.liftDown, "motor"],
   [LEAVE.liftStop, "elevator"],
   [LEAVE.garageOpen, "door"],
@@ -90,18 +97,24 @@ export const RETURN = {
 };
 
 export const RIDE = {
-  hall: 40,
-  hallOpen: 70,
-  hallIn: 100,
-  hallShut: 140,
-  lift: 170,
-  liftMove: 190,
-  liftStop: 320,
-  garage: 350,
-  garageOpen: 370,
-  garageOut: 396,
-  garageShut: 432,
-  end: 476,
+  hallBtn: 34,
+  hallPress: 38,
+  hallPressOn: 52,
+  hallOpen: 90,
+  hallIn: 122,
+  hallShut: 162,
+  lift: 192,
+  liftWalk: 204,
+  liftPress: 268,
+  liftPressOn: 282,
+  liftBack: 316,
+  liftMove: 360,
+  liftStop: 490,
+  garage: 520,
+  garageOpen: 540,
+  garageOut: 566,
+  garageShut: 602,
+  end: 646,
 };
 
 export const RETURN_SOUNDS = [
@@ -118,8 +131,19 @@ export const RETURN_SOUNDS = [
 ];
 
 export const RIDE_SOUNDS = [
+  [8, "footstep"],
+  [24, "footstep"],
+  [RIDE.hallPressOn, "click"],
   [RIDE.hallOpen, "elevator"],
+  [RIDE.hallIn + 6, "footstep"],
+  [RIDE.hallIn + 20, "footstep"],
   [RIDE.hallShut, "door"],
+  [RIDE.liftWalk + 10, "footstep"],
+  [RIDE.liftWalk + 28, "footstep"],
+  [RIDE.liftWalk + 46, "footstep"],
+  [RIDE.liftPressOn, "click"],
+  [RIDE.liftBack + 12, "footstep"],
+  [RIDE.liftBack + 28, "footstep"],
   [RIDE.liftMove, "motor"],
   [RIDE.liftStop, "elevator"],
   [RIDE.garageOpen, "door"],
@@ -142,23 +166,41 @@ export const HOME_IN_SOUNDS = [
 // Garage to floor 4. Fox walks in, the cabin climbs, and he steps out in the hall.
 export const UP = {
   walk: 6,
-  call: 52,
-  open: 74,
-  enter: 108,
-  shut: 148,
-  lift: 178,
-  move: 198,
-  stop: 328,
-  hall: 356,
-  hallOpen: 376,
-  hallOut: 408,
-  hallShut: 456,
-  end: 500,
+  callBtn: 30,
+  callPress: 34,
+  callPressOn: 48,
+  call: 78,
+  open: 86,
+  enter: 118,
+  shut: 158,
+  lift: 188,
+  liftWalk: 200,
+  liftPress: 264,
+  liftPressOn: 278,
+  liftBack: 312,
+  move: 356,
+  stop: 486,
+  hall: 516,
+  hallOpen: 536,
+  hallOut: 568,
+  hallShut: 616,
+  end: 660,
 };
 
 export const UP_SOUNDS = [
+  [UP.walk + 4, "footstep"],
+  [UP.walk + 18, "footstep"],
+  [UP.callPressOn, "click"],
   [UP.call, "elevator"],
+  [UP.enter + 6, "footstep"],
+  [UP.enter + 20, "footstep"],
   [UP.shut, "door"],
+  [UP.liftWalk + 10, "footstep"],
+  [UP.liftWalk + 28, "footstep"],
+  [UP.liftWalk + 46, "footstep"],
+  [UP.liftPressOn, "click"],
+  [UP.liftBack + 12, "footstep"],
+  [UP.liftBack + 28, "footstep"],
   [UP.move, "motor"],
   [UP.stop, "elevator"],
   [UP.hallOpen, "door"],
@@ -389,11 +431,24 @@ function film(ctx) {
   ctx.drawImage(filmLayer, 0, 0, W, H);
 }
 
+function pressPose(t, start) {
+  const local = t - start;
+  if (local < 0 || local > PRESS.end) return null;
+  const k = ease(clamp01(local / PRESS.reach)) * (1 - ease(clamp01((local - PRESS.hold) / (PRESS.end - PRESS.hold))));
+  const down = local >= PRESS.reach && local < PRESS.hold ? 1 : 0;
+  return { k, down, on: local >= PRESS.reach };
+}
+
 function fox(ctx, state, x, y, extra = {}) {
-  const { scale = 1, ...rest } = extra;
+  const { scale = 1, press = null, ...rest } = extra;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
+  const buttonPress = press ? {
+    k: press.k,
+    down: press.down,
+    target: [(press.button.x - x) / scale, (press.button.y - y) / scale],
+  } : null;
   withInk(INK, 1, () =>
     drawFox(ctx, {
       t: state.t,
@@ -408,6 +463,8 @@ function fox(ctx, state, x, y, extra = {}) {
       nixFacesPlayer: false,
       nixTurnAt: null,
       ...rest,
+      buttonPress,
+      nixFacesPlayer: buttonPress ? false : (rest.nixFacesPlayer ?? false),
     }, null, () => {}),
   );
   ctx.restore();
@@ -510,7 +567,7 @@ function skyline(ctx, base, seed, color, lit, w = W, hMax = 150) {
 
 // ---------- elevator ----------
 
-export function drawElevator(ctx, x, y, w, h, open, floorLabel, inside = null) {
+export function drawElevator(ctx, x, y, w, h, open, floorLabel, inside = null, called = false) {
   prop(() => {
     rect(ctx, x - 12, y - 12, w + 24, h + 12, "#9aa0a6", 3.5);
     rect(ctx, x - 6, y - 6, w + 12, h + 6, "#7d838a", 2);
@@ -544,7 +601,7 @@ export function drawElevator(ctx, x, y, w, h, open, floorLabel, inside = null) {
     rr(ctx, x + w / 2 - 24, y - 40, 48, 22, 4, "#2e3238", 2.5);
     text(ctx, floorLabel, x + w / 2, y - 29, 13, "#ffb85a", "center");
     rr(ctx, x + w + 22, y + h * 0.42, 18, 34, 4, "#3c4248", 2.5);
-    oval(ctx, x + w + 31, y + h * 0.42 + 17, 4, 4, open > 0 ? "#7fe0d0" : "#ffb85a", 0);
+    oval(ctx, x + w + 31, y + h * 0.42 + 17, 4, 4, called || open > 0 ? "#7fe0d0" : "#ffb85a", 0);
   });
 }
 
@@ -617,6 +674,12 @@ function drawHallBg(ctx) {
 }
 
 const HALL_LIFT = { x: 600, y: 120, w: 150, h: 210 };
+// Call buttons sit on the right jamb. Fox stands just left of them to press.
+const HALL_CALL = { x: HALL_LIFT.x + HALL_LIFT.w + 31, y: HALL_LIFT.y + HALL_LIFT.h * 0.42 + 17, stand: 708 };
+const GARAGE_CALL = { x: 90 + 150 + 31, y: 110 + 210 * 0.42 + 17, stand: 218 };
+const LIFT_PANEL = { up: { x: 840, y: 170 }, down: { x: 840, y: 290 } };
+const LIFT_STAND = { x: 748, y: 468, scale: 1.26 };
+const LIFT_CENTER = { x: 468, y: 468, scale: 1.42 };
 
 function drawHall(ctx, state, t) {
   const L = LEAVE;
@@ -625,15 +688,24 @@ function drawHall(ctx, state, t) {
   camera(ctx, 520, 300, 1.04);
   cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
   const open = ease((t - L.hallOpen) / 26) * (1 - ease((t - L.hallShut) / 28));
-  const walk = clamp01((t - L.hall) / (L.hallOpen + 20 - L.hall));
+  const walk = clamp01((t - L.hall) / (L.hallBtn - L.hall));
+  const press = pressPose(t, L.hallPress);
   const step = ease((t - L.hallIn) / 36);
-  const fx = lerp(lerp(200, 600, walk), 675, step);
+  const atBtn = lerp(200, HALL_CALL.stand, walk);
+  const fx = lerp(atBtn, 675, step);
   const fy = lerp(400, 322, step);
   const sc = lerp(1, 0.86, step);
   const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
-  const drawF = () => fox(ctx, state, fx, fy, { scale: sc, walking: walk < 1 || (step > 0 && step < 1), nixFacesPlayer: step >= 1 });
+  const facing = step > 0 ? -1 : 1;
+  const drawF = () => fox(ctx, state, fx, fy, {
+    scale: sc,
+    facing,
+    walking: (walk > 0 && walk < 1) || (step > 0 && step < 1),
+    nixFacesPlayer: step >= 1,
+    press: press && step <= 0 ? { ...press, button: HALL_CALL } : null,
+  });
   const { x, y, w, h } = HALL_LIFT;
-  drawElevator(ctx, x, y, w, h, open, "4", inside ? drawF : null);
+  drawElevator(ctx, x, y, w, h, open, "4", inside ? drawF : null, t >= L.hallPressOn);
   if (!inside) drawF();
   light(ctx, "hall", "#8a8aa4", [
     [280, 60, 320, "rgba(255,236,200,0.9)"],
@@ -669,44 +741,133 @@ function drawLiftBg(ctx) {
     // Scratches.
     curve(ctx, [250, 330], [270, 320], [290, 334], "rgba(60,50,40,0.3)", 2);
     curve(ctx, [640, 360], [660, 350], [690, 362], "rgba(60,50,40,0.3)", 2);
-    // Button panel on the right wall.
+    // Button panel on the right wall. The chosen floor lights after Fox presses it.
     shape(ctx, [[800, 150], [880, 120], [880, 330], [800, 320]], "#3c4248", 3);
     for (let i = 0; i < 6; i++) {
       const by = 170 + i * 24;
-      oval(ctx, 840, by, 7, 8, i === 5 ? "#7fe0d0" : "#6a7078", 1.5);
+      oval(ctx, 840, by, 7, 8, "#6a7078", 1.5);
+    }
+  });
+}
+
+function drawLiftButtons(ctx, lit) {
+  prop(() => {
+    for (let i = 0; i < 6; i++) {
+      const by = 170 + i * 24;
+      oval(ctx, 840, by, 7, 8, i === lit ? "#7fe0d0" : "#6a7078", 1.5);
     }
   });
 }
 
 const FLOORS = ["4", "3", "2", "1", "EG", "-1"];
 
-function drawLift(ctx, state, t) {
-  const L = LEAVE;
-  const k = clamp01((t - L.liftDown) / (L.liftStop - L.liftDown));
+function cabinFox(t, spec) {
+  const press = pressPose(t, spec.pressAt);
+  if (t < spec.walkAt) {
+    return { x: LIFT_CENTER.x, y: LIFT_CENTER.y, scale: LIFT_CENTER.scale, facing: 1, walking: false, front: true, press: null };
+  }
+  if (t < spec.pressAt) {
+    const walk = clamp01((t - spec.walkAt) / (spec.pressAt - spec.walkAt));
+    return {
+      x: lerp(LIFT_CENTER.x, LIFT_STAND.x, walk),
+      y: lerp(LIFT_CENTER.y, LIFT_STAND.y, walk),
+      scale: lerp(LIFT_CENTER.scale, LIFT_STAND.scale, walk),
+      facing: 1,
+      walking: walk < 1,
+      front: false,
+      press: null,
+    };
+  }
+  if (t < spec.backAt) {
+    return {
+      x: LIFT_STAND.x,
+      y: LIFT_STAND.y,
+      scale: LIFT_STAND.scale,
+      facing: 1,
+      walking: false,
+      front: false,
+      press: press ? { ...press, button: spec.button } : null,
+    };
+  }
+  if (t < spec.moveAt) {
+    const back = clamp01((t - spec.backAt) / (spec.moveAt - spec.backAt));
+    return {
+      x: lerp(LIFT_STAND.x, LIFT_CENTER.x, back),
+      y: lerp(LIFT_STAND.y, LIFT_CENTER.y, back),
+      scale: lerp(LIFT_STAND.scale, LIFT_CENTER.scale, back),
+      facing: back < 1 ? -1 : 1,
+      walking: back < 1,
+      front: back >= 1,
+      press: null,
+    };
+  }
+  return { x: LIFT_CENTER.x, y: LIFT_CENTER.y, scale: LIFT_CENTER.scale, facing: 1, walking: false, front: true, press: null };
+}
+
+function drawLift(ctx, state, t, spec) {
+  const k = clamp01((t - spec.moveAt) / (spec.stopAt - spec.moveAt));
   const moving = k > 0 && k < 1;
   const shake = moving ? Math.sin(t * 1.3) * 0.8 : 0;
-  const jolt = t > L.liftStop ? Math.sin(clamp01((t - L.liftStop) / 12) * Math.PI) * 3 : 0;
+  const jolt = t > spec.stopAt ? Math.sin(clamp01((t - spec.stopAt) / 12) * Math.PI) * 3 : 0;
+  const pose = cabinFox(t, spec);
   ctx.save();
-  ctx.translate(shake, jolt);
+  ctx.translate(shake, spec.dir === "up" ? -jolt : jolt);
   // One lift shot: Fox and the floor display stay in frame.
   camera(ctx, 530, 286, 1.28);
   cached("lift", drawLiftBg, W, H, "rgba(240,236,230,0.2)")(ctx);
-  const idx = Math.min(FLOORS.length - 1, Math.floor(k * (FLOORS.length - 1) + 0.0001));
+  drawLiftButtons(ctx, t >= spec.pressOn ? spec.lit : -1);
+  const floors = spec.dir === "up" ? ["-1", "EG", "1", "2", "3", "4"] : FLOORS;
+  const idx = Math.min(floors.length - 1, Math.floor(k * (floors.length - 1) + 0.0001));
   prop(() => {
     rr(ctx, 620, 96, 110, 64, 8, "#2e3238", 3);
-    text(ctx, FLOORS[idx], 690, 128, 28, "#ffb85a", "center");
+    text(ctx, floors[idx], 690, 128, 28, "#ffb85a", "center");
     const bob = moving ? Math.sin(t / 6) * 2 : 0;
-    shape(ctx, [[636, 118 + bob], [654, 118 + bob], [645, 136 + bob]], moving ? "#ffb85a" : "#6a5a44", 0);
+    if (spec.dir === "up") shape(ctx, [[704, 138 - bob], [722, 138 - bob], [713, 118 - bob]], moving || k >= 1 ? "#ffb85a" : "#6a5a44", 0);
+    else shape(ctx, [[636, 118 + bob], [654, 118 + bob], [645, 136 + bob]], moving ? "#ffb85a" : "#6a5a44", 0);
   });
-  // Light passing over the cabin as it descends.
   if (moving) {
-    const ly = ((t * 9) % 700) - 80;
+    const ly = spec.dir === "up" ? 620 - ((t * 8) % 700) : ((t * 9) % 700) - 80;
     ctx.fillStyle = vgrad(ctx, H - ly - 40, H - ly + 40, [[0, "rgba(255,240,210,0)"], [0.5, "rgba(255,240,210,0.12)"], [1, "rgba(255,240,210,0)"]]);
     ctx.fillRect(0, H - ly - 40, W, 80);
   }
-  fox(ctx, state, 470, 470, { scale: 1.45, nixFacesPlayer: true, mood: state.coffeeDrunk ? "alert" : "groggy" });
+  fox(ctx, state, pose.x, pose.y, {
+    scale: pose.scale,
+    facing: pose.facing,
+    walking: pose.walking,
+    nixFacesPlayer: pose.front,
+    mood: state.coffeeDrunk ? "alert" : "groggy",
+    press: pose.press,
+  });
   light(ctx, "lift", "#9a98aa", [[480, 40, 520, "rgba(255,240,214,1)"]]);
   ctx.restore();
+}
+
+function downCabin() {
+  return {
+    walkAt: 12,
+    pressAt: 76,
+    pressOn: 90,
+    backAt: 124,
+    moveAt: 168,
+    stopAt: 298,
+    dir: "down",
+    button: LIFT_PANEL.down,
+    lit: 5,
+  };
+}
+
+function upCabin() {
+  return {
+    walkAt: 12,
+    pressAt: 76,
+    pressOn: 90,
+    backAt: 124,
+    moveAt: 168,
+    stopAt: 298,
+    dir: "up",
+    button: LIFT_PANEL.up,
+    lit: 0,
+  };
 }
 
 // ---------- underground garage ----------
@@ -1950,7 +2111,7 @@ function drawArrival(ctx, state, t) {
 export function drawLeave(ctx, state, t) {
   const L = LEAVE;
   if (t < L.lift) drawHall(ctx, state, t);
-  else if (t < L.garage) drawLift(ctx, state, t);
+  else if (t < L.garage) drawLift(ctx, state, t - L.lift, downCabin());
   else drawGarage(ctx, state, t);
   film(ctx);
   bars(ctx, 1 - ease((t - (L.end - 20)) / 20));
@@ -1970,8 +2131,8 @@ export function drawCarScene(ctx, state, layer) {
 }
 
 export const COMMUTE_SHOTS = {
-  "shot-hall": ["leave", LEAVE.hallIn + 10],
-  "shot-lift": ["leave", LEAVE.liftDown + 110],
+  "shot-hall": ["leave", LEAVE.hallPressOn + 4],
+  "shot-lift": ["leave", LEAVE.liftPressOn + 4],
   "shot-garage": ["leave", LEAVE.carOpen + 26],
   "shot-ramp": ["drive", DRIVE.ramp + 60],
   "shot-traffic": ["drive", DRIVE.traffic + 150],
@@ -2145,50 +2306,33 @@ function drawRideUp(ctx, state, t) {
     const open = ease((t - U.open) / 24) * (1 - ease((t - U.shut) / 22));
     const step = ease((t - U.enter) / 34);
     const from = rideFrom(state, 180);
+    const toBtn = clamp01((t - U.walk) / (U.callBtn - U.walk));
+    const press = pressPose(t, U.callPress);
     ctx.save();
     rideCamera(ctx, t, 400, 312, 1.08);
     cached("garage", drawGarageBg, W, H, "rgba(230,232,236,0.2)")(ctx);
     drawCar(ctx, GARAGE_CAR.x, GARAGE_CAR.y, { scale: GARAGE_CAR.scale, t: state.t });
-    const fx = lerp(from.x, 165, step);
+    const approach = lerp(from.x, GARAGE_CALL.stand, toBtn);
+    const fx = lerp(approach, 165, step);
     const fy = lerp(from.y, 318, step);
     const inside = step > 0.42;
+    const walking = (toBtn > 0 && toBtn < 1) || (step > 0 && step < 1);
+    const facing = step > 0 ? -1 : toBtn < 1 ? (GARAGE_CALL.stand >= from.x ? 1 : -1) : 1;
     const drawF = () => fox(ctx, state, fx, fy, {
       scale: lerp(1, 0.84, step),
-      facing: step > 0 ? -1 : from.facing,
-      walking: step > 0 && step < 1,
+      facing,
+      walking,
       nixFacesPlayer: step >= 1,
+      press: press && step <= 0 ? { ...press, button: GARAGE_CALL } : null,
     });
-    drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null);
+    drawElevator(ctx, GARAGE_LIFT.x, GARAGE_LIFT.y, GARAGE_LIFT.w, GARAGE_LIFT.h, open, "-1", inside ? drawF : null, t >= U.callPressOn);
     if (!inside) drawF();
     garageLight(ctx);
     ctx.restore();
     return;
   }
   if (t < U.hall) {
-    const k = clamp01((t - U.move) / (U.stop - U.move));
-    const moving = k > 0 && k < 1;
-    const shake = moving ? Math.sin(t * 1.15) * 0.7 : 0;
-    const jolt = t > U.stop ? Math.sin(clamp01((t - U.stop) / 12) * Math.PI) * 2.4 : 0;
-    ctx.save();
-    ctx.translate(shake, -jolt);
-    camera(ctx, 512, 292, 1.24);
-    cached("lift", drawLiftBg, W, H, "rgba(240,236,230,0.2)")(ctx);
-    const floors = ["-1", "EG", "1", "2", "3", "4"];
-    const idx = Math.min(floors.length - 1, Math.floor(k * (floors.length - 1) + 0.0001));
-    prop(() => {
-      rr(ctx, 620, 96, 110, 64, 8, "#2e3238", 3);
-      text(ctx, floors[idx], 678, 128, 28, "#ffb85a", "center");
-      const bob = moving ? Math.sin(t / 6) * 2 : 0;
-      shape(ctx, [[704, 138 - bob], [722, 138 - bob], [713, 118 - bob]], moving || k >= 1 ? "#ffb85a" : "#6a5a44", 0);
-    });
-    if (moving) {
-      const ly = 620 - ((t * 8) % 700);
-      ctx.fillStyle = vgrad(ctx, ly - 36, ly + 36, [[0, "rgba(255,240,210,0)"], [0.5, "rgba(255,240,210,0.14)"], [1, "rgba(255,240,210,0)"]]);
-      ctx.fillRect(0, ly - 36, W, 72);
-    }
-    fox(ctx, state, 468, 468, { scale: 1.42, nixFacesPlayer: true, mood: state.coffeeDrunk ? "alert" : "groggy" });
-    light(ctx, "lift", "#9a98aa", [[480, 40, 520, "rgba(255,240,214,1)"]]);
-    ctx.restore();
+    drawLift(ctx, state, t - U.lift, upCabin());
     return;
   }
   const open = ease((t - U.hallOpen) / 22) * (1 - ease((t - U.hallShut) / 22));
@@ -2221,18 +2365,24 @@ function drawRideDown(ctx, state, t) {
     const open = ease((t - R.hallOpen) / 22) * (1 - ease((t - R.hallShut) / 24));
     const step = ease((t - R.hallIn) / 30);
     const from = rideFrom(state, 660);
+    const toBtn = clamp01(t / R.hallBtn);
+    const press = pressPose(t, R.hallPress);
     ctx.save();
     rideCamera(ctx, t, 540, 300, 1.04);
     cached("hall", drawHallBg, W, H, "rgba(240,236,230,0.25)")(ctx);
-    const fx = lerp(from.x, 675, step);
+    const approach = lerp(from.x, HALL_CALL.stand, toBtn);
+    const fx = lerp(approach, 675, step);
     const fy = lerp(from.y, 322, step);
     const inside = fy <= HALL_LIFT.y + HALL_LIFT.h;
+    const walking = (toBtn > 0 && toBtn < 1) || (step > 0 && step < 1);
+    const facing = step > 0 ? -1 : toBtn < 1 ? (HALL_CALL.stand >= from.x ? 1 : -1) : 1;
     const drawF = () => fox(ctx, state, fx, fy, {
       scale: lerp(1, 0.86, step),
-      facing: step > 0 ? 1 : from.facing,
-      walking: step > 0 && step < 1,
+      facing,
+      walking,
+      press: press && step <= 0 ? { ...press, button: HALL_CALL } : null,
     });
-    drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, open, "4", inside ? drawF : null);
+    drawElevator(ctx, HALL_LIFT.x, HALL_LIFT.y, HALL_LIFT.w, HALL_LIFT.h, open, "4", inside ? drawF : null, t >= R.hallPressOn);
     if (!inside) drawF();
     light(ctx, "hall", "#8a8aa4", [
       [280, 60, 320, "rgba(255,236,200,0.9)"],
@@ -2242,7 +2392,7 @@ function drawRideDown(ctx, state, t) {
     return;
   }
   if (t < R.garage) {
-    drawLift(ctx, state, LEAVE.lift + (t - R.lift));
+    drawLift(ctx, state, t - R.lift, downCabin());
     return;
   }
   const open = ease((t - R.garageOpen) / 22) * (1 - ease((t - R.garageShut) / 24));
