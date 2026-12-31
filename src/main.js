@@ -1,5 +1,5 @@
-import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoker-beats";
-import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke, updateLotSmoker } from "./work.js?v=smoker-beats";
+import { drawScene, WAKE, MIRROR, HOME_SPOTS, HOME_START_X, OFFICE_SPOTS, OFFICE_START_X } from "./draw.js?v=smoker-arms";
+import { LOT_FOLK, RECEPTION_SPOTS, CORRIDOR_SPOTS, RECEPTION_START_X, CORRIDOR_START_X, CORRIDOR_OFFICE_X, LOT_EXIT_X, beginCigaretteHandoff, updateLotSmoke, updateLotSmoker } from "./work.js?v=smoker-arms";
 import { DRINK, SCRATCH_LEN } from "./morning.js?v=live-check";
 import { DRESS, SHOE_X } from "./dressing.js?v=live-check";
 import { LAMP, REACH } from "./morning-light.js";
@@ -37,7 +37,7 @@ import {
   UP_SOUNDS,
   carButton,
   cabinCamera,
-} from "./commute.js?v=smoker-beats";
+} from "./commute.js?v=smoker-arms";
 import {
   audioState,
   debugAudio,
@@ -107,7 +107,7 @@ import {
   useLine,
   useTalk,
   walkLine,
-} from "./lines.js?v=smoker-beats";
+} from "./lines.js?v=smoker-arms";
 
 const canvas = document.getElementById("scene");
 const ctx = canvas.getContext("2d");

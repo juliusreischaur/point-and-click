@@ -100,7 +100,7 @@ const SMOKER_HOLD = {
   puff: 42,
   finish: 54,
 };
-const WAIST = [24, -76];
+const WAIST = [24, -70];
 const FLING_HAND = [54, -92];
 
 function mix(a, b, t) {
@@ -398,7 +398,7 @@ function smokeBeat(t, state) {
   const smoke = state?.smoke;
   const phase = smoke?.phase;
   // Left hand holds the phone out in front of the chest, screen toward his face.
-  const phone = [32, -104];
+  const phone = [36, -110];
   const rest = [18, -96];
   const pocket = [8, -82];
   const offer = [58, -118];
@@ -532,15 +532,18 @@ function mouseArm(ctx, sx, sy, hx, hy, back) {
   const bend = back ? -6 : 7;
   const cx = (sx + hx) / 2 + bend;
   const cy = (sy + hy) / 2 + 1;
-  noodle(ctx, [sx, sy], [cx, cy], [hx, hy], back ? MOUSE_DARK : MOUSE, 4.1, 2.1);
-  const sleeveEnd = 0.72;
-  const qx = sx + (cx - sx) * sleeveEnd;
-  const qy = sy + (cy - sy) * sleeveEnd;
-  const ex = (1 - sleeveEnd) * (1 - sleeveEnd) * sx + 2 * (1 - sleeveEnd) * sleeveEnd * cx + sleeveEnd * sleeveEnd * hx;
-  const ey = (1 - sleeveEnd) * (1 - sleeveEnd) * sy + 2 * (1 - sleeveEnd) * sleeveEnd * cy + sleeveEnd * sleeveEnd * hy;
-  noodle(ctx, [sx, sy], [qx, qy], [ex, ey], back ? COAT_DARK : COAT, 7.1, 2.1);
-  oval(ctx, ex, ey, 3.4, 3.2, back ? COAT_DARK : COAT, 1.4);
+  mouseLimb(ctx, [sx, sy], [cx, cy], [hx, hy], back);
   mouseHand(ctx, hx, hy, Math.atan2(hy - cy, hx - cx));
+}
+
+function mouseLimb(ctx, shoulder, elbow, hand, back) {
+  noodle(ctx, shoulder, elbow, hand, back ? MOUSE_DARK : MOUSE, 4.1, 2.1);
+  const sleeve = [
+    shoulder[0] + (elbow[0] - shoulder[0]) * 0.72,
+    shoulder[1] + (elbow[1] - shoulder[1]) * 0.72,
+  ];
+  noodle(ctx, shoulder, sleeve, elbow, back ? COAT_DARK : COAT, 7.1, 2.1);
+  oval(ctx, elbow[0], elbow[1], 3.4, 3.2, back ? COAT_DARK : COAT, 1.4);
 }
 
 function mouseBoot(ctx, footX, back) {
@@ -678,19 +681,19 @@ function drawPack(ctx, x, y, stick) {
 function drawPhone(ctx, x, y, t) {
   ctx.save();
   ctx.translate(x, y);
-  // Held out in front. The screen faces him and tips up toward his bowed look.
-  ctx.rotate(-0.84);
-  rect(ctx, -7.2, -14.2, 14.4, 26.2, "#2a3138", 1.4);
-  rect(ctx, -5.8, -12.6, 11.6, 23, "#1a2830", 0);
-  rect(ctx, -4.8, -11.4, 9.6, 18.6, "#243844", 0);
-  const pulse = 0.35 + 0.18 * Math.sin(t / 18);
+  // Held out in front at chest height. The lit screen faces back toward his bowed head.
+  ctx.rotate(0.55);
+  rect(ctx, -6.2, -13.2, 12.4, 24.8, "#2a3138", 1.4);
+  rect(ctx, -4.8, -11.8, 9.6, 21.8, "#24505c", 0);
+  rect(ctx, -3.8, -10.6, 7.6, 17.4, "#3d7380", 0);
+  const pulse = 0.45 + 0.16 * Math.sin(t / 18);
   ctx.globalAlpha = pulse;
-  rect(ctx, -3.6, -9.6, 7.2, 2.2, "#7f9aab", 0);
-  rect(ctx, -3.6, -6.2, 5.4, 1.6, "#6d8796", 0);
-  rect(ctx, -3.6, -3.4, 6.4, 1.6, "#6d8796", 0);
+  rect(ctx, -2.8, -8.8, 5.6, 1.8, "#d5eef2", 0);
+  rect(ctx, -2.8, -5.8, 4.2, 1.4, "#c5e4ea", 0);
+  rect(ctx, -2.8, -3.4, 5, 1.4, "#c5e4ea", 0);
   ctx.globalAlpha = 1;
-  ctx.fillStyle = "rgba(186, 214, 224, 0.22)";
-  ctx.fillRect(-4.4, -11.2, 2.2, 18.2);
+  ctx.fillStyle = "rgba(230, 246, 248, 0.35)";
+  ctx.fillRect(-3.4, -10.2, 1.6, 16.4);
   ctx.restore();
 }
 
@@ -754,20 +757,27 @@ function drawMouse(ctx, state) {
     shape(ctx, [[-8, -129], [3, -126], [0, -119], [-10, -125]], COAT_DARK, 1.55);
     shape(ctx, [[13, -128], [5, -126], [10, -119], [14, -125]], COAT_DARK, 1.55);
     oval(ctx, 4, -132, 6.2, 5.2, MOUSE, 1.8);
-    // Left arm drops the elbow and holds the phone out in front, not folded across the chest.
+    // Right arm hangs from the right shoulder down the right side, clear of the phone arm.
     {
-      const hx = beat.phoneHand[0] - 1;
-      const hy = beat.phoneHand[1] + 11;
-      const ex = 20;
-      const ey = -94;
-      noodle(ctx, [2, -116], [ex, ey], [hx, hy], MOUSE, 4.1, 2.1);
-      noodle(ctx, [2, -116], [12, -108], [ex, ey], COAT, 7.1, 2.1);
-      oval(ctx, ex, ey, 3.4, 3.2, COAT, 1.4);
+      const hx = beat.dragHand[0];
+      const hy = beat.dragHand[1];
+      const shoulder = [16, -116];
+      const elbow = hy > -86
+        ? [18, -90]
+        : [Math.max(20, (shoulder[0] + hx) / 2 + 2), (shoulder[1] + hy) / 2];
+      mouseLimb(ctx, shoulder, elbow, [hx, hy], false);
     }
-    drawPhone(ctx, beat.phoneHand[0], beat.phoneHand[1] - 2, state.t);
-    mouseHand(ctx, beat.phoneHand[0] - 1, beat.phoneHand[1] + 11, -0.85);
+    // Left arm stays on his left side and reaches forward to the phone in front of the chest.
+    {
+      const hx = beat.phoneHand[0] - 5;
+      const hy = beat.phoneHand[1] + 6;
+      const shoulder = [-8, -116];
+      const elbow = [-8, -104];
+      mouseLimb(ctx, shoulder, elbow, [hx, hy], false);
+    }
+    drawPhone(ctx, beat.phoneHand[0], beat.phoneHand[1], state.t);
+    mouseHand(ctx, beat.phoneHand[0] - 5, beat.phoneHand[1] + 6, -0.1);
     drawMouseHead(ctx, blink, beat);
-    mouseArm(ctx, 13, -118, beat.dragHand[0], beat.dragHand[1], false);
     if ((beat.handCig || 0) > 0.2) {
       // Filter sits in the fingers while the cigarette is held at the waist.
       drawCigarette(ctx, beat.dragHand[0] + 6, beat.dragHand[1] - 2, 1, -0.42, beat.glow || 0);
