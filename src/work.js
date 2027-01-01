@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=smoker-cig-down";
+import { drawFox } from "./fox.js?v=smoker-fingers-down";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -1058,7 +1058,9 @@ function drawMouse(ctx, state) {
       );
     }
     if ((beat.handCig || 0) > 0.2 || (beat.mouthCig || 0) > 0.45 || beat.hold || state.smoker?.phase === "fling" || state.smoker?.phase === "done") {
-      mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], beat.hold ? -0.55 : beat.dragHand[0] < 10 ? 2.7 : -0.15);
+      // Held down at his side, the fingers point down with the cigarette.
+      const heldDown = beat.dragHand[1] > -88;
+      mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], beat.hold ? -0.55 : heldDown ? 1.22 : -0.15);
     }
     if ((beat.mouthCig || 0) > 0.45) {
       // Keep the seated cigarette and glowing tip visible over the right hand.

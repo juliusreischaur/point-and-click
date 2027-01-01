@@ -1,5 +1,5 @@
 import { woodGrain, LINE, grain, softShade, weather, BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, ink, lerp, line, oval, poly, seeded, shadow, shape, withInk } from "./art.js?v=live-check";
-import { drawFox, drawFoxHead } from "./fox.js?v=smoker-cig-down";
+import { drawFox, drawFoxHead } from "./fox.js?v=smoker-fingers-down";
 import { CUP_CORNER, DRINK, drawCup, flyingCup } from "./morning.js?v=live-check";
 import { DRESS, dressX, dressPose } from "./dressing.js?v=live-check";
 import { drawMorningLight, LAMP, LAMP_X, lampLevel } from "./morning-light.js";
