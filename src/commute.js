@@ -1,6 +1,6 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, ink, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, withInk } from "./art.js?v=live-check";
-import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-relight";
-import { drawLotFolk, drawLotHandoff } from "./work.js?v=smoker-relight";
+import { drawFox, OVERALL, OVERALL_DARK } from "./fox.js?v=smoker-cig-down";
+import { drawLotFolk, drawLotHandoff } from "./work.js?v=smoker-cig-down";
 import { FOX_CAR, drawCar, drawCarDoor, drawCarFront, drawCarRear } from "./car.js?v=phone-pose";
 import { drawHome } from "./home.js?v=phone-pose";
 

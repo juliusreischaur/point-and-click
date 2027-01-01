@@ -1,5 +1,5 @@
 import { BG_INK, INK, box, clamp01, curve, ease, fillInk, flat, grain, lerp, line, noodle, oval, poly, rect, seeded, shadow, shape, softShade, weather, woodGrain, withInk } from "./art.js?v=live-check";
-import { drawFox } from "./fox.js?v=smoker-relight";
+import { drawFox } from "./fox.js?v=smoker-cig-down";
 
 const W = 960, H = 540;
 const FONT = "Trebuchet MS, sans-serif";
@@ -101,13 +101,13 @@ const SMOKER_HOLD = {
   finish: 54,
   rest: 168,
   pocket: 32,
-  // Unhurried relight: seat the cig, lower the arm, draw the lighter, light, put it away.
-  fetch: 120,
-  lips: 90,
-  drop: 100,
-  draw: 96,
-  light: 140,
-  stow: 110,
+  // Relight beats, quicker than the last pass: seat the cig, lower the arm, draw, light, put away.
+  fetch: 54,
+  lips: 36,
+  drop: 42,
+  draw: 42,
+  light: 80,
+  stow: 50,
   phoneback: 32,
 };
 // The smoker lingers longer between drags than Fox. The drag itself stays on SMOKER_HOLD.drag.
@@ -691,15 +691,15 @@ function smokeBeat(t, state) {
       }
     } else if (beatPhase === "light") {
       // Raise the lighter to the cigarette and light it. The phone stays out, and the lighter stays up.
-      const up = ease(Math.min(1, beatT / 48));
+      const up = ease(Math.min(1, beatT / 28));
       mouthCig = 1;
       handCig = 0;
       dragHand = mix(lighterReady, holdAt, up);
       lighter = 1;
-      flame = beatT >= 52 && beatT < 112 ? 1 : 0;
+      flame = beatT >= 30 && beatT < 60 ? 1 : 0;
       lighterAt = [holdAt[0] + 10, holdAt[1] + 8];
       if (up < 1) lighterAt = [dragHand[0] + 4, dragHand[1] - 6];
-      lit = beatT >= 100 ? 1 : 0;
+      lit = beatT >= 54 ? 1 : 0;
     } else if (beatPhase === "stow") {
       // Put the lighter away, then take the lit cigarette back into the hand.
       const k = ease(Math.min(1, beatT / SMOKER_HOLD.stow));
@@ -1046,9 +1046,16 @@ function drawMouse(ctx, state) {
     drawMouseHead(ctx, blink, beat);
     if (cigInFront) drawCigaretteArm();
     if ((beat.handCig || 0) > 0.2) {
-      // Filter starts in the free hand. The lit end sticks out past the fingers.
-      const outward = beat.dragHand[0] < 10;
-      drawCigarette(ctx, beat.dragHand[0] + (outward ? -1 : 3), beat.dragHand[1], beat.lit == null ? 1 : beat.lit, outward ? Math.PI - 0.28 : -0.42, beat.glow || 0);
+      // Held down at his side, the cigarette points down and slightly forward, the way he faces.
+      const heldDown = beat.dragHand[1] > -88;
+      drawCigarette(
+        ctx,
+        beat.dragHand[0] + (heldDown ? 1 : 3),
+        beat.dragHand[1],
+        beat.lit == null ? 1 : beat.lit,
+        heldDown ? 1.18 : -0.42,
+        beat.glow || 0,
+      );
     }
     if ((beat.handCig || 0) > 0.2 || (beat.mouthCig || 0) > 0.45 || beat.hold || state.smoker?.phase === "fling" || state.smoker?.phase === "done") {
       mouseHand(ctx, beat.dragHand[0], beat.dragHand[1], beat.hold ? -0.55 : beat.dragHand[0] < 10 ? 2.7 : -0.15);
